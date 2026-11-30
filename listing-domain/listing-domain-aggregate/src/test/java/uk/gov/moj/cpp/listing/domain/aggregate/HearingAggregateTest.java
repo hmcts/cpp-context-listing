@@ -9698,7 +9698,7 @@ class HearingAggregateTest {
     }
 
     @Test
-    public void shouldKeepManualJudiciaryWhenCrownHearingJudiciaryIsFromCourtSchedule() {
+    public void shouldResetManualJudiciaryToAutoWhenCrownHearingJudiciaryIsFromCourtSchedule() {
         final UUID courtScheduleId = randomUUID();
         givenHearingDaysWithCourtScheduleId(courtScheduleId, uk.gov.justice.core.courts.JurisdictionType.CROWN);
         hearing.assignJudiciary(singletonList(buildDomainJudicialRole()), hearingId, "MANUAL").collect(Collectors.toList());
@@ -9706,8 +9706,9 @@ class HearingAggregateTest {
         final List<Object> events = hearing.updateJudiciary(singletonList(buildDomainJudicialRole()), hearingId, null, singletonList(buildDomainHearingDay(courtScheduleId)), true)
                 .collect(Collectors.toList());
 
-        assertThat(events, hasSize(0));
-        assertThat(hearing.getJudiciaryAssignmentSource(), is("MANUAL"));
+        assertThat(events, hasSize(1));
+        assertThat(events.get(0), CoreMatchers.instanceOf(JudiciaryChangedForHearing.class));
+        assertThat(hearing.getJudiciaryAssignmentSource(), is("AUTO"));
     }
 
     @Test
@@ -9744,15 +9745,16 @@ class HearingAggregateTest {
     }
 
     @Test
-    public void shouldKeepManualJudiciaryWhenCrownHearingCourtSessionChanged() {
+    public void shouldResetManualJudiciaryToAutoWhenCrownHearingCourtSessionChanged() {
         givenHearingDaysWithCourtScheduleId(randomUUID(), uk.gov.justice.core.courts.JurisdictionType.CROWN);
         hearing.assignJudiciary(singletonList(buildDomainJudicialRole()), hearingId, "MANUAL").collect(Collectors.toList());
 
         final List<Object> events = hearing.updateJudiciary(singletonList(buildDomainJudicialRole()), hearingId, "AUTO", singletonList(buildDomainHearingDay(randomUUID())), false)
                 .collect(Collectors.toList());
 
-        assertThat(events, hasSize(0));
-        assertThat(hearing.getJudiciaryAssignmentSource(), is("MANUAL"));
+        assertThat(events, hasSize(1));
+        assertThat(events.get(0), CoreMatchers.instanceOf(JudiciaryChangedForHearing.class));
+        assertThat(hearing.getJudiciaryAssignmentSource(), is("AUTO"));
     }
 
     @Test
