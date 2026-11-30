@@ -482,7 +482,8 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         if (isNotEmpty(hearing.getJudiciary())) {
             hearingBuilder.withJudiciary(hearing.getJudiciary());
         } else if (isNotEmpty(enrichedJudiciaries)) {
-            hearingBuilder.withJudiciary(convertJudicialRoleDomainToCore(enrichedJudiciaries));
+            hearingBuilder.withJudiciary(convertJudicialRoleDomainToCore(enrichedJudiciaries))
+                    .withIsJudiciaryFromCourtSchedule(true);
         }
 
         deriveCommandLevelCourtRoomFromFinalSessions(hearing, enrichedHearingDays, hearingBuilder);
@@ -1127,7 +1128,8 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         if (isNotEmpty(hearing.getJudiciary())) {
             hearingBuilder.withJudiciary(hearing.getJudiciary());
         } else if (isNotEmpty(enrichmentResult.getJudiciaries())) {
-            hearingBuilder.withJudiciary(convertJudicialRoleDomainToCore(enrichmentResult.getJudiciaries()));
+            hearingBuilder.withJudiciary(convertJudicialRoleDomainToCore(enrichmentResult.getJudiciaries()))
+                    .withIsJudiciaryFromCourtSchedule(true);
         }
         LOGGER.info("[CROWN-NOID] block: hearingId {} booked {} sitting day(s): {}", hearingId, enrichedHearingDays.size(),
                 enrichedHearingDays.stream().map(HearingDay::getHearingDate).toList());

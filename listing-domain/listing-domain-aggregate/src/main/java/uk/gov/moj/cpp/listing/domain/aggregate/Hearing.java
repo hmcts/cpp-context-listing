@@ -904,9 +904,9 @@ public class Hearing implements Aggregate {
                                           final String judiciaryAssignmentSource, final List<uk.gov.moj.cpp.listing.domain.HearingDay> newHearingDays,
                                           final boolean isJudiciaryFromCourtSchedule) {
 
-        // need to revisit when we do judiciary assignment for CROWN
+        // Applies to both MAGISTRATES and CROWN hearings.
         // Judiciary filled from the court scheduler (user cleared it) is applied like a session change: AUTO, even over MANUAL
-        if (MAGISTRATES.equals(this.jurisdictionType) && (isJudiciaryFromCourtSchedule || hasCourtSessionChanged(newHearingDays))) {
+        if (isJudiciaryFromCourtSchedule || hasCourtSessionChanged(newHearingDays)) {
             return assignJudiciaryOnCourtSessionChange(judiciary, hearingId);
         }
         return assignJudiciary(judiciary, hearingId, judiciaryAssignmentSource);
