@@ -2348,7 +2348,7 @@ public class Hearing implements Aggregate {
     private static List<uk.gov.moj.cpp.listing.domain.HearingDay> crownWeekCommencingDaysWithBookedSession(final JurisdictionType jurisdictionType,
                                                                                                      final Optional<LocalDate> weekCommencingStartDate,
                                                                                                      final List<uk.gov.moj.cpp.listing.domain.HearingDay> hearingDays) {
-        if (JurisdictionType.CROWN != jurisdictionType || !weekCommencingStartDate.isPresent() || isEmpty(hearingDays)) {
+        if (!JurisdictionType.CROWN.equals(jurisdictionType) || !weekCommencingStartDate.isPresent() || isEmpty(hearingDays)) {
             return emptyList();
         }
         return hearingDays.stream()
