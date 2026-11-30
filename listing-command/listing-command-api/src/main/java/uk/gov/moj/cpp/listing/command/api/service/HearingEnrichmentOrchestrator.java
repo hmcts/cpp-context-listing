@@ -99,7 +99,8 @@ public class HearingEnrichmentOrchestrator {
         return recalculateDurationSequenceAndEndDatesForHearingDays(enrichedHearings);
     }
 
-    public UpdateHearingForListing enrichUpdateHearingForListing(UpdateHearingForListing hearing, JsonEnvelope envelope) {
+    public UpdateHearingForListing enrichUpdateHearingForListing(UpdateHearingForListing submittedHearing, JsonEnvelope envelope) {
+        final UpdateHearingForListing hearing = decidedBySessionWhenCrown(submittedHearing);
         JurisdictionType jurisdictionType = hearing.getJurisdictionType();
         UpdateHearingForListing enrichedHearing;
         if (JurisdictionType.MAGISTRATES.equals(jurisdictionType)) {
@@ -125,7 +126,8 @@ public class HearingEnrichmentOrchestrator {
                 // resolve them via enrichCrownCourtScheduleFirst — the pre-d62d3446 behaviour — rather than
                 // asking courtscheduler to find/extend slots via extend-multiday-hearing.
                 // WeekCommencing payloads skip this branch — they have their own enrichment rules.
-                UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+                rejectWeekCommencingSessionInMultiDayRequest(hearing);
+                UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing, envelope);
                 UpdateHearingForListing withHearingDays = hearingDaysEnrichmentService.enrichHearing(withCourtSchedules, envelope);
                 enrichedHearing = hearingDurationEnrichmentService.enrichWithDurationForUpdate(withHearingDays, envelope);
             } else if (!isWeekCommencingHearing(hearing) && isCrownRawMultiDayBooking(hearing)) {
@@ -149,7 +151,8 @@ public class HearingEnrichmentOrchestrator {
         return recalculateDurationSequenceAndEndDatesForHearingDays(enrichedHearing);
     }
 
-    public UpdateHearingForListing enrichUpdateHearingForListing(UpdateHearingForListing hearing, JsonEnvelope envelope, CourtCentreDetails courtCentreDetails) {
+    public UpdateHearingForListing enrichUpdateHearingForListing(UpdateHearingForListing submittedHearing, JsonEnvelope envelope, CourtCentreDetails courtCentreDetails) {
+        final UpdateHearingForListing hearing = decidedBySessionWhenCrown(submittedHearing);
         JurisdictionType jurisdictionType = hearing.getJurisdictionType();
         UpdateHearingForListing enrichedHearing;
         if (JurisdictionType.MAGISTRATES.equals(jurisdictionType)) {
@@ -170,7 +173,8 @@ public class HearingEnrichmentOrchestrator {
             } else if (!isWeekCommencingHearing(hearing) && hasCourtScheduleId(hearing)) {
                 // courtScheduleId submitted → CourtSchedule-first flow (pre-d62d3446 behaviour).
                 // See enrichUpdateHearingForListing(hearing, envelope) for rationale.
-                UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+                rejectWeekCommencingSessionInMultiDayRequest(hearing);
+                UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing, envelope);
                 UpdateHearingForListing withHearingDays = hearingDaysEnrichmentService.enrichHearing(withCourtSchedules, envelope, courtCentreDetails);
                 enrichedHearing = hearingDurationEnrichmentService.enrichWithDurationForUpdate(withHearingDays, envelope);
             } else if (!isWeekCommencingHearing(hearing) && isCrownRawMultiDayBooking(hearing)) {
@@ -241,13 +245,8 @@ public class HearingEnrichmentOrchestrator {
     }
 
     static UpdateHearingForListing recalculateDurationSequenceAndEndDatesForHearingDays(final UpdateHearingForListing enrichedHearing) {
-// Check if all hearing days are null across all enriched hearings
-        if (isWeekCommencingHearing(enrichedHearing) && isNull(enrichedHearing.getWeekCommencingEndDate())) {
-            UpdateHearingForListing.Builder builder = UpdateHearingForListing.updateHearingForListing().withValuesFrom(enrichedHearing);
-            final int weekCommencingDuration = !isNull(enrichedHearing.getWeekCommencingDurationInWeeks()) ? enrichedHearing.getWeekCommencingDurationInWeeks() : DEFAULT_WEEK_COMMENCING_DURATION;
-            builder.withWeekCommencingDurationInWeeks(weekCommencingDuration);
-            builder.withWeekCommencingEndDate(enrichedHearing.getWeekCommencingStartDate().plusWeeks(weekCommencingDuration).minusDays(1));
-            return builder.build();
+        if (isWeekCommencingHearing(enrichedHearing)) {
+            return sequenceWeekCommencingUpdate(enrichedHearing);
         }
 
         if (isEmpty(enrichedHearing.getHearingDays())) {
@@ -271,6 +270,42 @@ public class HearingEnrichmentOrchestrator {
                 .withHearingDays(validHearingDays)
                 .withEndDate(endDate)
                 .build();
+    }
+
+    private static UpdateHearingForListing sequenceWeekCommencingUpdate(final UpdateHearingForListing weekCommencingHearing) {
+        final boolean needsEndDate = isNull(weekCommencingHearing.getWeekCommencingEndDate());
+        final boolean hasDays = !isEmpty(weekCommencingHearing.getHearingDays());
+        if (!needsEndDate && !hasDays) {
+            return weekCommencingHearing;
+        }
+        final UpdateHearingForListing.Builder builder = UpdateHearingForListing.updateHearingForListing().withValuesFrom(weekCommencingHearing);
+        if (needsEndDate) {
+            final int weekCommencingDuration = !isNull(weekCommencingHearing.getWeekCommencingDurationInWeeks()) ? weekCommencingHearing.getWeekCommencingDurationInWeeks() : DEFAULT_WEEK_COMMENCING_DURATION;
+            builder.withWeekCommencingDurationInWeeks(weekCommencingDuration);
+            builder.withWeekCommencingEndDate(weekCommencingHearing.getWeekCommencingStartDate().plusWeeks(weekCommencingDuration).minusDays(1));
+        }
+        if (hasDays) {
+            builder.withHearingDays(orderAndFilterOutNonSittingDays(weekCommencingHearing.getHearingDays(), new ArrayList<>()));
+        }
+        return builder.build();
+    }
+
+    public void rejectWeekCommencingSessionMisuse(final UpdateHearingForListing submittedHearing) {
+        if (JurisdictionType.CROWN.equals(submittedHearing.getJurisdictionType())) {
+            courtScheduleEnrichmentService.rejectWeekCommencingSessionMisuse(decidedBySessionWhenCrown(submittedHearing));
+        }
+    }
+
+    private void rejectWeekCommencingSessionInMultiDayRequest(final UpdateHearingForListing hearing) {
+        if (courtScheduleEnrichmentService.isMultiDayCrownUpdate(hearing)) {
+            courtScheduleEnrichmentService.rejectWeekCommencingSessionMisuse(hearing);
+        }
+    }
+
+    private static UpdateHearingForListing decidedBySessionWhenCrown(final UpdateHearingForListing hearing) {
+        return JurisdictionType.CROWN.equals(hearing.getJurisdictionType())
+                ? CrownWeekCommencingUpdateRules.decidedBySession(hearing)
+                : hearing;
     }
 
     static List<HearingListingNeeds> recalculateDurationSequenceAndEndDatesForHearingDays(final List<HearingListingNeeds> enrichedHearings) {

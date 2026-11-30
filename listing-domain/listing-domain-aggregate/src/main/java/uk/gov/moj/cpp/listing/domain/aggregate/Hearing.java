@@ -990,7 +990,7 @@ public class Hearing implements Aggregate {
                     .withHearingId(hearingId)
                     .build()));
 
-            if (JurisdictionType.CROWN.equals(this.jurisdictionType) && !this.resulted && !this.startDate.isBefore(LocalDate.now())) {
+            if (JurisdictionType.CROWN.equals(this.jurisdictionType) && !this.resulted && (isNull(this.startDate) || !this.startDate.isBefore(LocalDate.now()))) {
                 var hearingUnallocatedCourtroomRemovedEvent  = apply(Stream.of(hearingUnallocatedCourtroomRemoved()
                         .withHearingId(hearingId)
                         .withEstimatedMinutes(this.estimatedMinutes)

@@ -5890,6 +5890,33 @@ class HearingAggregateTest {
     }
 
     @Test
+    void shouldRemoveTheCourtRoomAndTellOtherContextsWhenACrownHearingHasJustLostItsStartDate() {
+        final UUID courtRoomIdAssigned = randomUUID();
+
+        hearing.apply(HearingListed.hearingListed()
+                .withHearing(uk.gov.justice.listing.events.Hearing.hearing()
+                        .withId(hearingId)
+                        .withType(uk.gov.justice.listing.events.Type.type().build())
+                        .withHearingLanguage(HearingLanguage.ENGLISH)
+                        .withJurisdictionType(uk.gov.justice.core.courts.JurisdictionType.CROWN)
+                        .withCourtRoomId(courtRoomIdAssigned)
+                        .withStartDate(now().plusDays(5))
+                        .withHearingDays(emptyList())
+                        .withListedCases(emptyList())
+                        .build())
+                .build());
+        hearing.removeStartDate(hearingId, false).collect(Collectors.toList());
+
+        final List<Object> eventsList = hearing.removeCourtRoom(hearingId).collect(Collectors.toList());
+
+        assertThat(eventsList.size(), is(3));
+        assertThat(((HearingUnallocatedCourtroomRemoved) eventsList.get(0)).getHearingId(), is(hearingId));
+        assertThat(((CourtRoomRemovedFromHearing) eventsList.get(1)).getHearingId(), is(hearingId));
+        assertThat(((SequencesResetOnHearingDays) eventsList.get(2)).getHearingId(), is(hearingId));
+        assertThat(hearing.removeCourtRoom(hearingId).collect(Collectors.toList()).isEmpty(), is(true));
+    }
+
+    @Test
     void shouldNotRaiseHearingUnallocatedCourtroomRemoved_WhenHearingIsDuplicate() {
         final UUID courtRoomIdAssigned = randomUUID();
         final LocalDate futureStartDate = now().plusDays(5);

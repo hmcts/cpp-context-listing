@@ -294,6 +294,63 @@ public class CourtSchedulerServiceStub {
                         .withHeader(CONTENT_TYPE, APPLICATION_JSON)));
     }
 
+    public static void stubSearchCourtSchedulesByIdWeekCommencingSession(final String courtScheduleId,
+                                                                         final UUID courtHouseId,
+                                                                         final LocalDate sessionDate,
+                                                                         final ZonedDateTime hearingStartTime) {
+        stubFor(get(urlPathEqualTo(format("%s", COURT_SCHEDULER_ENDPOINT + SESSIONS_PATH)))
+                .atPriority(1)
+                .withQueryParam("ids", equalTo(courtScheduleId))
+                .willReturn(aResponse().withStatus(OK.getStatusCode())
+                        .withBody("{\"courtSchedules\":[" + sessionJson(courtScheduleId, courtHouseId, sessionDate, hearingStartTime, true, true) + "]}")
+                        .withHeader(CONTENT_TYPE, APPLICATION_JSON)));
+    }
+
+    public static void stubSearchCourtSchedulesByIdFixedDateDraftSession(final String courtScheduleId,
+                                                                         final UUID courtHouseId,
+                                                                         final LocalDate sessionDate,
+                                                                         final ZonedDateTime hearingStartTime) {
+        stubFor(get(urlPathEqualTo(format("%s", COURT_SCHEDULER_ENDPOINT + SESSIONS_PATH)))
+                .atPriority(1)
+                .withQueryParam("ids", equalTo(courtScheduleId))
+                .willReturn(aResponse().withStatus(OK.getStatusCode())
+                        .withBody("{\"courtSchedules\":[" + sessionJson(courtScheduleId, courtHouseId, sessionDate, hearingStartTime, true, false) + "]}")
+                        .withHeader(CONTENT_TYPE, APPLICATION_JSON)));
+    }
+
+    public static void stubSearchCourtSchedulesByIdsWeekCommencingAndFixedDateSession(final String weekCommencingCourtScheduleId,
+                                                                                      final String fixedDateCourtScheduleId,
+                                                                                      final UUID courtHouseId,
+                                                                                      final LocalDate weekCommencingDate,
+                                                                                      final LocalDate fixedDate) {
+        final String body = "{\"courtSchedules\":["
+                + sessionJson(weekCommencingCourtScheduleId, courtHouseId, weekCommencingDate, weekCommencingDate.atTime(10, 0).atZone(ZoneOffset.UTC), true, true) + ","
+                + sessionJson(fixedDateCourtScheduleId, courtHouseId, fixedDate, fixedDate.atTime(10, 0).atZone(ZoneOffset.UTC), true, false) + "]}";
+        stubFor(get(urlPathEqualTo(format("%s", COURT_SCHEDULER_ENDPOINT + SESSIONS_PATH)))
+                .atPriority(1)
+                .withQueryParam("ids", matching(".*" + weekCommencingCourtScheduleId + "," + fixedDateCourtScheduleId + ".*|.*" + fixedDateCourtScheduleId + "," + weekCommencingCourtScheduleId + ".*"))
+                .willReturn(aResponse().withStatus(OK.getStatusCode())
+                        .withBody(body)
+                        .withHeader(CONTENT_TYPE, APPLICATION_JSON)));
+    }
+
+    private static String sessionJson(final String courtScheduleId, final UUID courtHouseId, final LocalDate sessionDate,
+                                      final ZonedDateTime hearingStartTime, final boolean isDraft, final boolean isWeekCommencing) {
+        return "{\"courtScheduleId\":\"" + courtScheduleId + "\""
+                + ",\"courtHouseId\":\"" + courtHouseId + "\""
+                + ",\"courtRoomId\":\"" + UUID.randomUUID() + "\""
+                + ",\"sessionDate\":\"" + sessionDate + "\""
+                + ",\"hearingStartTime\":\"" + hearingStartTime + "\""
+                + ",\"draft\":" + isDraft
+                + ",\"isWeekCommencing\":" + isWeekCommencing + "}";
+    }
+
+    public static void verifyNoHearingListedInCourtSession(final String courtScheduleId) {
+        WireMock.verify(WireMock.exactly(0), WireMock.postRequestedFor(urlPathEqualTo(COURT_SCHEDULER_ENDPOINT + HEARINGS_PATH))
+                .withHeader(CONTENT_TYPE, containing("application/vnd.courtscheduler.list.hearings-in-sessions+json"))
+                .withRequestBody(containing(courtScheduleId)));
+    }
+
     public static void verifyListHearingInCourtSessionsCalledOnce(final String hearingId, final String courtScheduleId,
                                                              final ZonedDateTime hearingStartTime, final int durationInMinutes) {
         final String hearingStartTimeUtc = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")

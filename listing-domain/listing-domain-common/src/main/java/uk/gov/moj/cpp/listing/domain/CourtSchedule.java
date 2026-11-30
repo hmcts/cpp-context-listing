@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @SuppressWarnings({"squid:S00107", "squid:S1210"})
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -33,6 +35,7 @@ public class CourtSchedule implements Comparable<CourtSchedule> {
     private boolean slotBased;
     private boolean allDaySplit;
     private boolean isDraft;
+    private boolean weekCommencing;
     private Date sessionStartTime;
     private Date sessionEndTime;
     private final List<CourtScheduleJudiciary> judiciaries = new ArrayList();
@@ -244,6 +247,17 @@ public class CourtSchedule implements Comparable<CourtSchedule> {
 
     public void setDraft(final boolean isDraft) {
         this.isDraft = isDraft;
+    }
+
+    @JsonProperty("isWeekCommencing")
+    public boolean isWeekCommencing() {
+        return weekCommencing;
+    }
+
+    @JsonProperty("isWeekCommencing")
+    @JsonAlias("weekCommencing")
+    public void setWeekCommencing(final boolean weekCommencing) {
+        this.weekCommencing = weekCommencing;
     }
 
     public Date getSessionStartTime() {

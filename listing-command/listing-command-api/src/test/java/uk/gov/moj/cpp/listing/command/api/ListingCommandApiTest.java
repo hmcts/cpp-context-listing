@@ -2480,4 +2480,49 @@ public class ListingCommandApiTest {
         verify(ptphDetailEnrichmentService).resolveForExistingHearing(isNull(), any(), any(), any());
         assertThat(captureSentCommand().getTier(), is(nullValue()));
     }
+
+    @Test
+    public void shouldCheckEveryHearingOfABatchForWeekCommencingSessionMisuseBeforeAnyHearingIsEnriched() {
+        final JsonObject hearingsJsonObj = createReader(new StringReader(getPayload("listing.command.update-hearings-for-listing.json"))).readObject();
+        final JsonArray hearingsJsonArr = hearingsJsonObj.getJsonArray("hearings");
+        final JsonObjectToObjectConverter jsonConverter = new JsonObjectToObjectConverter(new ObjectMapperProducer().objectMapper());
+        final UpdateHearingForListing hearing1 = jsonConverter.convert(hearingsJsonArr.getJsonObject(0), UpdateHearingForListing.class);
+        final UpdateHearingForListing hearing2 = jsonConverter.convert(hearingsJsonArr.getJsonObject(1), UpdateHearingForListing.class);
+        given(envelope.payloadAsJsonObject()).willReturn(hearingsJsonObj);
+        given(jsonObjectConverter.convert(hearingsJsonArr.getJsonObject(0), UpdateHearingForListing.class)).willReturn(hearing1);
+        given(jsonObjectConverter.convert(hearingsJsonArr.getJsonObject(1), UpdateHearingForListing.class)).willReturn(hearing2);
+        lenient().doThrow(new BadRequestException("a week commencing session cannot be combined with another session"))
+                .when(hearingEnrichmentOrchestrator).rejectWeekCommencingSessionMisuse(hearing2);
+
+        assertThrows(BadRequestException.class, () -> listingCommandApi.handleUpdateHearingsForListing(envelope));
+
+        verify(hearingEnrichmentOrchestrator).rejectWeekCommencingSessionMisuse(hearing1);
+        verify(hearingEnrichmentOrchestrator).rejectWeekCommencingSessionMisuse(hearing2);
+        verify(hearingEnrichmentOrchestrator, never()).enrichUpdateHearingForListing(any(UpdateHearingForListing.class), any(), any());
+        verify(sender, never()).send(any());
+    }
+
+    @Test
+    public void shouldNotRunTheBatchCheckWhenTheBatchHoldsOneHearing() {
+        final JsonObject twoHearings = createReader(new StringReader(getPayload("listing.command.update-hearings-for-listing.json"))).readObject();
+        final JsonObject onlyHearingJson = twoHearings.getJsonArray("hearings").getJsonObject(0);
+        final JsonObject oneHearing = JsonObjects.createObjectBuilder().add("hearings", JsonObjects.createArrayBuilder().add(onlyHearingJson)).build();
+        final JsonObjectToObjectConverter jsonConverter = new JsonObjectToObjectConverter(new ObjectMapperProducer().objectMapper());
+        final UpdateHearingForListing hearing = jsonConverter.convert(onlyHearingJson, UpdateHearingForListing.class);
+        final CourtCentreDetails courtCentreDetails = CourtCentreDetails.courtCentreDetails().withDefaultDuration(30).build();
+        given(envelope.payloadAsJsonObject()).willReturn(oneHearing);
+        given(envelope.metadata()).willReturn(metadataWithRandomUUIDAndName().build());
+        given(jsonObjectConverter.convert(onlyHearingJson, UpdateHearingForListing.class)).willReturn(hearing);
+        onlyHearingJson.getJsonArray("prosecutionCases").forEach(
+                pc -> given(jsonObjectConverter.convert((JsonObject) pc, ProsecutionCases.class)).willReturn(jsonConverter.convert((JsonObject) pc, ProsecutionCases.class)));
+        given(courtCentreFactory.getCourtCentreDetailsById(any(), eq(envelope))).willReturn(Map.of(hearing.getCourtCentreId(), courtCentreDetails));
+        given(hearingEnrichmentOrchestrator.enrichUpdateHearingForListing(hearing, envelope, courtCentreDetails)).willReturn(hearing);
+        given(objectToJsonValueConverter.convert(any(UpdateHearingForListingEnriched.class))).willReturn(JsonObjects.createObjectBuilder().add("test", "value").build());
+
+        listingCommandApi.handleUpdateHearingsForListing(envelope);
+
+        verify(hearingEnrichmentOrchestrator, never()).rejectWeekCommencingSessionMisuse(any(UpdateHearingForListing.class));
+        verify(hearingEnrichmentOrchestrator).enrichUpdateHearingForListing(hearing, envelope, courtCentreDetails);
+        verify(sender).send(any());
+    }
 }

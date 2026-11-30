@@ -21,6 +21,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -403,6 +404,30 @@ public class UpdatedHearingData {
                 startDate.toString(), endDate, nonDefaultDays,
                 Collections.emptyList(), HEARING_LANGUAGE_WELSH, judiciary, hearingData.getJurisdictionType(), null, null, null, hearingData.getHasVideoLink(), hearingData.getPublicListNote(), false, null, null);
 
+    }
+
+    public static UpdatedHearingData updatedHearingDataForCrownSessions(final HearingData hearingData, final int duration, final CrownSession... sessions) {
+        final UUID courtCentreId = hearingData.getCourtCentreId();
+        final List<JudicialRoleData> judiciary = singletonList(new JudicialRoleData(of(true), of(false), UUID.randomUUID(), UUID.randomUUID(), new JudicialRoleTypeData(Optional.of(randomUUID()), "CIRCUIT_JUDGE")));
+        final List<NonDefaultDayData> nonDefaultDays = Arrays.stream(sessions)
+                .map(session -> new NonDefaultDayData(session.startTime().format(DATE_TIME_FORMAT),
+                        of(duration),
+                        of(session.courtScheduleId()),
+                        empty(),
+                        empty(),
+                        empty(),
+                        of(courtCentreId).map(UUID::toString),
+                        empty(),
+                        of(true)))
+                .toList();
+        final LocalDate startDate = sessions[0].startTime().toLocalDate();
+        final LocalDate endDate = sessions[sessions.length - 1].startTime().toLocalDate();
+        return new UpdatedHearingData(hearingData.getId(), courtCentreId, hearingData.getName(), null, SENTENCE_HEARING_TYPE,
+                startDate.toString(), endDate.toString(), nonDefaultDays,
+                Collections.emptyList(), HEARING_LANGUAGE_WELSH, judiciary, hearingData.getJurisdictionType(), null, null, null, hearingData.getHasVideoLink(), hearingData.getPublicListNote(), false, null, null);
+    }
+
+    public record CrownSession(String courtScheduleId, ZonedDateTime startTime) {
     }
 
     public static UpdatedHearingData updatedHearingDataWithVideoLink(final UpdatedHearingData hearingData) {

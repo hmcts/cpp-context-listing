@@ -14,6 +14,7 @@ import static javax.ws.rs.core.Response.Status.ACCEPTED;
 import static javax.ws.rs.core.Response.Status.OK;
 import static org.apache.commons.collections.CollectionUtils.isNotEmpty;
 import static org.apache.http.HttpStatus.SC_ACCEPTED;
+import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
@@ -662,6 +663,50 @@ public class UpdateHearingSteps extends AbstractIT {
         final Response response = restClient.postCommand(updateHearingUrl, MEDIA_TYPE_UPDATE_HEARING_FOR_LISTING, request, getLoggedInHeader());
 
         assertThat(response.getStatus(), equalTo(SC_ACCEPTED));
+    }
+
+    public void whenHearingIsUpdatedForListingAndRejectedAsBadRequest() {
+        stubOrganisationUnit(updatedHearingData.getCourtCentreId());
+        stubGetReferenceDataCourtCentre(new CourtCentreData(updatedHearingData.getCourtCentreId(), DEFAULT_START_TIME, DEFAULT_DURATION_HOURS_MINS, updatedHearingData.getCourtRoomId(), "Carmarthen Magistrates' Court"));
+        stubGetReferenceDataCourtCentreById(updatedHearingData.getCourtCentreId());
+        stubGetReferenceDataHearingTypes(updatedHearingData.getHearingTypData().getTypeId());
+        final String updateHearingUrl = String.format("%s/%s", getBaseUri(), format
+                (readConfig().getProperty(LISTING_COMMAND_UPDATE_HEARING_FOR_LISTING), updatedHearingData.getHearingId()));
+
+        request = prepareJsonForUpdatedHearingData(updatedHearingData).build().toString();
+
+        final Response response = restClient.postCommand(updateHearingUrl, MEDIA_TYPE_UPDATE_HEARING_FOR_LISTING, request, getLoggedInHeader());
+
+        assertThat(response.getStatus(), equalTo(SC_BAD_REQUEST));
+    }
+
+    public void whenTwoHearingsAreUpdatedForListingInOneBatch(final UpdatedHearingData otherHearing, final int expectedStatus) {
+        final CourtCentreData courtCentre = new CourtCentreData(updatedHearingData.getCourtCentreId(), DEFAULT_START_TIME, DEFAULT_DURATION_HOURS_MINS, updatedHearingData.getCourtRoomId(), "Carmarthen Magistrates' Court");
+        final CourtCentreData otherCourtCentre = new CourtCentreData(otherHearing.getCourtCentreId(), DEFAULT_START_TIME, DEFAULT_DURATION_HOURS_MINS, otherHearing.getCourtRoomId(), "Carmarthen Magistrates' Court");
+        stubOrganisationUnit(updatedHearingData.getCourtCentreId());
+        stubOrganisationUnit(otherHearing.getCourtCentreId());
+        stubGetReferenceDataCourtCentres(courtCentre, otherCourtCentre);
+        stubGetReferenceDataCourtCentreById(updatedHearingData.getCourtCentreId());
+        stubGetReferenceDataCourtCentreById(otherHearing.getCourtCentreId());
+        stubGetReferenceDataHearingTypes(updatedHearingData.getHearingTypData().getTypeId());
+        final String updateHearingsUrl = String.format("%s/%s", getBaseUri(), readConfig().getProperty(LISTING_COMMAND_UPDATE_HEARINGS_FOR_LISTING));
+
+        final JsonArrayBuilder hearings = createArrayBuilder()
+                .add(prepareJsonForUpdatedHearingData(updatedHearingData).add("hearingId", updatedHearingData.getHearingId().toString()).build())
+                .add(prepareJsonForUpdatedHearingData(otherHearing).add("hearingId", otherHearing.getHearingId().toString()).build());
+        request = createObjectBuilder().add("hearings", hearings.build()).build().toString();
+
+        final Response response = restClient.postCommand(updateHearingsUrl, MEDIA_TYPE_UPDATE_HEARINGS_FOR_LISTING, request, getLoggedInHeader());
+
+        assertThat(response.getStatus(), equalTo(expectedStatus));
+    }
+
+    public void verifyPublicEventHearingsUpdateCompletedWithoutFailures() {
+        final JsonPath jsonResponse = retrieveMessage(publicEventHearingsUpdateCompleted);
+
+        assertNotNull("No public hearings-update-completed event found", jsonResponse);
+        final List<Object> failedHearingIds = jsonResponse.getList("failedHearingIds");
+        assertThat(failedHearingIds == null || failedHearingIds.isEmpty(), is(true));
     }
 
     public void whenMultiHearingsUpdatedForListing(final UpdatedHearingData updatedHearingDataForUnallocation1) {
