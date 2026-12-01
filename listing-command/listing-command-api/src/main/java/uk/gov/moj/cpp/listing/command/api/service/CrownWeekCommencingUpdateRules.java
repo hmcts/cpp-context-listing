@@ -20,10 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import javax.json.JsonArray;
-import javax.json.JsonNumber;
 import javax.json.JsonObject;
-import javax.json.JsonString;
-import javax.json.JsonValue;
 
 final class CrownWeekCommencingUpdateRules {
 
@@ -32,8 +29,6 @@ final class CrownWeekCommencingUpdateRules {
     private static final String HEARING_DAYS = "hearingDays";
     private static final String COURT_SCHEDULE_ID = "courtScheduleId";
     private static final String WEEK_COMMENCING_START_DATE = "weekCommencingStartDate";
-    private static final String WEEK_COMMENCING_END_DATE = "weekCommencingEndDate";
-    private static final String WEEK_COMMENCING_DURATION_IN_WEEKS = "weekCommencingDurationInWeeks";
 
     private CrownWeekCommencingUpdateRules() {
     }
@@ -105,12 +100,7 @@ final class CrownWeekCommencingUpdateRules {
         final LocalDate startDate = sameSessionHearing
                 .flatMap(stored -> storedDate(stored, WEEK_COMMENCING_START_DATE))
                 .orElse(session.getSessionDate());
-        final int durationInWeeks = sameSessionHearing
-                .flatMap(CrownWeekCommencingUpdateRules::storedDurationInWeeks)
-                .orElse(DEFAULT_DURATION_IN_WEEKS);
-        final LocalDate endDate = sameSessionHearing
-                .flatMap(stored -> storedDate(stored, WEEK_COMMENCING_END_DATE))
-                .orElse(startDate.plusWeeks(durationInWeeks).minusDays(1));
+        final LocalDate endDate = startDate.plusWeeks(DEFAULT_DURATION_IN_WEEKS).minusDays(1);
 
         final List<HearingDay> daysWithoutRoom = isEmpty(enriched.getHearingDays())
                 ? emptyList()
@@ -122,7 +112,7 @@ final class CrownWeekCommencingUpdateRules {
                 .withValuesFrom(enriched)
                 .withWeekCommencingStartDate(startDate)
                 .withWeekCommencingEndDate(endDate)
-                .withWeekCommencingDurationInWeeks(durationInWeeks)
+                .withWeekCommencingDurationInWeeks(DEFAULT_DURATION_IN_WEEKS)
                 .withStartDate(null)
                 .withEndDate(null)
                 .withCourtRoomId(null)
@@ -210,17 +200,6 @@ final class CrownWeekCommencingUpdateRules {
         }
         final String value = storedHearing.getString(field);
         return isBlank(value) ? Optional.empty() : Optional.of(LocalDate.parse(value));
-    }
-
-    private static Optional<Integer> storedDurationInWeeks(final JsonObject storedHearing) {
-        final JsonValue value = storedHearing.get(WEEK_COMMENCING_DURATION_IN_WEEKS);
-        if (value instanceof JsonNumber) {
-            return Optional.of(((JsonNumber) value).intValue());
-        }
-        if (value instanceof JsonString && !isBlank(((JsonString) value).getString())) {
-            return Optional.of(Integer.valueOf(((JsonString) value).getString().trim()));
-        }
-        return Optional.empty();
     }
 
     private static BadRequestException rejected(final UpdateHearingForListing hearing, final String reason) {

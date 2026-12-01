@@ -207,45 +207,34 @@ class CrownWeekCommencingUpdateRulesTest {
     }
 
     @Test
-    void shouldKeepTheStoredWeekAndDurationWhenTheSessionHasNotChanged() {
+    void shouldKeepTheStoredWeekAndAlwaysLastOneWeekWhenTheSessionHasNotChanged() {
         final UpdateHearingForListing enriched = request().withHearingDays(List.of(hearingDay(SESSION_ID, MONDAY, 25))).build();
         final JsonObject storedWithNumber = storedHearing(SESSION_ID, "2026-12-08", "2026-12-21", createObjectBuilder().add("weekCommencingDurationInWeeks", 2));
         final JsonObject storedWithText = storedHearing(SESSION_ID, "2026-12-08", "2026-12-21", createObjectBuilder().add("weekCommencingDurationInWeeks", "2"));
+        final JsonObject storedWithUnreadableDuration = storedHearing(SESSION_ID, "2026-12-08", "2026-12-21", createObjectBuilder().add("weekCommencingDurationInWeeks", "two"));
 
-        for (final JsonObject stored : Arrays.asList(storedWithNumber, storedWithText)) {
+        for (final JsonObject stored : Arrays.asList(storedWithNumber, storedWithText, storedWithUnreadableDuration)) {
             final UpdateHearingForListing reshaped = CrownWeekCommencingUpdateRules.asUnallocatedWeekCommencing(enriched, session(SESSION_ID, MONDAY, true), Optional.of(stored));
 
             assertThat(reshaped.getWeekCommencingStartDate(), is(LocalDate.of(2026, 12, 8)));
-            assertThat(reshaped.getWeekCommencingEndDate(), is(LocalDate.of(2026, 12, 21)));
-            assertThat(reshaped.getWeekCommencingDurationInWeeks(), is(2));
+            assertThat(reshaped.getWeekCommencingEndDate(), is(LocalDate.of(2026, 12, 14)));
+            assertThat(reshaped.getWeekCommencingDurationInWeeks(), is(1));
         }
     }
 
     @Test
-    void shouldWorkOutTheEndOfTheWeekWhenTheStoredHearingOnTheSameSessionHasNone() {
+    void shouldTakeTheWeekFromTheSessionWhenTheStoredHearingHasNoWeekOrIsNotOnThatSession() {
         final UpdateHearingForListing enriched = request().withHearingDays(List.of(hearingDay(SESSION_ID, MONDAY, 25))).build();
-        final JsonObject storedWithoutWeek = createObjectBuilder()
+        final JsonObject storedOnTheSessionWithoutWeek = createObjectBuilder()
                 .add("hearingDays", createArrayBuilder().add(createObjectBuilder().add("courtScheduleId", SESSION_ID.toString())))
                 .add("weekCommencingDurationInWeeks", "2")
                 .build();
-
-        final UpdateHearingForListing reshaped = CrownWeekCommencingUpdateRules.asUnallocatedWeekCommencing(enriched, session(SESSION_ID, MONDAY, true), Optional.of(storedWithoutWeek));
-
-        assertThat(reshaped.getWeekCommencingStartDate(), is(MONDAY));
-        assertThat(reshaped.getWeekCommencingDurationInWeeks(), is(2));
-        assertThat(reshaped.getWeekCommencingEndDate(), is(MONDAY.plusDays(13)));
-    }
-
-    @Test
-    void shouldUseOneWeekWhenTheStoredHearingHasNoDaysOrNoDuration() {
-        final UpdateHearingForListing enriched = request().withHearingDays(List.of(hearingDay(SESSION_ID, MONDAY, 25))).build();
         final JsonObject storedWithoutDays = createObjectBuilder().add("weekCommencingStartDate", "2026-11-30").add("weekCommencingDurationInWeeks", 2).build();
-        final JsonObject storedWithoutDuration = storedHearing(SESSION_ID, "2026-12-07", "2026-12-13", createObjectBuilder());
         final JsonObject storedWithDayWithoutSession = createObjectBuilder()
                 .add("hearingDays", createArrayBuilder().add(createObjectBuilder().add("hearingDate", "2026-11-30")))
                 .add("weekCommencingStartDate", "2026-11-30").add("weekCommencingDurationInWeeks", 2).build();
 
-        for (final JsonObject stored : Arrays.asList(storedWithoutDays, storedWithoutDuration, storedWithDayWithoutSession)) {
+        for (final JsonObject stored : Arrays.asList(storedOnTheSessionWithoutWeek, storedWithoutDays, storedWithDayWithoutSession)) {
             final UpdateHearingForListing reshaped = CrownWeekCommencingUpdateRules.asUnallocatedWeekCommencing(enriched, session(SESSION_ID, MONDAY, true), Optional.of(stored));
 
             assertThat(reshaped.getWeekCommencingStartDate(), is(MONDAY));

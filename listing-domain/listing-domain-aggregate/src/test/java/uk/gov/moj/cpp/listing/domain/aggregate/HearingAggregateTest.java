@@ -81,6 +81,7 @@ import uk.gov.justice.listing.events.StartDateChangedForHearing;
 import uk.gov.justice.listing.events.StatementOfOffence;
 import uk.gov.justice.listing.events.UnallocatedHearingDeleted;
 import uk.gov.justice.listing.events.WeekCommencingDateChangedForHearing;
+import uk.gov.justice.listing.events.WeekCommencingDateRemovedForHearing;
 import uk.gov.justice.services.common.converter.JsonObjectToObjectConverter;
 import uk.gov.moj.cpp.listing.domain.CourtApplication;
 import uk.gov.moj.cpp.listing.domain.CourtApplicationPartyListingNeeds;
@@ -5887,6 +5888,40 @@ class HearingAggregateTest {
         assertThat(eventHearingUnallocatedCourtroomRemoved.getHearingId(), is(hearingId));
         assertThat(eventSequencesResetOnHearingDays.getHearingId(), is(hearingId));
         assertThat(eventCourtRoomRemovedFromHearing.getHearingId(), is(hearingId));
+    }
+
+    @Test
+    void shouldStayUnallocatedOnAFixedDateWhenACrownWeekCommencingHearingMovesToADraftFixedDateSession() {
+        final LocalDate weekCommencing = now().plusWeeks(2);
+        final LocalDate fixedDate = weekCommencing.plusDays(9);
+        final UUID draftSessionId = randomUUID();
+        listForWeekCommencing(JurisdictionType.CROWN, of(weekCommencing),
+                List.of(bookedDay(weekCommencing, of(randomUUID())).withIsDraft(of(true)).build()));
+        final uk.gov.moj.cpp.listing.domain.HearingDay draftDay = bookedDay(fixedDate, of(draftSessionId)).withIsDraft(of(true)).build();
+
+        final List<Object> events = new ArrayList<>();
+        events.addAll(hearing.changeStartDate(fixedDate, hearingId).collect(Collectors.toList()));
+        events.addAll(hearing.changeEndDate(fixedDate, hearingId).collect(Collectors.toList()));
+        events.addAll(hearing.removeCourtRoom(hearingId).collect(Collectors.toList()));
+        events.addAll(hearing.assignHearingDaysV2(hearingId, List.of(draftDay), null, null, uk.gov.justice.core.courts.JurisdictionType.CROWN, emptyList()).collect(Collectors.toList()));
+        events.addAll(hearing.removeWeekCommencingDates(hearingId).collect(Collectors.toList()));
+        events.addAll(hearing.applyAllocationRules(emptyList(), empty(), false, false, null).collect(Collectors.toList()));
+
+        final List<StartDateChangedForHearing> startDateChanges = events.stream()
+                .filter(StartDateChangedForHearing.class::isInstance).map(StartDateChangedForHearing.class::cast).collect(Collectors.toList());
+        assertThat(startDateChanges, hasSize(1));
+        assertThat(startDateChanges.get(0).getStartDate(), is(fixedDate.toString()));
+        assertThat(events.stream().filter(WeekCommencingDateRemovedForHearing.class::isInstance).count(), is(1L));
+        assertThat(events.stream().anyMatch(event -> event instanceof HearingAllocatedForListing || event instanceof HearingAllocatedForListingV2), is(false));
+        final List<HearingDaysChangedForHearing> dayChanges = events.stream()
+                .filter(HearingDaysChangedForHearing.class::isInstance).map(HearingDaysChangedForHearing.class::cast).collect(Collectors.toList());
+        assertThat(dayChanges, hasSize(1));
+        assertThat(dayChanges.get(0).getHearingDays(), hasSize(1));
+        assertThat(dayChanges.get(0).getHearingDays().get(0).getCourtScheduleId(), is(draftSessionId));
+        assertThat(dayChanges.get(0).getHearingDays().get(0).getHearingDate(), is(fixedDate));
+        assertThat(dayChanges.get(0).getHearingDays().get(0).getIsDraft(), is(true));
+        assertThat(dayChanges.get(0).getHearingDays().get(0).getCourtRoomId(), is(nullValue()));
+        assertThat(hearing.getCurrentHearingEventState().getAllocated(), is(false));
     }
 
     @Test

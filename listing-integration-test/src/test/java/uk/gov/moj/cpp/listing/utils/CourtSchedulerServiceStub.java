@@ -306,18 +306,6 @@ public class CourtSchedulerServiceStub {
                         .withHeader(CONTENT_TYPE, APPLICATION_JSON)));
     }
 
-    public static void stubSearchCourtSchedulesByIdFixedDateDraftSession(final String courtScheduleId,
-                                                                         final UUID courtHouseId,
-                                                                         final LocalDate sessionDate,
-                                                                         final ZonedDateTime hearingStartTime) {
-        stubFor(get(urlPathEqualTo(format("%s", COURT_SCHEDULER_ENDPOINT + SESSIONS_PATH)))
-                .atPriority(1)
-                .withQueryParam("ids", equalTo(courtScheduleId))
-                .willReturn(aResponse().withStatus(OK.getStatusCode())
-                        .withBody("{\"courtSchedules\":[" + sessionJson(courtScheduleId, courtHouseId, sessionDate, hearingStartTime, true, false) + "]}")
-                        .withHeader(CONTENT_TYPE, APPLICATION_JSON)));
-    }
-
     public static void stubSearchCourtSchedulesByIdsWeekCommencingAndFixedDateSession(final String weekCommencingCourtScheduleId,
                                                                                       final String fixedDateCourtScheduleId,
                                                                                       final UUID courtHouseId,
