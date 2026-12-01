@@ -253,7 +253,7 @@ class GroupCasesIT extends AbstractIT {
     }
 
     private void updateHearingsForListingWithCourtRoom() {
-        CourtSchedulerServiceStub.stubSearchBookHearingSlotsForCrown(hearingId.toString(), courtCentreId.toString(), COURT_ROOM_ID);
+        CourtSchedulerServiceStub.stubCrownMultiDaySearchAndBookSuccess(hearingId.toString(), courtCentreId.toString(), COURT_ROOM_ID);
         stubGetReferenceDataCourtCentres(new CourtCentreData(courtCentreId, defaultStartTime, "6:30", fromString(COURT_ROOM_ID), "Court Centre"));
         final String updateHearingsUrl = String.format("%s/%s", getBaseUri(), readConfig().getProperty("listing.command.update-hearings-for-listing"));
         final JsonObject updateHearings = createObjectBuilder()
