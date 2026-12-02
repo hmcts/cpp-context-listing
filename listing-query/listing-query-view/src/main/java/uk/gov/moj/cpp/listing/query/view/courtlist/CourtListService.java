@@ -36,6 +36,9 @@ public class CourtListService {
     private RangeSearchQuery rangeSearchQuery;
 
     @Inject
+    private LinkedCaseRestrictionService linkedCaseRestrictionService;
+
+    @Inject
     private CommonXhibitReferenceDataService commonXhibitReferenceDataService;
 
     @Inject
@@ -63,7 +66,10 @@ public class CourtListService {
                         filterExParteOffences(rangeSearchResponse.payloadAsJsonObject()), envelope)
                 : rangeSearchResponse.payloadAsJsonObject();
 
-        return rangeSearchConverter.generateCourtListQueryPayload(courtCentreId, rangeSearchResponsePayload, startDate, endDate);
+        // a restricted case must not be named as the linked case of another case's hearing
+        final JsonObject hearings = linkedCaseRestrictionService.withoutRestrictedLinkedCases(rangeSearchResponsePayload);
+
+        return rangeSearchConverter.generateCourtListQueryPayload(courtCentreId, hearings, startDate, endDate);
     }
 
     private JsonObject filterExParteOffences(final JsonObject rangeSearchResponsePayload) {

@@ -74,6 +74,9 @@ class CourtListServiceExParteSharedHearingTest {
         setField(exParteLinkedCaseApplicationFilter, "progressionService", progressionService);
         setField(courtListService, "exParteLinkedCaseApplicationFilter", exParteLinkedCaseApplicationFilter);
         setField(courtListService, "hearingJsonListConverterFilterEjectCases", new HearingJsonListConverterFilterEjectCases());
+        final LinkedCaseRestrictionService linkedCaseRestrictionService = new LinkedCaseRestrictionService();
+        setField(linkedCaseRestrictionService, "hearingRepository", hearingRepository);
+        setField(courtListService, "linkedCaseRestrictionService", linkedCaseRestrictionService);
     }
 
     @ParameterizedTest
