@@ -8,7 +8,9 @@ public enum ApplicationTypeTest {
     PL84505("PL84505", "Application for the subsequent extension of pre-charge bail period"),
     PL84501("PL84501", "Application for a warrant for further detention"),
     PL84502("PL84502", "Application for an extension of warrant for further detention"),
-    PL84504("PL84504", "Application for an initial extension of pre-charge bail period");
+    PL84504("PL84504", "Application for an initial extension of pre-charge bail period"),
+    NS23501("NS23501", "National Security - Application for a warrant for further detention"),
+    NS23502("NS23502", "National Security - Application for an extension of warrant for further detention");
 
     private String applicationTypeCode;
     private String title;

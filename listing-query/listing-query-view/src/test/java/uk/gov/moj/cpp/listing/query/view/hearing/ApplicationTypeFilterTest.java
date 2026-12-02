@@ -9,6 +9,8 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static uk.gov.moj.cpp.listing.query.view.dto.ApplicationType.NS23501;
+import static uk.gov.moj.cpp.listing.query.view.dto.ApplicationType.NS23502;
 
 import uk.gov.justice.services.messaging.Metadata;
 import uk.gov.moj.cpp.listing.persistence.entity.CourtApplications;
@@ -198,6 +200,27 @@ public class ApplicationTypeFilterTest {
         List<Hearing> result = applicationTypeFilter.filter(queryMetadata, asList(hearingMock1, hearingMock2));
 
         assertThat(result.size(), is(1));
+    }
+
+    @Test
+    public void doApplyFilteringPerNationalSecurityApplicationType() {
+
+        final List<Permission> nsPermissions = asList(
+                new Permission(randomUUID(), NS23501.getApplicationTypeCode(), "Access to Standalone Application", true),
+                new Permission(randomUUID(), NS23502.getApplicationTypeCode(), "Access to Standalone Application", false)
+        );
+
+        final Hearing permittedHearing = mock(Hearing.class);
+        when(permittedHearing.getCourtApplications()).thenReturn(asSet(getCourtApplication("National Security - Application for a warrant for further detention")));
+
+        final Hearing unPermittedHearing = mock(Hearing.class);
+        when(unPermittedHearing.getCourtApplications()).thenReturn(asSet(getCourtApplication("National Security - Application for an extension of warrant for further detention")));
+
+        when(usersGroupsService.getUserPermissionForApplicationTypes(queryMetadata)).thenReturn(nsPermissions);
+
+        final List<Hearing> result = applicationTypeFilter.filter(queryMetadata, asList(permittedHearing, unPermittedHearing));
+
+        assertThat(result, is(asList(permittedHearing)));
     }
 
     private static CourtApplications getCourtApplication(final String applicationTitle) {
