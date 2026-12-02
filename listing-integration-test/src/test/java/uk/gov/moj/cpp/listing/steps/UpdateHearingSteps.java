@@ -664,6 +664,27 @@ public class UpdateHearingSteps extends AbstractIT {
         assertThat(response.getStatus(), equalTo(SC_ACCEPTED));
     }
 
+    public void whenTwoHearingsAreUpdatedForListingInOneBatch(final UpdatedHearingData otherHearing, final int expectedStatus) {
+        final CourtCentreData courtCentre = new CourtCentreData(updatedHearingData.getCourtCentreId(), DEFAULT_START_TIME, DEFAULT_DURATION_HOURS_MINS, updatedHearingData.getCourtRoomId(), "Carmarthen Magistrates' Court");
+        final CourtCentreData otherCourtCentre = new CourtCentreData(otherHearing.getCourtCentreId(), DEFAULT_START_TIME, DEFAULT_DURATION_HOURS_MINS, otherHearing.getCourtRoomId(), "Carmarthen Magistrates' Court");
+        stubOrganisationUnit(updatedHearingData.getCourtCentreId());
+        stubOrganisationUnit(otherHearing.getCourtCentreId());
+        stubGetReferenceDataCourtCentres(courtCentre, otherCourtCentre);
+        stubGetReferenceDataCourtCentreById(updatedHearingData.getCourtCentreId());
+        stubGetReferenceDataCourtCentreById(otherHearing.getCourtCentreId());
+        stubGetReferenceDataHearingTypes(updatedHearingData.getHearingTypData().getTypeId());
+        final String updateHearingsUrl = String.format("%s/%s", getBaseUri(), readConfig().getProperty(LISTING_COMMAND_UPDATE_HEARINGS_FOR_LISTING));
+
+        final JsonArrayBuilder hearings = createArrayBuilder()
+                .add(prepareJsonForUpdatedHearingData(updatedHearingData).add("hearingId", updatedHearingData.getHearingId().toString()).build())
+                .add(prepareJsonForUpdatedHearingData(otherHearing).add("hearingId", otherHearing.getHearingId().toString()).build());
+        request = createObjectBuilder().add("hearings", hearings.build()).build().toString();
+
+        final Response response = restClient.postCommand(updateHearingsUrl, MEDIA_TYPE_UPDATE_HEARINGS_FOR_LISTING, request, getLoggedInHeader());
+
+        assertThat(response.getStatus(), equalTo(expectedStatus));
+    }
+
     public void whenMultiHearingsUpdatedForListing(final UpdatedHearingData updatedHearingDataForUnallocation1) {
         final CourtCentreData courtCenter1 = new CourtCentreData(updatedHearingData.getCourtCentreId(), DEFAULT_START_TIME, DEFAULT_DURATION_HOURS_MINS, updatedHearingData.getCourtRoomId(), "Carmarthen Magistrates Court");
         final CourtCentreData courtCenter2 = new CourtCentreData(updatedHearingDataForUnallocation1.getCourtCentreId(), DEFAULT_START_TIME, DEFAULT_DURATION_HOURS_MINS, updatedHearingData.getCourtRoomId(), "Carmarthen Magistrates Court");

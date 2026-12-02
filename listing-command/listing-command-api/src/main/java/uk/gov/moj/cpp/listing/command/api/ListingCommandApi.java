@@ -490,6 +490,10 @@ public class ListingCommandApi {
         });
         final Map<UUID, CourtCentreDetails> courtCentreDetailsById = courtCentreFactory.getCourtCentreDetailsById(courtCenterIds, envelope);
 
+        if (updateHearingsForListing.size() > 1) {
+            updateHearingsForListing.forEach(wrapper -> hearingEnrichmentOrchestrator.rejectWeekCommencingSessionMisuse(wrapper.updateHearingForListing()));
+        }
+
         final JsonArrayBuilder hearingsEnrichedArrayBuilder = createArrayBuilder();
         updateHearingsForListing.forEach(wrapper -> {
             final UUID courtCentreId = getCourtCentreId(wrapper.updateHearingForListing());

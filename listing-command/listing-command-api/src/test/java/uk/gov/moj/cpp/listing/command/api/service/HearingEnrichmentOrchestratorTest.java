@@ -3,10 +3,12 @@ package uk.gov.moj.cpp.listing.command.api.service;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -21,6 +23,7 @@ import uk.gov.justice.listing.commands.HearingDay;
 import uk.gov.justice.listing.commands.HearingListingNeeds;
 import uk.gov.justice.listing.commands.NonDefaultDay;
 import uk.gov.justice.listing.commands.UpdateHearingForListing;
+import uk.gov.justice.services.adapter.rest.exception.BadRequestException;
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.moj.cpp.listing.common.crownfallback.CrownFallbackSource;
 
@@ -38,6 +41,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -386,7 +390,7 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope);
 
         verify(courtScheduleEnrichmentService).handleCrownMultiDayExtension(crownUpdate);
-        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class));
+        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
         verify(hearingDaysEnrichmentService).enrichHearing(afterExtension, envelope);
         verify(hearingDurationEnrichmentService).enrichWithDurationForUpdate(afterHearingDays, envelope);
         assertEquals(afterDuration, result);
@@ -421,7 +425,7 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope);
 
         verify(courtScheduleEnrichmentService, never()).handleCrownMultiDayExtension(any(UpdateHearingForListing.class));
-        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class));
+        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
         assertEquals(enrichedUpdate, result);
     }
 
@@ -443,13 +447,13 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing afterHearingDays = mock(UpdateHearingForListing.class);
         UpdateHearingForListing afterDuration = mock(UpdateHearingForListing.class);
 
-        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate)).thenReturn(afterCourtSchedule);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate, envelope)).thenReturn(afterCourtSchedule);
         when(hearingDaysEnrichmentService.enrichHearing(afterCourtSchedule, envelope)).thenReturn(afterHearingDays);
         when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(afterHearingDays, envelope)).thenReturn(afterDuration);
 
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope);
 
-        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate);
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate, envelope);
         verify(courtScheduleEnrichmentService, never()).handleCrownMultiDayExtension(any(UpdateHearingForListing.class));
         assertEquals(afterDuration, result);
     }
@@ -470,13 +474,13 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing afterHearingDays = mock(UpdateHearingForListing.class);
         UpdateHearingForListing afterDuration = mock(UpdateHearingForListing.class);
 
-        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate)).thenReturn(afterCourtSchedule);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate, envelope)).thenReturn(afterCourtSchedule);
         when(hearingDaysEnrichmentService.enrichHearing(afterCourtSchedule, envelope)).thenReturn(afterHearingDays);
         when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(afterHearingDays, envelope)).thenReturn(afterDuration);
 
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope);
 
-        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate);
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate, envelope);
         verify(courtScheduleEnrichmentService, never()).handleCrownMultiDayExtension(any(UpdateHearingForListing.class));
         assertEquals(afterDuration, result);
     }
@@ -511,7 +515,7 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope, courtCentreDetails);
 
         verify(courtScheduleEnrichmentService, never()).handleCrownMultiDayExtension(any(UpdateHearingForListing.class));
-        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class));
+        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
         assertEquals(enrichedUpdate, result);
     }
 
@@ -540,7 +544,7 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope, courtCentreDetails);
 
         verify(courtScheduleEnrichmentService).handleCrownMultiDayExtension(crownUpdate);
-        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class));
+        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
         assertEquals(afterDuration, result);
     }
 
@@ -567,13 +571,13 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing afterHearingDays = mock(UpdateHearingForListing.class);
         UpdateHearingForListing afterDuration = mock(UpdateHearingForListing.class);
 
-        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate)).thenReturn(afterCourtSchedule);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate, envelope)).thenReturn(afterCourtSchedule);
         when(hearingDaysEnrichmentService.enrichHearing(afterCourtSchedule, envelope, courtCentreDetails)).thenReturn(afterHearingDays);
         when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(afterHearingDays, envelope)).thenReturn(afterDuration);
 
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope, courtCentreDetails);
 
-        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate);
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate, envelope);
         verify(courtScheduleEnrichmentService, never()).handleCrownMultiDayExtension(any(UpdateHearingForListing.class));
         assertEquals(afterDuration, result);
     }
@@ -595,13 +599,13 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing afterHearingDays = mock(UpdateHearingForListing.class);
         UpdateHearingForListing afterDuration = mock(UpdateHearingForListing.class);
 
-        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate)).thenReturn(afterCourtSchedule);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate, envelope)).thenReturn(afterCourtSchedule);
         when(hearingDaysEnrichmentService.enrichHearing(afterCourtSchedule, envelope, courtCentreDetails)).thenReturn(afterHearingDays);
         when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(afterHearingDays, envelope)).thenReturn(afterDuration);
 
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope, courtCentreDetails);
 
-        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate);
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate, envelope);
         verify(hearingDaysEnrichmentService).enrichHearing(afterCourtSchedule, envelope, courtCentreDetails);
         verify(hearingDurationEnrichmentService).enrichWithDurationForUpdate(afterHearingDays, envelope);
         assertEquals(afterDuration, result);
@@ -641,7 +645,7 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope);
 
         verify(courtScheduleEnrichmentService).enrichUnallocationWithDraftSlots(crownUpdate, envelope);
-        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class));
+        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
         verify(courtScheduleEnrichmentService, never()).handleCrownMultiDayExtension(any(UpdateHearingForListing.class));
         assertEquals(afterDuration, result);
     }
@@ -668,14 +672,14 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing afterHearingDays = mock(UpdateHearingForListing.class);
         UpdateHearingForListing afterDuration = mock(UpdateHearingForListing.class);
 
-        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate)).thenReturn(afterCourtSchedule);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate, envelope)).thenReturn(afterCourtSchedule);
         when(hearingDaysEnrichmentService.enrichHearing(afterCourtSchedule, envelope)).thenReturn(afterHearingDays);
         when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(afterHearingDays, envelope)).thenReturn(afterDuration);
 
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope);
 
         verify(courtScheduleEnrichmentService, never()).enrichUnallocationWithDraftSlots(any(), any());
-        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate);
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate, envelope);
         assertEquals(afterDuration, result);
     }
 
@@ -713,7 +717,7 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope);
 
         verify(courtScheduleEnrichmentService).enrichUnallocationWithDraftSlots(crownUpdate, envelope);
-        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class));
+        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
         assertEquals(afterDuration, result);
     }
 
@@ -743,14 +747,14 @@ public class HearingEnrichmentOrchestratorTest {
         UpdateHearingForListing afterHearingDays = mock(UpdateHearingForListing.class);
         UpdateHearingForListing afterDuration = mock(UpdateHearingForListing.class);
 
-        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate)).thenReturn(afterCourtSchedule);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(crownUpdate, envelope)).thenReturn(afterCourtSchedule);
         when(hearingDaysEnrichmentService.enrichHearing(afterCourtSchedule, envelope)).thenReturn(afterHearingDays);
         when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(afterHearingDays, envelope)).thenReturn(afterDuration);
 
         UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(crownUpdate, envelope);
 
         verify(courtScheduleEnrichmentService, never()).enrichUnallocationWithDraftSlots(any(), any());
-        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate);
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(crownUpdate, envelope);
         assertEquals(afterDuration, result);
     }
 
@@ -1107,5 +1111,211 @@ public class HearingEnrichmentOrchestratorTest {
 
         assertThat(result.get(0).getHearingDays(), is(nullValue()));
         assertThat(result.get(0).getWeekCommencingDate().getDuration(), is(2));
+    }
+
+    @Test
+    public void shouldSequenceTheDayOfAWeekCommencingUpdateAndNeverGiveItFixedDates() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing weekCommencingUpdate = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(UUID.randomUUID())
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withWeekCommencingStartDate(monday)
+                .withWeekCommencingEndDate(monday.plusDays(6))
+                .withWeekCommencingDurationInWeeks(1)
+                .withHearingDays(Collections.singletonList(HearingDay.hearingDay()
+                        .withCourtScheduleId(courtScheduleId)
+                        .withHearingDate(monday)
+                        .withDurationMinutes(25)
+                        .withIsDraft(true)
+                        .build()))
+                .build();
+
+        final UpdateHearingForListing result = HearingEnrichmentOrchestrator.recalculateDurationSequenceAndEndDatesForHearingDays(weekCommencingUpdate);
+
+        assertThat(result.getStartDate(), is(nullValue()));
+        assertThat(result.getEndDate(), is(nullValue()));
+        assertThat(result.getWeekCommencingStartDate(), is(monday));
+        assertThat(result.getWeekCommencingEndDate(), is(monday.plusDays(6)));
+        assertThat(result.getWeekCommencingDurationInWeeks(), is(1));
+        assertThat(result.getHearingDays().size(), is(1));
+        assertThat(result.getHearingDays().get(0).getSequence(), is(0));
+        assertThat(result.getHearingDays().get(0).getCourtScheduleId(), is(courtScheduleId));
+        assertThat(result.getHearingDays().get(0).getHearingDate(), is(monday));
+        assertThat(result.getHearingDays().get(0).getDurationMinutes(), is(25));
+        assertThat(result.getHearingDays().get(0).getIsDraft(), is(true));
+    }
+
+    @Test
+    public void shouldWorkOutTheEndOfTheWeekAndSequenceTheDayWhenAWeekCommencingUpdateHasNoEndDate() {
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing.Builder weekCommencingUpdate = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(UUID.randomUUID())
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withWeekCommencingStartDate(monday)
+                .withHearingDays(Collections.singletonList(HearingDay.hearingDay().withHearingDate(monday).withDurationMinutes(25).build()));
+
+        final UpdateHearingForListing defaulted = HearingEnrichmentOrchestrator.recalculateDurationSequenceAndEndDatesForHearingDays(weekCommencingUpdate.build());
+        final UpdateHearingForListing twoWeeks = HearingEnrichmentOrchestrator.recalculateDurationSequenceAndEndDatesForHearingDays(
+                weekCommencingUpdate.withWeekCommencingDurationInWeeks(2).build());
+
+        assertThat(defaulted.getWeekCommencingDurationInWeeks(), is(1));
+        assertThat(defaulted.getWeekCommencingEndDate(), is(monday.plusDays(6)));
+        assertThat(defaulted.getEndDate(), is(nullValue()));
+        assertThat(defaulted.getHearingDays().get(0).getSequence(), is(0));
+        assertThat(twoWeeks.getWeekCommencingDurationInWeeks(), is(2));
+        assertThat(twoWeeks.getWeekCommencingEndDate(), is(monday.plusDays(13)));
+    }
+
+    @Test
+    public void shouldLeaveAWeekCommencingUpdateWithNoDaysAsItIs() {
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing withoutDays = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(UUID.randomUUID())
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withWeekCommencingStartDate(monday)
+                .withWeekCommencingEndDate(monday.plusDays(13))
+                .withWeekCommencingDurationInWeeks(2)
+                .build();
+        final UpdateHearingForListing withoutDaysOrEndDate = UpdateHearingForListing.updateHearingForListing()
+                .withValuesFrom(withoutDays)
+                .withWeekCommencingEndDate(null)
+                .build();
+
+        final UpdateHearingForListing unchanged = HearingEnrichmentOrchestrator.recalculateDurationSequenceAndEndDatesForHearingDays(withoutDays);
+        final UpdateHearingForListing endDateAdded = HearingEnrichmentOrchestrator.recalculateDurationSequenceAndEndDatesForHearingDays(withoutDaysOrEndDate);
+
+        assertThat(unchanged, is(sameInstance(withoutDays)));
+        assertThat(endDateAdded.getWeekCommencingEndDate(), is(monday.plusDays(13)));
+        assertThat(endDateAdded.getHearingDays(), is(nullValue()));
+        assertThat(endDateAdded.getEndDate(), is(nullValue()));
+    }
+
+    @Test
+    public void shouldLetTheSessionDecideWhenACrownUpdateSendsWeekCommencingDatesWithASession() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing submitted = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(UUID.randomUUID())
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withWeekCommencingStartDate(monday.minusWeeks(1))
+                .withWeekCommencingEndDate(monday.minusDays(1))
+                .withWeekCommencingDurationInWeeks(1)
+                .withNonDefaultDays(Collections.singletonList(NonDefaultDay.nonDefaultDay()
+                        .withCourtScheduleId(courtScheduleId.toString())
+                        .withStartTime(ZonedDateTime.parse("2026-12-07T10:00:00Z"))
+                        .withDuration(25)
+                        .withVirtual(true)
+                        .build()))
+                .build();
+        final UpdateHearingForListing afterCourtSchedule = UpdateHearingForListing.updateHearingForListing()
+                .withValuesFrom(submitted)
+                .withWeekCommencingStartDate(monday)
+                .withWeekCommencingEndDate(monday.plusDays(6))
+                .build();
+        final ArgumentCaptor<UpdateHearingForListing> routed = ArgumentCaptor.forClass(UpdateHearingForListing.class);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(routed.capture(), any(JsonEnvelope.class))).thenReturn(afterCourtSchedule);
+        when(hearingDaysEnrichmentService.enrichHearing(afterCourtSchedule, envelope)).thenReturn(afterCourtSchedule);
+        when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(afterCourtSchedule, envelope)).thenReturn(afterCourtSchedule);
+
+        final UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(submitted, envelope);
+
+        assertThat(routed.getValue().getWeekCommencingStartDate(), is(nullValue()));
+        assertThat(routed.getValue().getWeekCommencingEndDate(), is(nullValue()));
+        assertThat(routed.getValue().getWeekCommencingDurationInWeeks(), is(nullValue()));
+        assertThat(routed.getValue().getStartDate(), is(monday));
+        assertThat(routed.getValue().getEndDate(), is(monday));
+        assertThat(routed.getValue().getNonDefaultDays().get(0).getCourtScheduleId(), is(courtScheduleId.toString()));
+        assertThat(result.getWeekCommencingStartDate(), is(monday));
+        verify(courtScheduleEnrichmentService, never()).enrichWithCourtSchedules(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
+    }
+
+    @Test
+    public void shouldKeepALegacyWeekCommencingUpdateWithNoSessionOffTheSessionRoute() {
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing legacy = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(UUID.randomUUID())
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withWeekCommencingStartDate(monday)
+                .withWeekCommencingEndDate(monday.plusDays(6))
+                .withWeekCommencingDurationInWeeks(1)
+                .withNonDefaultDays(Collections.emptyList())
+                .build();
+        when(hearingDaysEnrichmentService.enrichHearing(legacy, envelope)).thenReturn(legacy);
+        when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(legacy, envelope)).thenReturn(legacy);
+        when(courtScheduleEnrichmentService.enrichWithCourtSchedules(legacy, envelope)).thenReturn(legacy);
+
+        final UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(legacy, envelope);
+
+        assertThat(result, is(sameInstance(legacy)));
+        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
+    }
+
+    @Test
+    public void shouldCheckAMultiDayCrownUpdateForAWeekCommencingSessionBeforeItIsBooked() {
+        final UpdateHearingForListing multiDay = crownUpdateWithSession(720);
+        when(courtScheduleEnrichmentService.isMultiDayCrownUpdate(multiDay)).thenReturn(true);
+        doThrow(new BadRequestException("a week commencing session cannot take more than one court day"))
+                .when(courtScheduleEnrichmentService).rejectWeekCommencingSessionMisuse(multiDay);
+
+        assertThrows(BadRequestException.class, () -> orchestrator.enrichUpdateHearingForListing(multiDay, envelope));
+
+        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
+    }
+
+    @Test
+    public void shouldNotLookUpSessionsTwiceForASingleDayCrownUpdate() {
+        final UpdateHearingForListing singleDay = crownUpdateWithSession(25);
+        when(courtScheduleEnrichmentService.isMultiDayCrownUpdate(singleDay)).thenReturn(false);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(singleDay, envelope)).thenReturn(singleDay);
+        when(hearingDaysEnrichmentService.enrichHearing(singleDay, envelope)).thenReturn(singleDay);
+        when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(singleDay, envelope)).thenReturn(singleDay);
+
+        orchestrator.enrichUpdateHearingForListing(singleDay, envelope);
+
+        verify(courtScheduleEnrichmentService, never()).rejectWeekCommencingSessionMisuse(any(UpdateHearingForListing.class));
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(singleDay, envelope);
+    }
+
+    @Test
+    public void shouldCheckACrownHearingOfABatchAfterTheSessionHasDecidedItsWeekCommencingFields() {
+        final UpdateHearingForListing withStaleWeek = UpdateHearingForListing.updateHearingForListing()
+                .withValuesFrom(crownUpdateWithSession(25))
+                .withWeekCommencingStartDate(LocalDate.of(2026, 11, 30))
+                .build();
+        final ArgumentCaptor<UpdateHearingForListing> checked = ArgumentCaptor.forClass(UpdateHearingForListing.class);
+
+        orchestrator.rejectWeekCommencingSessionMisuse(withStaleWeek);
+
+        verify(courtScheduleEnrichmentService).rejectWeekCommencingSessionMisuse(checked.capture());
+        assertThat(checked.getValue().getWeekCommencingStartDate(), is(nullValue()));
+        assertThat(checked.getValue().getNonDefaultDays().size(), is(1));
+    }
+
+    @Test
+    public void shouldNotCheckAMagistratesHearingOfABatchForWeekCommencingSessions() {
+        final UpdateHearingForListing magistrates = UpdateHearingForListing.updateHearingForListing()
+                .withValuesFrom(crownUpdateWithSession(25))
+                .withJurisdictionType(JurisdictionType.MAGISTRATES)
+                .build();
+
+        orchestrator.rejectWeekCommencingSessionMisuse(magistrates);
+
+        verify(courtScheduleEnrichmentService, never()).rejectWeekCommencingSessionMisuse(any(UpdateHearingForListing.class));
+    }
+
+    private static UpdateHearingForListing crownUpdateWithSession(final int duration) {
+        return UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(UUID.randomUUID())
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withStartDate(LocalDate.of(2026, 12, 7))
+                .withEndDate(LocalDate.of(2026, 12, 7))
+                .withNonDefaultDays(Collections.singletonList(NonDefaultDay.nonDefaultDay()
+                        .withCourtScheduleId(UUID.randomUUID().toString())
+                        .withStartTime(ZonedDateTime.parse("2026-12-07T10:00:00Z"))
+                        .withDuration(duration)
+                        .withVirtual(true)
+                        .build()))
+                .build();
     }
 }
