@@ -275,6 +275,9 @@ public class CourtSchedulerServiceAdapter {
                             + " (hearingId=" + hearingId + ")");
         }
         if (status == HttpStatus.SC_BAD_REQUEST) {
+            LOGGER.error("{} courtscheduler rejected the Crown fallback for hearingId={} (status={}) — "
+                            + "this hearing will NOT be listed",
+                    CrownFallbackInvalidRequestException.LOG_MARKER, hearingId, status);
             throw new CrownFallbackInvalidRequestException(
                     "Crown fallback rejected by courtscheduler (status=" + status + ") for hearingId=" + hearingId
                             + ": " + (response.hasEntity() ? response.getEntity().toString() : ""));
@@ -469,7 +472,7 @@ public class CourtSchedulerServiceAdapter {
         if (responseJson == null || responseJson.isEmpty() || !responseJson.containsKey("courtSchedules")) {
             return false;
         }
-        // The GET /sessions?ids= wire response is FLAT: a top-level
+        // The /courtschedule/search.court-schedules-by-id wire response is FLAT: a top-level
         // courtSchedules array whose every element is one CourtSchedule (a session).
         // Each array element is a single CourtSchedule. The schema/example file in
         // courtscheduler-api shows a misleading nested "sessions" array copied from a
