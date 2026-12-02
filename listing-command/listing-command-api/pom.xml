@@ -62,12 +62,10 @@
                             </exclusion>
                         </exclusions>
                     </dependency>
-                    <!-- LPT-2405: generates the remote client for hearing.get-ptph-detail,
-                         used by PtphDetailService to read the seeding hearing's tier/list type -->
                     <dependency>
-                        <groupId>uk.gov.moj.cpp.hearing</groupId>
-                        <artifactId>hearing-query-api</artifactId>
-                        <version>${hearing.version}</version>
+                        <groupId>uk.gov.moj.cpp.progression</groupId>
+                        <artifactId>progression-command-api</artifactId>
+                        <version>${progression.version}</version>
                         <classifier>raml</classifier>
                         <exclusions>
                             <exclusion>
