@@ -1573,5 +1573,4 @@ public class StandardCourtListTemplateAssemblerTest {
                 .withWelsh(welsh)
                 .build();
     }
-
 }
