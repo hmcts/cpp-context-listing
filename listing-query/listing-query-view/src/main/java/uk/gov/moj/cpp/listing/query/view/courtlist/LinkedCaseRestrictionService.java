@@ -8,6 +8,8 @@ import uk.gov.moj.cpp.listing.persistence.repository.HearingRepository;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -117,22 +119,22 @@ public class LinkedCaseRestrictionService {
 
     private static Iterable<JsonObject> listedCases(final JsonObject hearing) {
         final JsonArray listedCases = hearing.getJsonArray(LISTED_CASES);
-        return isNull(listedCases) ? java.util.List.of() : listedCases.getValuesAs(JsonObject.class);
+        return isNull(listedCases) ? List.of() : listedCases.getValuesAs(JsonObject.class);
     }
 
     private static Iterable<JsonObject> linkedCases(final JsonObject listedCase) {
         final JsonArray linkedCases = listedCase.getJsonArray(LINKED_CASES);
-        return isNull(linkedCases) ? java.util.List.of() : linkedCases.getValuesAs(JsonObject.class);
+        return isNull(linkedCases) ? List.of() : linkedCases.getValuesAs(JsonObject.class);
     }
 
-    private static java.util.Optional<UUID> parse(final String value) {
+    private static Optional<UUID> parse(final String value) {
         if (value == null || value.isBlank()) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
         try {
-            return java.util.Optional.of(UUID.fromString(value));
+            return Optional.of(UUID.fromString(value));
         } catch (final IllegalArgumentException e) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
     }
 }

@@ -149,7 +149,7 @@ public class PersistenceTestsIT extends BaseTransactionalTest implements Persist
 
         assertThat(forOneCase.size(), is(1));
         assertThat(forOneCase.get(0).getId(), is(saved.get(0).getId()));
-        assertThat(forTwoCases.stream().map(Hearing::getId).collect(java.util.stream.Collectors.toList()),
+        assertThat(forTwoCases.stream().map(Hearing::getId).collect(Collectors.toList()),
                 containsInAnyOrder(saved.get(0).getId(), saved.get(1).getId()));
     }
 
