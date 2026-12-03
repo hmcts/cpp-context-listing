@@ -3,6 +3,7 @@ package uk.gov.moj.cpp.listing.query.view.courtlist;
 import static java.util.UUID.randomUUID;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -24,6 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import javax.json.JsonArrayBuilder;
 import javax.json.JsonObject;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -106,14 +108,14 @@ class CourtListServiceExParteSharedHearingTest {
 
         final List<String> hearingIds = hearingIdsOnTheCourtList(publishCourtListType);
 
-        assertThat(hearingIds.size(), org.hamcrest.Matchers.is(2));
-        assertThat(hearingIds.get(1), org.hamcrest.Matchers.is(otherHearingId));
+        assertThat(hearingIds.size(), is(2));
+        assertThat(hearingIds.get(1), is(otherHearingId));
     }
 
     private void givenRangeSearchReturns(final PublishCourtListType publishCourtListType, final JsonObject... hearings) {
         final JsonEnvelope rangeSearchQueryEnvelope = mock(JsonEnvelope.class);
         final JsonEnvelope rangeSearchResponse = mock(JsonEnvelope.class);
-        final javax.json.JsonArrayBuilder hearingsBuilder = createArrayBuilder();
+        final JsonArrayBuilder hearingsBuilder = createArrayBuilder();
         for (final JsonObject hearing : hearings) {
             hearingsBuilder.add(hearing);
         }
