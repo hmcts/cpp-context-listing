@@ -8,6 +8,7 @@ import static java.util.UUID.randomUUID;
 import static javax.ws.rs.core.Response.Status.OK;
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static uk.gov.justice.services.common.http.HeaderConstants.USER_ID;
 import static uk.gov.justice.services.test.utils.core.http.RequestParamsBuilder.requestParams;
@@ -49,6 +50,8 @@ public class EjectCaseApplicationSteps extends AbstractIT {
     private static final String PUBLIC_PROGRESSION_EVENTS_CASE_OR_APPLICATION_EJECTED = "public.progression.events.case-or-application-ejected";
 
     private static final String MEDIA_TYPE_SEARCH_HEARINGS_JSON = "application/vnd.listing.search.hearings+json";
+
+    private static final String MEDIA_TYPE_SEARCH_HEARING_JSON = "application/vnd.listing.search.hearing+json";
 
     private JmsMessageProducerClient publicEventEjectCaseOrApplication;
 
@@ -143,6 +146,25 @@ public class EjectCaseApplicationSteps extends AbstractIT {
                         equalTo(hearingsData.getHearingData().get(0).getId().toString())),
                 withJsonPath("$.hearings[0].courtApplications", hasSize(numberOfCourtApplications))
         });
+    }
+
+    /**
+     * Waits until the first listed case of the first hearing is stored as ejected, and checks that it still carries
+     * its court list restriction.
+     */
+    public void verifyCaseEjectedAndStillRestrictedOnHearing() {
+        final HearingData hearingData = hearingsData.getHearingData().get(0);
+        final String caseId = hearingData.getListedCases().get(0).getCaseId().toString();
+        final String listedCase = "$.listedCases[?(@.id == '" + caseId + "')]";
+        final String url = String.format("%s/%s", getBaseUri(),
+                format(readConfig().getProperty("listing.search.hearing"), hearingData.getId().toString()));
+
+        pollWithDefaults(requestParams(url, MEDIA_TYPE_SEARCH_HEARING_JSON).withHeader(USER_ID, getLoggedInUser()))
+                .until(status().is(OK),
+                        payload().isJson(allOf(
+                                withJsonPath(listedCase + ".isEjected", hasItem(true)),
+                                withJsonPath(listedCase + ".restrictFromCourtList", hasItem(true))
+                        )));
     }
 
     public void verifyNoHearingsReturned(boolean isAllocated) {

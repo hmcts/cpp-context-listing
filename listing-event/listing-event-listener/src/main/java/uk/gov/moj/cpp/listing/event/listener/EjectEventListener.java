@@ -96,6 +96,8 @@ public class EjectEventListener {
                 .withIsGroupMaster(listedCase.getIsGroupMaster())
                 .withDefendants(listedCase.getDefendants())
                 .withId(listedCase.getId())
+                // the court list restriction belongs to the case, so it is kept as it is for an ejected application
+                .withRestrictFromCourtList(listedCase.getRestrictFromCourtList())
                 .withIsEjected(true)
                 .withShadowListed(listedCase.getShadowListed()).build();
         cases.replaceAll(lc -> lc.getId().equals(caseId) ? newListedCase : lc);

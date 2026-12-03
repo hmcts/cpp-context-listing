@@ -133,10 +133,19 @@ public class LinkedCaseRestrictionServiceTest {
     }
 
     @Test
-    public void shouldKeepALinkedCaseWhoseOnlyRestrictedListingWasEjected() throws Exception {
+    public void shouldRemoveALinkedCaseWhoseOnlyRestrictedListingWasEjected() throws Exception {
         final JsonObject payload = payloadWithLinkedCases(linkedCase(RESTRICTED_LINKED_CASE_ID, "EJECTEDURN"));
         when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of(
                 hearingListing(RESTRICTED_LINKED_CASE_ID, true, true)));
+
+        assertThat(linkedCasesOf(service.withoutRestrictedLinkedCases(payload)), hasSize(0));
+    }
+
+    @Test
+    public void shouldKeepALinkedCaseWhoseEjectedListingIsNotRestricted() throws Exception {
+        final JsonObject payload = payloadWithLinkedCases(linkedCase(OPEN_LINKED_CASE_ID, "OPENURN"));
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of(
+                hearingListing(OPEN_LINKED_CASE_ID, false, true)));
 
         assertThat(service.withoutRestrictedLinkedCases(payload), is(sameInstance(payload)));
     }
