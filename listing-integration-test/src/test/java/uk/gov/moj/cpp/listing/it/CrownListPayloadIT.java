@@ -18,6 +18,7 @@ import uk.gov.justice.progression.courts.LinkedToCases;
 import uk.gov.justice.services.common.converter.ObjectToJsonValueConverter;
 import uk.gov.justice.services.common.converter.jackson.ObjectMapperProducer;
 import uk.gov.justice.services.integrationtest.utils.jms.JmsMessageProducerClient;
+import uk.gov.moj.cpp.listing.steps.EjectCaseApplicationSteps;
 import uk.gov.moj.cpp.listing.steps.ListCourtHearingSteps;
 import uk.gov.moj.cpp.listing.steps.RestrictCourtListSteps;
 import uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.CourtScheduleStubSession;
@@ -152,6 +153,36 @@ public class CrownListPayloadIT extends AbstractIT {
         final JmsMessageProducerClient publicEventProgressionCaseLinked = publicEvents.createPublicProducer();
 
         publishUntilReflected(LOGGER, "crown-restricted-linked-case", "cases-linked event for hearing " + hearingId,
+                () -> publishCasesLinkedEvent(publicEventProgressionCaseLinked, caseLinked),
+                () -> crownListPayloadSteps.verifyCrownListLinkedCasesKeepOneAndLeaveOutTheOther("DRAFT", LINKED_CASE_URN_1, restrictedCase.getCaseReference()));
+    }
+
+    @Test
+    void shouldLeaveARestrictedLinkedCaseOutOfTheLinkedCasesAfterItIsEjected() {
+        // a second case, listed in this context, restricted from the court list and then ejected from its only hearing
+        final HearingsData restrictedCaseHearingsData = HearingsData.hearingsData();
+        final ListCourtHearingSteps listRestrictedCaseSteps = new ListCourtHearingSteps(restrictedCaseHearingsData);
+        listRestrictedCaseSteps.whenCaseIsSubmittedForListing();
+        listRestrictedCaseSteps.verifyHearingListedFromAPI(false);
+        final RestrictCourtListSteps restrictCourtListSteps = new RestrictCourtListSteps(restrictedCaseHearingsData);
+        restrictCourtListSteps.whenRestrictingCaseOrStandaloneApplicationForCourtListing(
+                restrictCourtListSteps.getRestrictListingFromCourtData(restrictedCaseHearingsData));
+        restrictCourtListSteps.verifyCaseOrDefendantOrOffenceListingRestrictedInHearing(true, true, false);
+
+        final EjectCaseApplicationSteps ejectCaseApplicationSteps = new EjectCaseApplicationSteps(restrictedCaseHearingsData);
+        ejectCaseApplicationSteps.buildEjectCaseData();
+        ejectCaseApplicationSteps.verifyCaseEjectedAndStillRestrictedOnHearing();
+
+        final ListedCaseData restrictedCase = restrictedCaseHearingsData.getHearingData().get(0).getListedCases().get(0);
+        final UUID hearingId = hearingsData.getHearingData().get(0).getId();
+        final UUID caseId = hearingsData.getHearingData().get(0).getListedCases().get(0).getCaseId();
+        final String caseUrn = hearingsData.getHearingData().get(0).getListedCases().get(0).getCaseReference();
+        final CaseLinked caseLinked = caseLinkedTo(caseId, caseUrn,
+                LinkedToCases.linkedToCases().withCaseId(LINKED_CASE_ID_1).withCaseUrn(LINKED_CASE_URN_1).build(),
+                LinkedToCases.linkedToCases().withCaseId(restrictedCase.getCaseId()).withCaseUrn(restrictedCase.getCaseReference()).build());
+        final JmsMessageProducerClient publicEventProgressionCaseLinked = publicEvents.createPublicProducer();
+
+        publishUntilReflected(LOGGER, "crown-ejected-restricted-linked-case", "cases-linked event for hearing " + hearingId,
                 () -> publishCasesLinkedEvent(publicEventProgressionCaseLinked, caseLinked),
                 () -> crownListPayloadSteps.verifyCrownListLinkedCasesKeepOneAndLeaveOutTheOther("DRAFT", LINKED_CASE_URN_1, restrictedCase.getCaseReference()));
     }
