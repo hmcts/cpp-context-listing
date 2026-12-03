@@ -5,6 +5,8 @@ import static java.util.UUID.randomUUID;
 import static uk.gov.justice.services.messaging.JsonObjects.createObjectBuilder;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -34,7 +36,6 @@ import java.util.UUID;
 
 import javax.json.JsonObject;
 
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -501,8 +502,8 @@ public class PublishCourtListCommandSenderTest {
         assertThat(jsonEnvelope.metadata().name(), is("public.listing.court-list-published"));
         JsonObject payload = jsonEnvelope.payloadAsJsonObject();
         assertThat(payload, notNullValue());
-        assertThat(payload.containsKey("extraData1"), Matchers.is(false));
-        assertThat(payload.containsValue("extraData1"), Matchers.is(false));
+        assertThat(payload.containsKey("extraData1"), is(false));
+        assertThat(payload.containsValue("extraData1"), is(false));
         verifyCourtListPublicEventDetails(payload, courtCentreId.toString(), startDate.toString(), PublishCourtListType.FIRM.toString(), 1);
 
     }
@@ -547,7 +548,7 @@ public class PublishCourtListCommandSenderTest {
         final JsonEnvelope jsonEnvelope = envelopeArgumentCaptor.getValue();
         assertThat(jsonEnvelope.metadata().name(), is("public.listing.court-list-published"));
         final JsonObject payload = jsonEnvelope.payloadAsJsonObject();
-        assertThat(payload.toString().contains("linkedCases"), Matchers.is(false));
+        assertThat(payload.toString().contains("linkedCases"), is(false));
         verifyCourtListPublicEventDetails(payload, courtCentreId.toString(), startDate.toString(), PublishCourtListType.FIRM.toString(), 1);
     }
 
@@ -593,8 +594,8 @@ public class PublishCourtListCommandSenderTest {
         assertThat(jsonEnvelope.metadata().name(), is("public.listing.court-list-published"));
         JsonObject payload = jsonEnvelope.payloadAsJsonObject();
         assertThat(payload, notNullValue());
-        assertThat(payload.containsKey("extraData1"), Matchers.is(false));
-        assertThat(payload.containsValue("extraData1"), Matchers.is(false));
+        assertThat(payload.containsKey("extraData1"), is(false));
+        assertThat(payload.containsValue("extraData1"), is(false));
         verifyCourtListPublicEventDetails(payload, courtCentreId.toString(), startDate.toString(), PublishCourtListType.FIRM.toString(), 1);
 
     }
@@ -653,8 +654,8 @@ public class PublishCourtListCommandSenderTest {
             assertThat(payload.getString("startDate",null), is(startDate));
             assertThat(payload.getString("publishCourtListType",null), notNullValue());
             assertThat(payload.getString("publishCourtListType",null), is(publishCourtListType));
-            assertThat(payload.getJsonArray("courtLists"), Matchers.hasSize(courtListSize));
+            assertThat(payload.getJsonArray("courtLists"), hasSize(courtListSize));
             payload.getJsonArray("courtLists").getValuesAs(JsonObject.class).stream()
-                .forEach(listItem -> assertThat(listItem.getString("sittingDate"), Matchers.anyOf(is("2023-02-20"), is("2023-02-21"))));
+                .forEach(listItem -> assertThat(listItem.getString("sittingDate"), anyOf(is("2023-02-20"), is("2023-02-21"))));
     }
 }
