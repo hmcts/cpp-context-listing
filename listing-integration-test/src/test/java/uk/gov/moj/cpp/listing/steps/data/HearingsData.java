@@ -97,6 +97,10 @@ public class HearingsData {
         return new HearingsData(HearingsDataFactory.hearingsDataForBookedSlotWithWeekCommencing(weekCommencingStartDate, weekCommencingDuration));
     }
 
+    public static HearingsData hearingsDataForBookedSlotWithWeekCommencing(final LocalDate weekCommencingStartDate, final int weekCommencingDuration, final int slotDuration) {
+        return new HearingsData(HearingsDataFactory.hearingsDataForBookedSlotWithWeekCommencing(weekCommencingStartDate, weekCommencingDuration, slotDuration));
+    }
+
     public static HearingsData hearingsDataWithLegalEntity() {
         return new HearingsData(HearingsDataFactory.hearingsDataWithLegalEntity());
     }

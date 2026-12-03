@@ -150,8 +150,13 @@ public class HearingsDataFactory {
     }
 
     public static List<HearingData> hearingsDataForBookedSlotWithWeekCommencing(final LocalDate weekCommencingStartDate, final int weekCommencingDuration) {
+        return hearingsDataForBookedSlotWithWeekCommencing(weekCommencingStartDate, weekCommencingDuration, SLOT_DURATION);
+    }
+
+    public static List<HearingData> hearingsDataForBookedSlotWithWeekCommencing(final LocalDate weekCommencingStartDate, final int weekCommencingDuration,
+                                                                                final int slotDuration) {
         final HearingData hearingData = createRandomHearingWithBookedSlot(null, getRandomCourtRoomId(), null,
-                weekCommencingStartDate.atTime(10, 0).atZone(ZoneOffset.UTC));
+                weekCommencingStartDate.atTime(10, 0).atZone(ZoneOffset.UTC), slotDuration);
         hearingData.setWeekCommencing(weekCommencingStartDate, weekCommencingDuration);
         return singletonList(hearingData);
     }
@@ -1335,13 +1340,18 @@ public class HearingsDataFactory {
     }
 
     private static HearingData createRandomHearingWithBookedSlot(final LocalDate hearingEndDate, final UUID courtRoomId, final List<JudicialRoleData> judicialRoles, final ZonedDateTime slotStartTime) {
+        return createRandomHearingWithBookedSlot(hearingEndDate, courtRoomId, judicialRoles, slotStartTime, SLOT_DURATION);
+    }
+
+    private static HearingData createRandomHearingWithBookedSlot(final LocalDate hearingEndDate, final UUID courtRoomId, final List<JudicialRoleData> judicialRoles,
+                                                                 final ZonedDateTime slotStartTime, final int slotDuration) {
         final List<ListedCaseData> listedCaseData = manyRandomListingCases(2);
         final UUID courtCentreId = getRandomCourtCenterId();
         final List<RotaSlot> bookedSlots = Arrays.asList(RotaSlot.rotaSlot()
                 .withCourtCentreId(courtCentreId.toString())
                 .withRoomId(courtRoomId.toString())
                 .withCourtRoomId(SLOT_COURT_ROOM_ID)
-                .withDuration(SLOT_DURATION)
+                .withDuration(slotDuration)
                 .withCourtScheduleId(SLOT_SCHEDULE_ID)
                 .withOucode(SLOT_OUCODE)
                 .withSession(SLOT_SESSION)

@@ -14,6 +14,7 @@ import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearin
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsForCourtSchedule;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSearchCourtSchedulesByIdWeekCommencingSession;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSearchCourtSchedulesByIdsWeekCommencingAndFixedDateSession;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyCrownSearchAndBookNeverCalledForHearing;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyNoHearingListedInCourtSession;
 import static java.time.temporal.TemporalAdjusters.next;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingData;
@@ -45,6 +46,7 @@ import org.junit.jupiter.api.Test;
 public class WeekCommencingHearingIT extends AbstractIT {
 
     private static final DateTimeFormatter DAY_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
+    private static final int OVER_ONE_COURT_DAY_MINUTES = 600;
 
     @Test
     public void shouldUpdateHearingWithWeekCommencingDatesAndKeepItUnallocated() {
@@ -139,6 +141,39 @@ public class WeekCommencingHearingIT extends AbstractIT {
         verifyUnallocatedWeekCommencingHearingWithBookedDay(hearingData, bookedSlot.getCourtScheduleId(), monday, bookedSlot.getStartTime(), rebookedDuration);
         verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(), bookedSlot.getCourtScheduleId(), bookedSlot.getStartTime(), rebookedDuration);
         updateHearingSteps.verifyPublicEventHearingDaysChangedForHearing();
+    }
+
+    @Test
+    public void shouldListACrownWeekCommencingHearingOverOneCourtDayOnItsOneSessionDay() {
+        final LocalDate monday = ItClock.today().with(next(MONDAY));
+        final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1, OVER_ONE_COURT_DAY_MINUTES);
+        final HearingData hearingData = hearingsData.getHearingData().get(0);
+        final RotaSlot bookedSlot = hearingData.getBookedSlots().get(0);
+
+        listedCrownWeekCommencingHearing(hearingsData, monday);
+
+        verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(), bookedSlot.getCourtScheduleId(), bookedSlot.getStartTime(), OVER_ONE_COURT_DAY_MINUTES);
+        verifyCrownSearchAndBookNeverCalledForHearing(hearingData.getId().toString());
+    }
+
+    @Test
+    public void shouldKeepACrownWeekCommencingHearingOnItsOneSessionDayWhenItIsUpdatedToMoreThanOneCourtDay() {
+        final LocalDate monday = ItClock.today().with(next(MONDAY));
+        final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
+        final HearingData hearingData = hearingsData.getHearingData().get(0);
+        final RotaSlot bookedSlot = hearingData.getBookedSlots().get(0);
+        listedCrownWeekCommencingHearing(hearingsData, monday);
+
+        stubSearchCourtSchedulesByIdWeekCommencingSession(bookedSlot.getCourtScheduleId(), hearingData.getCourtCentreId(), monday, bookedSlot.getStartTime());
+        stubListHearingInCourtSessionsForCourtSchedule(hearingData.getId().toString(), bookedSlot.getCourtScheduleId(), bookedSlot.getStartTime(), OVER_ONE_COURT_DAY_MINUTES);
+        final UpdateHearingSteps updateHearingSteps = new UpdateHearingSteps(hearingsData,
+                updatedHearingDataForCrownSessions(hearingData, OVER_ONE_COURT_DAY_MINUTES, new CrownSession(bookedSlot.getCourtScheduleId(), bookedSlot.getStartTime())));
+
+        updateHearingSteps.whenHearingIsUpdatedForListing();
+
+        verifyUnallocatedWeekCommencingHearingWithBookedDay(hearingData, bookedSlot.getCourtScheduleId(), monday, bookedSlot.getStartTime(), OVER_ONE_COURT_DAY_MINUTES);
+        verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(), bookedSlot.getCourtScheduleId(), bookedSlot.getStartTime(), OVER_ONE_COURT_DAY_MINUTES);
+        verifyCrownSearchAndBookNeverCalledForHearing(hearingData.getId().toString());
     }
 
     @Test

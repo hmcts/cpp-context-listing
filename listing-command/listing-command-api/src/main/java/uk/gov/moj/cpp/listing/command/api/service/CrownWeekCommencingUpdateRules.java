@@ -85,9 +85,6 @@ final class CrownWeekCommencingUpdateRules {
         if (!everyDayCarriesTheSession(hearing) || dayCount(hearing.getNonDefaultDays()) > 1 || dayCount(hearing.getHearingDays()) > 1) {
             throw rejected(hearing, "a week commencing hearing has exactly one session day");
         }
-        if (longestDayMinutes(hearing) > HearingDurationEnrichmentService.MINUTES_IN_DAY) {
-            throw rejected(hearing, "a week commencing session cannot take more than one court day");
-        }
         return Optional.of(sessions.get(0));
     }
 
@@ -145,22 +142,6 @@ final class CrownWeekCommencingUpdateRules {
 
     private static int dayCount(final List<?> days) {
         return isEmpty(days) ? 0 : days.size();
-    }
-
-    private static int longestDayMinutes(final UpdateHearingForListing hearing) {
-        final int longestNonDefaultDay = isEmpty(hearing.getNonDefaultDays()) ? 0
-                : hearing.getNonDefaultDays().stream()
-                        .map(NonDefaultDay::getDuration)
-                        .filter(duration -> nonNull(duration))
-                        .mapToInt(Integer::intValue)
-                        .max().orElse(0);
-        final int longestHearingDay = isEmpty(hearing.getHearingDays()) ? 0
-                : hearing.getHearingDays().stream()
-                        .map(HearingDay::getDurationMinutes)
-                        .filter(duration -> nonNull(duration))
-                        .mapToInt(Integer::intValue)
-                        .max().orElse(0);
-        return Math.max(longestNonDefaultDay, longestHearingDay);
     }
 
     private static LocalDate firstSessionDay(final UpdateHearingForListing hearing) {

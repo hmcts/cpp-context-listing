@@ -592,6 +592,11 @@ public class CourtSchedulerServiceStub {
         });
     }
 
+    public static void verifyCrownSearchAndBookNeverCalledForHearing(final String hearingId) {
+        WireMock.verify(WireMock.exactly(0), WireMock.postRequestedFor(urlPathEqualTo(COURT_SCHEDULER_ENDPOINT + HEARINGS_PATH + "/" + hearingId))
+                .withHeader(CONTENT_TYPE, containing(CROWN_SEARCH_AND_BOOK_TYPE)));
+    }
+
     /**
      * SPRDT-1273: stub a 422 resize rejection from crown.search.and.book for ONE hearingId. Body
      * shape mirrors the courtscheduler error contract ({@code errorCode} + optional
