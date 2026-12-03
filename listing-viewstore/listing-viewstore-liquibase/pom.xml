@@ -3,7 +3,7 @@
     <parent>
         <artifactId>listing-viewstore</artifactId>
         <groupId>uk.gov.moj.cpp.listing</groupId>
-        <version>17.104.27-CHD-2971-SNAPSHOT</version>
+        <version>17.104.28-CHD-2971-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
