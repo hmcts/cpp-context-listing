@@ -1907,6 +1907,29 @@ public class HearingQueryApiTest {
     }
 
     @Test
+    void shouldLeaveOutOnlyTheNoteOfASittingWithAnUnreadableDateOrCourtRoom() {
+        final String courtCentreId = randomUUID().toString();
+        final UUID room = randomUUID();
+        final String sittingDate = "2026-05-07";
+        dailyListWithSittings(courtCentreId, List.of(
+                sittingFor(room, sittingDate),
+                sittingFor(room, "2026-05-07T10:00:00Z"),
+                createObjectBuilder().add("courtRoomId", "not-a-uuid").add("sittingDate", sittingDate).build()),
+                createObjectBuilder().build());
+        when(notesService.findNotes(any(List.class))).thenReturn(List.of(new Notes(randomUUID(), room, LocalDate.parse(sittingDate), "Kept")));
+
+        final JsonArray sittings = hearingQueryApi.getCrownList(dailyListQuery(courtCentreId, sittingDate)).payloadAsJsonObject()
+                .getJsonArray("courtLists").getJsonObject(0).getJsonArray("sittings");
+
+        assertThat(sittings.getJsonObject(0).getString("sittingNote"), is("Kept"));
+        assertThat(sittings.getJsonObject(1).containsKey("sittingNote"), is(false));
+        assertThat(sittings.getJsonObject(2).containsKey("sittingNote"), is(false));
+        final ArgumentCaptor<List<ListingNotesCollection>> keys = ArgumentCaptor.forClass(List.class);
+        verify(notesService).findNotes(keys.capture());
+        assertThat(keys.getValue().size(), is(1));
+    }
+
+    @Test
     void shouldLeaveAJudiciaryEntryWithNoJudicialIdAsItIsInsteadOfFailing() {
         final String courtCentreId = randomUUID().toString();
         final String judicialId = randomUUID().toString();

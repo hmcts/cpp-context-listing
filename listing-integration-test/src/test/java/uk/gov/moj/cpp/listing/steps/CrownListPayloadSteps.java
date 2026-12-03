@@ -7,7 +7,9 @@ import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.not;
 import static uk.gov.justice.services.common.http.HeaderConstants.USER_ID;
 import static uk.gov.justice.services.test.utils.core.http.RequestParamsBuilder.requestParams;
 import static uk.gov.justice.services.test.utils.core.matchers.ResponsePayloadMatcher.payload;
@@ -125,6 +127,20 @@ public class CrownListPayloadSteps extends AbstractIT {
                 .until(
                         status().is(OK),
                         payload().isJson(withJsonPath(HEARINGS + ".linkedCases[*].caseUrn", hasItems(linkedCaseUrns))));
+    }
+
+    /**
+     * Polls briefly, like {@link #verifyCrownListContainsLinkedCases}: the kept URN shows that the link is in the read
+     * model, so the left-out URN being absent means it was removed, not that the link has not arrived yet.
+     */
+    public void verifyCrownListLinkedCasesKeepOneAndLeaveOutTheOther(final String publishCourtListType, final String keptLinkedCaseUrn,
+                                                                      final String leftOutLinkedCaseUrn) {
+        pollWithDefaults(request(CROWN_MEDIA_TYPE, publishCourtListType))
+                .until(
+                        status().is(OK),
+                        payload().isJson(allOf(
+                                withJsonPath(HEARINGS + ".linkedCases[*].caseUrn", hasItem(keptLinkedCaseUrn)),
+                                withJsonPath(HEARINGS + ".linkedCases[*].caseUrn", not(hasItem(leftOutLinkedCaseUrn))))));
     }
 
     /**

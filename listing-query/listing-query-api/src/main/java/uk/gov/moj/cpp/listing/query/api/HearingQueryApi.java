@@ -42,6 +42,7 @@ import uk.gov.moj.cpp.listing.query.view.service.ProgressionService;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -468,8 +469,8 @@ public class HearingQueryApi {
         final List<ListingNotesCollection> noteKeys = responsePayload.getJsonArray(COURT_LISTS).getValuesAs(JsonObject.class).stream()
                 .filter(courtList -> courtList.containsKey(SITTINGS))
                 .flatMap(courtList -> courtList.getJsonArray(SITTINGS).getValuesAs(JsonObject.class).stream())
-                .filter(sitting -> sitting.containsKey(COURT_ROOM_ID) && sitting.containsKey(SITTING_DATE))
-                .map(sitting -> new ListingNotesCollection(fromString(sitting.getString(COURT_ROOM_ID)), LocalDate.parse(sitting.getString(SITTING_DATE))))
+                .map(HearingQueryApi::sittingNoteLookupKey)
+                .flatMap(Optional::stream)
                 .distinct()
                 .collect(Collectors.toList());
 
@@ -483,6 +484,24 @@ public class HearingQueryApi {
                         notes -> sittingNoteKey(notes.getCourtRoomId().toString(), notes.getDate().toString()),
                         Notes::getNote,
                         (first, second) -> first));
+    }
+
+    /**
+     * The notes lookup key of a sitting; empty when the sitting has no readable court room id or ISO sitting date, so
+     * one malformed sitting leaves only its own note out instead of failing the whole list.
+     */
+    private static Optional<ListingNotesCollection> sittingNoteLookupKey(final JsonObject sitting) {
+        final String courtRoomId = sitting.getString(COURT_ROOM_ID, null);
+        final String sittingDate = sitting.getString(SITTING_DATE, null);
+        if (isNull(courtRoomId) || isNull(sittingDate)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new ListingNotesCollection(fromString(courtRoomId), LocalDate.parse(sittingDate)));
+        } catch (final IllegalArgumentException | DateTimeParseException e) {
+            LOGGER.warn("Sitting note not looked up: unreadable court room id or sitting date on a sitting ({})", e.getClass().getSimpleName());
+            return Optional.empty();
+        }
     }
 
     private static String sittingNoteKey(final String courtRoomId, final String sittingDate) {
