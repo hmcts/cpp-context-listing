@@ -44,7 +44,7 @@ Newest last. "Detail" points to where the reasoning is in this document.
 | D5 | 2026-11-20 | The JAX-RS runtime is RESTEasy 6.2, as on WildFly (not Jersey). | Accepted | §14 |
 | D6 | 2026-11-20 | `DocumentGeneratorClient` posts to the document generator's `/render` itself, reproducing the platform client's request. | Accepted | §14 |
 | D7 | 2026-11-28 | Access control with `cp-auth-rules-filter` and listing's existing Drools rules. "System user" means membership of the `System Users` group, as in courtscheduler. Off by default; on in every real environment. | Accepted | §9 P1 |
-| D8 | 2026-11-28 | CI is courtscheduler's GitHub Actions, adapted. `azure-pipelines.yaml` stays until cutover. | Accepted | §13 |
+| D8 | 2026-11-28 | CI is courtscheduler's GitHub Actions, adapted. Amended 2026-12-03: `azure-pipelines.yaml` is removed from `team/boot`, as courtscheduler removed its own: it ran the WildFly validation (Maven, which no longer compiles on this branch), so every push failed there and duplicated GitHub Actions. The WildFly line (`team/ras`, `main`) keeps it, so the rollback WAR is still built; merging `team/boot` into `main` ends that, so do it only when WildFly is retired. | Accepted; amended (owner: "go ahead and push it") | §13 |
 | D9 | 2026-11-28 | No CPP-only artifacts in the build: `MeridianUtil` ported (its source is public, `hmcts/cpp-platform-libraries@17.104.4`), core-domain schemas vendored. | Accepted | §13 |
 | D10 | 2026-11-28 | Persistence ITs run on the Liquibase schema, with a bulk-delete cleanup, as courtscheduler. | Accepted | §11 |
 | D11 | 2026-11-28 | Fail fast: a failing command answers 500, instead of 202 plus a dead-letter message. | Accepted | §9 P7 |
@@ -828,7 +828,10 @@ justified, and the library's numbering-and-publishing half still applies.
   `OffenceOrderOnExistingHearingIT`, and the removal of `listing-performance-test`. One conflict, imports only.
 - **Published view of this document** (D25): generated from this file, with its figures, by a renderer kept
   outside the repository, and republished after every change to this file.
-- **CI** (D8): courtscheduler's GitHub Actions; `cyclonedxDirectBom` and publishing copied verbatim.
+- **CI** (D8): courtscheduler's GitHub Actions; `cyclonedxDirectBom` and publishing copied verbatim, with its CodeQL
+  config, Dependabot config and pull-request template. No `azure-pipelines.yaml` on this branch. Not copied:
+  `CODEOWNERS` (needs listing's owning team) and courtscheduler's `.gitleaksignore` (it suppresses one of
+  courtscheduler's own commits).
 - **Run locally:**
 
   ```sh

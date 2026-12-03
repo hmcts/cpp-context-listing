@@ -101,7 +101,7 @@ jobs:
           SERVER_PORT=8083 \
           LISTING_DATASOURCE_URL=jdbc:postgresql://localhost:55435/listingviewstore \
           LISTING_JMS_BROKER_URL=tcp://localhost:61626 LISTING_JMS_USER=listing LISTING_JMS_PASSWORD=listing \
-            nohup java -jar listing-service/build/libs/cpp-context-listing-0.0.999.jar > app.log 2>&1 &
+            nohup java -jar "$(ls listing-service/build/libs/cpp-context-listing-*.jar | grep -v -- '-plain\.jar$' | head -1)" > app.log 2>&1 &
 
           echo "Waiting for app health endpoint…"
           for i in {1..30}; do
