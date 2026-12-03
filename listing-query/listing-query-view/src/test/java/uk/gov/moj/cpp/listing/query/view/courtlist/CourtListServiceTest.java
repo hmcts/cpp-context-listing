@@ -59,6 +59,9 @@ public class CourtListServiceTest {
     @Mock
     private ExParteLinkedCaseApplicationFilter exParteLinkedCaseApplicationFilter;
 
+    @Mock
+    private LinkedCaseRestrictionService linkedCaseRestrictionService;
+
     @InjectMocks
     private CourtListService courtListService;
 
@@ -81,7 +84,9 @@ public class CourtListServiceTest {
         when(rangeSearchQuery.rangeSearchHearings(rangeSearchQueryEnvelope)).thenReturn(rangeSearchResponse);
         when(rangeSearchResponse.payloadAsJsonObject()).thenReturn(rangeSearchResponsePayload);
         when(exParteLinkedCaseApplicationFilter.removeApplicationsLinkedToExParteCases(rangeSearchResponsePayload, queryEnvelope)).thenReturn(rangeSearchResponsePayload);
-        when(rangeSearchConverter.generateCourtListQueryPayload(courtCentreId, rangeSearchResponsePayload, startDate, endDate)).thenReturn(courtListResponse);
+        final JsonObject withoutRestrictedLinkedCases = mock(JsonObject.class);
+        when(linkedCaseRestrictionService.withoutRestrictedLinkedCases(rangeSearchResponsePayload)).thenReturn(withoutRestrictedLinkedCases);
+        when(rangeSearchConverter.generateCourtListQueryPayload(courtCentreId, withoutRestrictedLinkedCases, startDate, endDate)).thenReturn(courtListResponse);
 
         final JsonObject response = courtListService.retrieveUnPublishedCourtList(courtCentreId, publishCourtListType, startDate, endDate, queryEnvelope);
 
@@ -128,6 +133,7 @@ public class CourtListServiceTest {
 
         when(hearingJsonListConverterFilterEjectCases.filterExParteOffencesFromHearings(unfilteredHearings)).thenReturn(filteredHearings);
         when(exParteLinkedCaseApplicationFilter.removeApplicationsLinkedToExParteCases(exParteCasesRemovedPayload, queryEnvelope)).thenReturn(linkedApplicationsRemovedPayload);
+        when(linkedCaseRestrictionService.withoutRestrictedLinkedCases(linkedApplicationsRemovedPayload)).thenReturn(linkedApplicationsRemovedPayload);
         when(rangeSearchConverter.generateCourtListQueryPayload(any(), any(), any(), any())).thenReturn(courtListResponse);
 
         final JsonObject response = courtListService.retrieveUnPublishedCourtList(courtCentreId, publishCourtListType, startDate, endDate, queryEnvelope);

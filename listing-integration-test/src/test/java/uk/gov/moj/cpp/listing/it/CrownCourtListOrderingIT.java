@@ -31,6 +31,7 @@ import static uk.gov.justice.services.test.utils.core.http.RequestParamsBuilder.
 import static uk.gov.justice.services.test.utils.core.matchers.ResponsePayloadMatcher.payload;
 import static uk.gov.justice.services.test.utils.core.matchers.ResponseStatusMatcher.status;
 import static uk.gov.moj.cpp.listing.it.util.RestPollerHelper.pollWithDelayForJms;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithSessions;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsWithMultipleSchedules;
 import static uk.gov.moj.cpp.listing.utils.FileUtil.getPayload;
 import static uk.gov.moj.cpp.listing.utils.PropertyUtil.getBaseUri;
@@ -44,6 +45,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import uk.gov.moj.cpp.listing.it.util.ItClock;
 import uk.gov.moj.cpp.listing.steps.ListCourtHearingSteps;
+import uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.CourtScheduleStubSession;
 import uk.gov.moj.cpp.listing.steps.UpdateHearingSteps;
 import uk.gov.moj.cpp.listing.steps.data.HearingTypeData;
 import uk.gov.moj.cpp.listing.steps.data.HearingsData;
@@ -189,6 +191,11 @@ public class CrownCourtListOrderingIT extends AbstractIT {
         stubGetProsecutorPoliceFlag(listedCase.getAuthorityId());
 
         final UpdatedHearingData allocation = allocation(hearingId, room, startTime);
+        // CROWN update enrichment resolves the day's courtScheduleId via search.court-schedules-by-id
+        final ZonedDateTime start = ZonedDateTime.of(hearingDate, startTime, ZoneOffset.UTC);
+        stubGetCourtSchedulesByIdWithSessions(singletonList(new CourtScheduleStubSession(
+                allocation.getNonDefaultDays().get(0).getCourtScheduleId().orElseThrow(),
+                hearingDate, COURT_CENTRE_ID, room.id, start, false)));
         stubListHearingInCourtSessionsWithMultipleSchedules(allocation);
         final UpdateHearingSteps updateHearingSteps = new UpdateHearingSteps(hearingsData, allocation);
         updateHearingSteps.whenHearingIsUpdatedForListing();

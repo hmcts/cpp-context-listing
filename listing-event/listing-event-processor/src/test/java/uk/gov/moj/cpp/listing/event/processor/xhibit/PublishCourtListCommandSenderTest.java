@@ -507,6 +507,50 @@ public class PublishCourtListCommandSenderTest {
 
     }
 
+    /**
+     * The unpublished court list carries each case hearing's linkedCases (for the Crown list payload). The public
+     * court-list-published event has no such field, so the hearing must still convert and the field be left out.
+     */
+    @Test
+    public void shouldPublishTheCourtListAndLeaveOutLinkedCasesWhenAHearingCarriesThem() {
+
+        final UUID courtCentreId = randomUUID();
+        final UUID courtListId = randomUUID();
+        final LocalDate startDate = LocalDate.now();
+        final JsonObject courtListJson = givenPayload("/test-data/listing.event.court-list-export-requested-warn-courtListJson-linkedCases.json");
+        final ZonedDateTime requestedTime = parse("2018-01-02T13:04:05+00:00[UTC]");
+        final PublishCourtListRequestParameters parameters = new PublishCourtListRequestParameters(
+                courtListId,
+                courtCentreId,
+                startDate,
+                startDate.plusDays(5),
+                PublishCourtListType.FIRM,
+                requestedTime,
+                Boolean.TRUE
+        );
+        final Metadata metadata = metadataBuilder()
+                .withId(randomUUID())
+                .withStreamId(courtListId)
+                .withName("DUMMY")
+                .withUserId(randomUUID().toString()).build();
+        final JsonEnvelope tEnvelope = envelopeFrom(metadata, createObjectBuilder()
+                .add("courtCentreId", courtCentreId.toString())
+                .add("courtListId", courtListId.toString())
+                .build());
+
+        when(progressionService.caseExistsByCaseUrn(any(JsonEnvelope.class), any(String.class)))
+                .thenReturn(Optional.of(createObjectBuilder().add("caseId", randomUUID().toString()).build()));
+
+        publishCourtListCommandSender.publishPublicMessageForCourtList(tEnvelope, parameters, courtListJson);
+
+        verify(sender, times(1)).send(envelopeArgumentCaptor.capture());
+        final JsonEnvelope jsonEnvelope = envelopeArgumentCaptor.getValue();
+        assertThat(jsonEnvelope.metadata().name(), is("public.listing.court-list-published"));
+        final JsonObject payload = jsonEnvelope.payloadAsJsonObject();
+        assertThat(payload.toString().contains("linkedCases"), Matchers.is(false));
+        verifyCourtListPublicEventDetails(payload, courtCentreId.toString(), startDate.toString(), PublishCourtListType.FIRM.toString(), 1);
+    }
+
     @Test
     public void shouldMapDefendantsWithinCourtListJson_MultipleDefendants_WithApplicationHearing() {
 
