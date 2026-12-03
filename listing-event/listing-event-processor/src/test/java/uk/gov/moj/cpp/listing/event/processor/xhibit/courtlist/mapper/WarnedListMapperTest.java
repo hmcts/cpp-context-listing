@@ -3,12 +3,17 @@ package uk.gov.moj.cpp.listing.event.processor.xhibit.courtlist.mapper;
 import static java.time.ZonedDateTime.parse;
 import static java.util.Collections.singletonMap;
 import static java.util.UUID.fromString;
+import static java.util.stream.Collectors.toList;
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.IsNull.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static uk.gov.justice.services.messaging.JsonObjects.createArrayBuilder;
+import static uk.gov.justice.services.messaging.JsonObjects.createObjectBuilder;
 import static uk.gov.moj.cpp.listing.event.processor.xhibit.courtlist.PublishCourtListRequestParametersBuilder.withDefaults;
 import static uk.gov.moj.cpp.listing.event.processor.xhibit.courtlist.XmlTestUtils.assertXmlEquals;
 import static uk.gov.moj.cpp.listing.event.utils.FileUtil.givenPayload;
@@ -28,8 +33,11 @@ import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
+import javax.json.JsonArrayBuilder;
 import javax.json.JsonObject;
+import javax.json.JsonObjectBuilder;
 import javax.xml.bind.JAXBElement;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +52,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class WarnedListMapperTest {
 
     private static final String HEARING_TYPE_CODE = "ABC";
+    private static final String LINKED_CASE_URN = "LINKEDURN001";
+    private static final String LINKED_CASE_ID = "7b1e1f53-2f4c-4f0e-9a51-0c6a1d5b8e21";
 
     private UUID courtCentreId1 = fromString("f34a5dba-8c4b-4ec8-8b9a-6af405c00ebf");
 
@@ -107,7 +117,23 @@ public class WarnedListMapperTest {
 
     @Test
     public void shouldGenerateCourtList() throws IOException {
+        assertGeneratesTheExpectedWarnedListXml(UnaryOperator.identity());
+    }
 
+    /**
+     * The unpublished court list now carries each case hearing's linkedCases (for the Crown list payload). The
+     * XHIBIT export reads hearing fields by name, so the same court list with linkedCases must produce exactly the
+     * same XML, with no trace of the linked cases.
+     */
+    @Test
+    public void shouldGenerateTheSameCourtListXmlWhenHearingsCarryLinkedCases() throws IOException {
+        final String xml = assertGeneratesTheExpectedWarnedListXml(WarnedListMapperTest::withLinkedCasesOnEveryHearing);
+
+        assertThat(xml, not(containsString(LINKED_CASE_URN)));
+        assertThat(xml, not(containsString(LINKED_CASE_ID)));
+    }
+
+    private String assertGeneratesTheExpectedWarnedListXml(final UnaryOperator<JsonObject> courtListTransform) throws IOException {
         final String crestCourtId = "000";
         final CourtLocation courtLocation1 = createCourtLocation(crestCourtId, "1");
 
@@ -147,9 +173,31 @@ public class WarnedListMapperTest {
                 new CourtListGenerationContext(envelope, requestParameters, metadata);
 
         final JsonObject courtListJson = givenPayload(COURT_LIST_WITH_CASE_WITH_DIFFERENT_HEARING_TYPE_INPUT_LIST_JSON_FILE);
-        final List<JsonObject> courtCentreCourtLists = courtListJson.getJsonArray("courtLists").getValuesAs(JsonObject.class);
+        final List<JsonObject> courtCentreCourtLists = courtListJson.getJsonArray("courtLists").getValuesAs(JsonObject.class).stream()
+                .map(courtListTransform)
+                .collect(toList());
         warnedListMapper = new WarnedListMapper(context, courtCentreCourtLists, new CourtServicesMapper(context, commonXhibitReferenceDataService));
         final JAXBElement actual = warnedListMapper.generate();
-        assertXmlEquals(xmlUtils.convertToXml(actual), "xhibit/expectedSingleWarnedListMapper.xml", singletonMap("#TIME_STAMP#", requestParameters.getRequestedTime().toLocalDateTime().toString()));
+        final String xml = xmlUtils.convertToXml(actual);
+        assertXmlEquals(xml, "xhibit/expectedSingleWarnedListMapper.xml", singletonMap("#TIME_STAMP#", requestParameters.getRequestedTime().toLocalDateTime().toString()));
+        return xml;
+    }
+
+    private static JsonObject withLinkedCasesOnEveryHearing(final JsonObject courtList) {
+        final JsonArrayBuilder sittings = createArrayBuilder();
+        courtList.getJsonArray("sittings").getValuesAs(JsonObject.class).forEach(sitting -> {
+            final JsonArrayBuilder hearings = createArrayBuilder();
+            sitting.getJsonArray("hearings").getValuesAs(JsonObject.class).forEach(hearing -> hearings.add(
+                    copyOf(hearing).add("linkedCases", createArrayBuilder()
+                            .add(createObjectBuilder().add("caseId", LINKED_CASE_ID).add("caseUrn", LINKED_CASE_URN)))));
+            sittings.add(copyOf(sitting).add("hearings", hearings));
+        });
+        return copyOf(courtList).add("sittings", sittings).build();
+    }
+
+    private static JsonObjectBuilder copyOf(final JsonObject jsonObject) {
+        final JsonObjectBuilder builder = createObjectBuilder();
+        jsonObject.forEach(builder::add);
+        return builder;
     }
 }
