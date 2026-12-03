@@ -3160,6 +3160,87 @@ class CourtScheduleEnrichmentServiceTest {
         assertThat(result.getJudiciary().get(0).getJudicialId(), is(judicialId));
     }
 
+    @Test
+    void crownUpdateShouldUseCourtScheduleJudiciaryAndSetFlagWhenRequestJudiciaryIsEmpty() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtScheduleJudicialId = UUID.randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, courtScheduleJudicialId);
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                crownSingleDayUpdate(courtScheduleId, Collections.emptyList()));
+
+        assertThat(result.getJudiciary(), hasSize(1));
+        assertThat(result.getJudiciary().get(0).getJudicialId(), is(courtScheduleJudicialId));
+        assertThat(result.getIsJudiciaryFromCourtSchedule(), is(true));
+    }
+
+    @Test
+    void crownUpdateShouldKeepRequestJudiciaryAndNotSetFlagWhenRequestJudiciaryIsPresent() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID requestJudicialId = UUID.randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, UUID.randomUUID());
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                crownSingleDayUpdate(courtScheduleId, Collections.singletonList(
+                        uk.gov.justice.core.courts.JudicialRole.judicialRole().withJudicialId(requestJudicialId).build())));
+
+        assertThat(result.getJudiciary(), hasSize(1));
+        assertThat(result.getJudiciary().get(0).getJudicialId(), is(requestJudicialId));
+        assertThat(result.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
+    }
+
+    private UpdateHearingForListing crownSingleDayUpdate(final UUID courtScheduleId,
+                                                         final List<uk.gov.justice.core.courts.JudicialRole> judiciary) {
+        return UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(UUID.randomUUID())
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withJudiciary(judiciary)
+                .withHearingDays(Collections.singletonList(
+                        HearingDay.hearingDay()
+                                .withCourtScheduleId(courtScheduleId)
+                                .withHearingDate(LocalDate.now().plusDays(5))
+                                .withDurationMinutes(240)
+                                .build()))
+                .build();
+    }
+
+    private void givenCrownSingleDayCourtScheduleWithJudiciary(final UUID courtScheduleId, final UUID judicialId) {
+        final CourtSchedule cs = buildCourtSchedule(courtScheduleId, UUID.randomUUID(), UUID.randomUUID(), LocalDate.now().plusDays(5), false);
+        final JsonObject csResponseJson = JsonObjects.createObjectBuilder()
+                .add("courtSchedules", JsonObjects.createArrayBuilder().add(buildCsJson(cs)))
+                .build();
+        final Response csResponse = mock(Response.class);
+        when(csResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
+        when(hearingSlotsService.getCourtSchedulesById(anyMap())).thenReturn(csResponse);
+        when(objectToJsonObjectConverter.convert(csResponse.getEntity())).thenReturn(csResponseJson);
+        when(jsonObjectConverter.convert(any(JsonObject.class), eq(CourtSchedule.class))).thenReturn(cs);
+
+        final JsonObject listJson = JsonObjects.createObjectBuilder()
+                .add("hearings", JsonObjects.createArrayBuilder()
+                        .add(JsonObjects.createObjectBuilder(buildListHearingJson(courtScheduleId, "2026-03-16T10:00:00Z", 240))
+                                .add("judiciaries", JsonObjects.createArrayBuilder()
+                                        .add(JsonObjects.createObjectBuilder()
+                                                .add("judiciaryId", judicialId.toString())
+                                                .add("judiciaryType", "CIRCUIT_JUDGE")))))
+                .build();
+        final Response listResponse = mock(Response.class);
+        when(listResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
+        when(listResponse.getEntity()).thenReturn(listJson);
+        when(hearingSlotsService.listHearingInCourtSessions(any(JsonObject.class))).thenReturn(listResponse);
+        when(objectToJsonObjectConverter.convert(listJson)).thenReturn(listJson);
+        when(jsonObjectConverter.convert(any(JsonObject.class), eq(ListUpdateHearing.class)))
+                .thenAnswer(inv -> {
+                    final JsonObject jo = inv.getArgument(0);
+                    final ListUpdateHearing luh = new ListUpdateHearing();
+                    luh.setCourtScheduleId(jo.getString("courtScheduleId"));
+                    luh.setHearingStartTime(jo.getString("hearingStartTime"));
+                    luh.setDuration(jo.getInt("duration"));
+                    return luh;
+                });
+        when(slotsToJsonStringConverter.convertHearingDaysToCourtScheduleIdsJson(anyList()))
+                .thenReturn(JsonObjects.createArrayBuilder().add(courtScheduleId.toString()).build());
+    }
+
     // ─── fetchCourtSchedulesByIds error paths ────────────────────────────
 
     @Test
