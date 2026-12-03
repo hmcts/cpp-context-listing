@@ -17,7 +17,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.http.StatusLine;
@@ -92,7 +92,7 @@ class HearingSlotsServiceTest {
             when(httpResponse.getStatusLine()).thenReturn(statusLine);
             when(statusLine.getStatusCode()).thenReturn(Response.Status.OK.getStatusCode());
             when(httpResponse.getEntity()).thenReturn(mock(org.apache.http.HttpEntity.class));
-            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(javax.json.JsonObject.class));
+            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(jakarta.json.JsonObject.class));
 
             // When
             Response response = hearingSlotsService.search(params);
@@ -141,7 +141,7 @@ class HearingSlotsServiceTest {
             when(httpResponse.getStatusLine()).thenReturn(statusLine);
             when(statusLine.getStatusCode()).thenReturn(Response.Status.OK.getStatusCode());
             when(httpResponse.getEntity()).thenReturn(mock(org.apache.http.HttpEntity.class));
-            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(javax.json.JsonObject.class));
+            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(jakarta.json.JsonObject.class));
 
             // When
             Response response = hearingSlotsService.getCourtSchedulerHearingIds(params);
@@ -227,7 +227,7 @@ class HearingSlotsServiceTest {
             when(httpResponse.getStatusLine()).thenReturn(statusLine);
             when(statusLine.getStatusCode()).thenReturn(Response.Status.OK.getStatusCode());
             when(httpResponse.getEntity()).thenReturn(mock(org.apache.http.HttpEntity.class));
-            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(javax.json.JsonObject.class));
+            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(jakarta.json.JsonObject.class));
 
             // When
             Response response = hearingSlotsService.getCourtSchedulesById(params);
@@ -361,7 +361,7 @@ class HearingSlotsServiceTest {
             when(httpResponse.getStatusLine()).thenReturn(statusLine);
             when(statusLine.getStatusCode()).thenReturn(Response.Status.OK.getStatusCode());
             when(httpResponse.getEntity()).thenReturn(mock(org.apache.http.HttpEntity.class));
-            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(javax.json.JsonObject.class));
+            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(jakarta.json.JsonObject.class));
 
             // When
             Response response = hearingSlotsService.search(params);
@@ -437,9 +437,9 @@ class HearingSlotsServiceTest {
     @Test
     void shouldValidateSessionAvailabilitySuccessfully() throws Exception {
         // Given
-        javax.json.JsonObject params = javax.json.Json.createObjectBuilder()
-                .add("courtScheduleIdList", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+        jakarta.json.JsonObject params = jakarta.json.Json.createObjectBuilder()
+                .add("courtScheduleIdList", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")))
                 .add("duration", 30)
                 .build();
@@ -468,7 +468,7 @@ class HearingSlotsServiceTest {
     @Test
     void shouldThrowExceptionWhenValidateSessionAvailabilityParamsAreNull() {
         // Given
-        javax.json.JsonObject params = null;
+        jakarta.json.JsonObject params = null;
 
         // When/Then
         try {
@@ -481,7 +481,7 @@ class HearingSlotsServiceTest {
     @Test
     void shouldThrowExceptionWhenValidateSessionAvailabilityPayloadIsEmpty() {
         // Given
-        javax.json.JsonObject emptyPayload = javax.json.Json.createObjectBuilder().build();
+        jakarta.json.JsonObject emptyPayload = jakarta.json.Json.createObjectBuilder().build();
 
         // When/Then
         try {
@@ -494,9 +494,9 @@ class HearingSlotsServiceTest {
     @Test
     void shouldHandlePostErrorResponse() throws Exception {
         // Given
-        javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
-                .add("courtScheduleIdList", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+        jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
+                .add("courtScheduleIdList", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")))
                 .add("duration", 30)
                 .build();
@@ -521,9 +521,9 @@ class HearingSlotsServiceTest {
     @Test
     void shouldHandleIOExceptionWhenValidatingSessionAvailability() throws Exception {
         // Given
-        javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
-                .add("courtScheduleIdList", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+        jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
+                .add("courtScheduleIdList", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")))
                 .add("duration", 30)
                 .build();
@@ -545,9 +545,9 @@ class HearingSlotsServiceTest {
     @Test
     void shouldHandleNullEntityInPostResponse() throws Exception {
         // Given
-        javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
-                .add("courtScheduleIdList", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+        jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
+                .add("courtScheduleIdList", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")))
                 .add("duration", 30)
                 .build();
@@ -572,9 +572,9 @@ class HearingSlotsServiceTest {
     @Test
     void shouldConvertNonBlankPostResponseBody() throws Exception {
         // Given
-        javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
-                .add("courtScheduleIdList", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+        jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
+                .add("courtScheduleIdList", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")))
                 .add("duration", 30)
                 .build();
@@ -590,7 +590,7 @@ class HearingSlotsServiceTest {
             org.apache.http.HttpEntity entity = mock(org.apache.http.HttpEntity.class);
             when(httpResponse.getEntity()).thenReturn(entity);
             entityUtilsMockedStatic.when(() -> EntityUtils.toString(entity)).thenReturn("{\"available\":true}");
-            when(stringToJsonObjectConverter.convert("{\"available\":true}")).thenReturn(mock(javax.json.JsonObject.class));
+            when(stringToJsonObjectConverter.convert("{\"available\":true}")).thenReturn(mock(jakarta.json.JsonObject.class));
 
             // When
             Response response = hearingSlotsService.validateSessionAvailability(payload);
@@ -620,7 +620,7 @@ class HearingSlotsServiceTest {
             org.apache.http.HttpEntity entity = mock(org.apache.http.HttpEntity.class);
             when(httpResponse.getEntity()).thenReturn(entity);
             entityUtilsMockedStatic.when(() -> EntityUtils.toString(entity)).thenReturn("{\"result\":\"success\"}");
-            when(stringToJsonObjectConverter.convert("{\"result\":\"success\"}")).thenReturn(mock(javax.json.JsonObject.class));
+            when(stringToJsonObjectConverter.convert("{\"result\":\"success\"}")).thenReturn(mock(jakarta.json.JsonObject.class));
 
             // When
             Response response = hearingSlotsService.listHearingInCourtSessions(payload);
@@ -803,7 +803,7 @@ class HearingSlotsServiceTest {
         params.put("durationInMinutes", "90");
         params.put("ouCode", "B01LY00");
 
-        javax.json.JsonObject result = HearingSlotsService.buildTypedJsonBody(params);
+        jakarta.json.JsonObject result = HearingSlotsService.buildTypedJsonBody(params);
 
         assertThat(result.getInt("durationInMinutes"), is(90));
         assertThat(result.getString("ouCode"), is("B01LY00"));
@@ -814,7 +814,7 @@ class HearingSlotsServiceTest {
         Map<String, String> params = new HashMap<>();
         params.put("isPolice", "false");
 
-        javax.json.JsonObject result = HearingSlotsService.buildTypedJsonBody(params);
+        jakarta.json.JsonObject result = HearingSlotsService.buildTypedJsonBody(params);
 
         assertThat(result.getBoolean("isPolice"), is(false));
     }
@@ -825,7 +825,7 @@ class HearingSlotsServiceTest {
         params.put("ouCode", null);
         params.put("durationInMinutes", "30");
 
-        javax.json.JsonObject result = HearingSlotsService.buildTypedJsonBody(params);
+        jakarta.json.JsonObject result = HearingSlotsService.buildTypedJsonBody(params);
 
         assertThat(result.containsKey("ouCode"), is(false));
         assertThat(result.getInt("durationInMinutes"), is(30));
@@ -836,7 +836,7 @@ class HearingSlotsServiceTest {
         Map<String, String> params = new HashMap<>();
         params.put("durationInMinutes", "notANumber");
 
-        javax.json.JsonObject result = HearingSlotsService.buildTypedJsonBody(params);
+        jakarta.json.JsonObject result = HearingSlotsService.buildTypedJsonBody(params);
 
         assertThat(result.getString("durationInMinutes"), is("notANumber"));
     }
@@ -845,7 +845,7 @@ class HearingSlotsServiceTest {
     public void shouldPostMoveHearingToPastDateSuccessfully() throws Exception {
         // Given
         when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
-        final javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", TEST_HEARING_ID.toString())
                 .build();
 
@@ -874,7 +874,7 @@ class HearingSlotsServiceTest {
     public void shouldHandleMoveHearingToPastDateErrorResponse() throws Exception {
         // Given
         when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
-        final javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", TEST_HEARING_ID.toString())
                 .build();
 
@@ -898,7 +898,7 @@ class HearingSlotsServiceTest {
     public void shouldHandleMoveHearingToPastDateIOException() throws Exception {
         // Given
         when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
-        final javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", TEST_HEARING_ID.toString())
                 .build();
 
@@ -919,8 +919,8 @@ class HearingSlotsServiceTest {
     public void shouldPostChangeCourtRoomForMultidayHearingSuccessfully() throws Exception {
         // Given
         when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
-        final javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
-                .add("days", javax.json.Json.createArrayBuilder())
+        final jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
+                .add("days", jakarta.json.Json.createArrayBuilder())
                 .build();
 
         try (MockedStatic<HttpClientBuilder> mockedStatic = Mockito.mockStatic(HttpClientBuilder.class)) {
@@ -948,8 +948,8 @@ class HearingSlotsServiceTest {
     public void shouldHandleChangeCourtRoomForMultidayHearingErrorResponse() throws Exception {
         // Given
         when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
-        final javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
-                .add("days", javax.json.Json.createArrayBuilder())
+        final jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
+                .add("days", jakarta.json.Json.createArrayBuilder())
                 .build();
 
         try (MockedStatic<HttpClientBuilder> mockedStatic = Mockito.mockStatic(HttpClientBuilder.class)) {
@@ -972,8 +972,8 @@ class HearingSlotsServiceTest {
     public void shouldHandleChangeCourtRoomForMultidayHearingIOException() throws Exception {
         // Given
         when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
-        final javax.json.JsonObject payload = javax.json.Json.createObjectBuilder()
-                .add("days", javax.json.Json.createArrayBuilder())
+        final jakarta.json.JsonObject payload = jakarta.json.Json.createObjectBuilder()
+                .add("days", jakarta.json.Json.createArrayBuilder())
                 .build();
 
         try (MockedStatic<HttpClientBuilder> mockedStatic = Mockito.mockStatic(HttpClientBuilder.class)) {

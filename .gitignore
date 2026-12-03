@@ -60,3 +60,7 @@ buildContexts.sh
 
 lightning-jenkins.properties
 **/.DS_Store
+# Gradle (Spring Boot migration)
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar

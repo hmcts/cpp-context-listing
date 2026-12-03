@@ -1,0 +1,9 @@
+// listing-domain-xhibit — migrated in place. Only change: javax.xml.bind -> jakarta.xml.bind.
+// src/generated/java: the 141 XHIBIT JAXB classes xjc generates from src/main/resources/xhibit/xsd,
+// generated once (ADR 002; tools/pojo/regenerate-generated-sources.sh) with the same rename.
+dependencies {
+    api 'jakarta.xml.bind:jakarta.xml.bind-api'
+    implementation 'org.apache.commons:commons-lang3'
+}
+
+sourceSets.main.java.srcDir 'src/generated/java'

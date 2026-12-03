@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: listing-service
+  main:
+    # stdout must be JSON only (HMCTS logging standard); the ASCII banner is not.
+    banner-mode: "off"
+  config:
+    import:
+      - "optional:configtree:/mnt/secrets/rpe/"
+      - "optional:classpath:application-server-management.yml"
+      - "optional:classpath:application-datasource.yml"
+      - "optional:classpath:application-clients.yml"
+      - "optional:classpath:application-jms.yml"
+      - "optional:classpath:application-audit.yml"
+      - "optional:classpath:application-authz.yml"
+      - "optional:classpath:application-eventstore.yml"
+  threads:
+    virtual:
+      enabled: ${VIRTUAL_THREADS:false}
+
+server:
+  port: ${SERVER_PORT:8080}
+  # Preserve the WildFly deployment's context root (listing-service.war), so every existing
+  # URL — /listing-service/command/api/rest/listing/... and /listing-service/query/api/rest/listing/... —
+  # is unchanged. The /command/... and /query/... prefixes are applied per controller family
+  # when the endpoints arrive (PR 1 onwards).
+  servlet:
+    context-path: /listing-service
+
+logging:
+  level:
+    uk.gov.moj.cpp.listing: ${LOG_LEVEL_LISTING:INFO}

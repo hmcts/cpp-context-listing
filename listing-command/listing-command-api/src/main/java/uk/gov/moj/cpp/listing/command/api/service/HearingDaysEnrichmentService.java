@@ -33,8 +33,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
  * for calculating hearing days, non-sitting days, and non-default days, and for coordinating calls
  * to other enrichment services as needed.
  */
-@ApplicationScoped
+@Component
 public class HearingDaysEnrichmentService implements EnrichmentService {
     private static final Logger LOGGER = LoggerFactory.getLogger(HearingDaysEnrichmentService.class);
 

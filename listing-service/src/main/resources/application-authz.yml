@@ -1,0 +1,20 @@
+# cp-auth-rules-filter — same keys as courtscheduler's application-authz.yml. Replaces the framework's
+# access-control interceptor; evaluates listing's own DRL files (command + query), unchanged but for the
+# rule in tools/migration/port_access_control.py. CPP-ACTION is set by ActionHeaderFilter to the
+# framework's action name (x-cpp-action), so the rules match exactly the names they did on WildFly.
+authz:
+  http:
+    enabled: ${LISTING_AUTHZ_ENABLED:false}
+    # the call listing made on WildFly (access-control-common-providers' UserAndGroupProvider:
+    # usersgroups.get-groups-by-user), so the outbound contract with usersgroups is unchanged
+    identity-url-template: ${LISTING_BASE_URL:http://localhost:8080}/usersgroups-service/query/api/rest/usersgroups/users/{userId}/groups
+    user-id-header: "CJSCPPUID"
+    action-header: "CPP-ACTION"
+    accept-header: "application/vnd.usersgroups.groups+json"
+    drools-classpath-pattern: "classpath*:uk/gov/moj/cpp/listing/**/accesscontrol/*.drl"
+    reload-on-each-request: false
+    action-required: true
+    deny-when-no-rules: true
+    exclude-path-prefixes:
+      - "/actuator"
+      - "/error"

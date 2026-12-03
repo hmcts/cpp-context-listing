@@ -26,9 +26,9 @@ import static uk.gov.moj.cpp.listing.domain.RuleConstants.RECORDERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.SYSTEM_USERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.YOTS;
 
-import uk.gov.moj.cpp.accesscontrol.common.providers.UserAndGroupProvider;
-import uk.gov.moj.cpp.accesscontrol.drools.Action;
-import uk.gov.moj.cpp.accesscontrol.test.utils.BaseDroolsAccessControlTest;
+import uk.gov.moj.cpp.authz.http.providers.UserAndGroupProvider;
+import uk.gov.moj.cpp.authz.drools.Action;
+import uk.gov.moj.cpp.listing.accesscontrol.BaseDroolsAccessControlTest;
 
 import java.util.Map;
 

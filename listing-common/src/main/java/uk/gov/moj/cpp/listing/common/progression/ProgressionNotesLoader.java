@@ -12,9 +12,9 @@ import uk.gov.justice.services.common.util.UtcClock;
 import java.util.Optional;
 import java.util.UUID;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonObject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonObject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
  * Loader for progression service notes. Handles the actual calls to the progression service
  * for case and application notes.
  */
-@ApplicationScoped
+@Component
 public class ProgressionNotesLoader {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProgressionNotesLoader.class);

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.justice.services.common.converter.jackson.ObjectMapperProducer;
-import uk.gov.justice.services.jdbc.persistence.ViewStoreJdbcDataSourceProvider;
 import uk.gov.moj.cpp.listing.persistence.entity.csv.HearingCsvRawData;
 
 import javax.sql.DataSource;
@@ -35,9 +34,6 @@ import static org.mockito.Mockito.*;
 class HearingCsvRawDataRepositoryTest {
 
     @Mock
-    private ViewStoreJdbcDataSourceProvider dataSourceProvider;
-
-    @Mock
     private ObjectMapperProducer objectMapperProducer;
 
     @Mock
@@ -60,10 +56,8 @@ class HearingCsvRawDataRepositoryTest {
     @BeforeEach
     void setUp() {
         repository = new HearingCsvRawDataRepository();
-        repository.viewStoreJdbcDataSourceProvider = dataSourceProvider;
+        repository.dataSource = dataSource;
         repository.objectMapperProducer = objectMapperProducer;
-        when(dataSourceProvider.getDataSource()).thenReturn(dataSource);
-        repository.initialiseDataSource();
     }
 
     @Test

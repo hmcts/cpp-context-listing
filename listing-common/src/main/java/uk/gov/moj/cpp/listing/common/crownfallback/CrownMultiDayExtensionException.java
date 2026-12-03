@@ -6,8 +6,8 @@ import static uk.gov.justice.services.messaging.JsonObjects.getString;
 
 import java.util.List;
 
-import javax.json.JsonObject;
-import javax.json.JsonString;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonString;
 
 public class CrownMultiDayExtensionException extends RuntimeException {
 

@@ -1,0 +1,7 @@
+// listing-viewstore-liquibase — migrated in place. Changesets unchanged; Spring Boot's Liquibase
+// integration runs classpath:liquibase/db-changelog.xml (see the datasource profile fragment).
+
+dependencies {
+    // db-changelog.xml includes the event-store relay's changelog (event_outbox, event_relay_state)
+    runtimeOnly project(':framework:event-store-relay')
+}

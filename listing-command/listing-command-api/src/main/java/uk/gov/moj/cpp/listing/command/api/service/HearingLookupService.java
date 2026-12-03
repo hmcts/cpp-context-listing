@@ -13,10 +13,10 @@ import uk.gov.moj.cpp.listing.query.view.HearingQueryView;
 import java.util.Optional;
 import java.util.UUID;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonObject;
-import javax.ws.rs.NotFoundException;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonObject;
+import jakarta.ws.rs.NotFoundException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
  * listing-command-handler, moved into command-api since the check has to happen here to be able
  * to reject with a synchronous 422 before anything is sent.
  */
-@ApplicationScoped
+@Component
 public class HearingLookupService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HearingLookupService.class);

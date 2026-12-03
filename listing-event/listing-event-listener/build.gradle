@@ -1,0 +1,29 @@
+// listing-event-listener — migrated in place, by tools/migration/deframe_module.py only (javax -> jakarta,
+// framework imports -> the ported copies in listing-domain-common). META-INF/beans.xml (CDI) deleted.
+dependencies {
+    api project(':listing-domain:listing-domain-event')
+    api project(':listing-viewstore:listing-viewstore-persistence')
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'commons-collections:commons-collections:3.2.2'
+    implementation 'com.google.guava:guava:33.6.0-jre'
+    implementation 'jakarta.transaction:jakarta.transaction-api'
+    implementation 'org.slf4j:slf4j-api'
+
+    testImplementation testFixtures(project(':listing-domain:listing-domain-common'))
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testImplementation 'org.hamcrest:hamcrest'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'org.skyscreamer:jsonassert'
+    testImplementation 'commons-io:commons-io:2.20.0'
+    testImplementation 'org.apache.groovy:groovy'
+    testRuntimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+}
+
+// As the legacy build packaged them: src/yaml -> /yaml, and its json/schema also at /json/schema.
+processResources {
+    from('src/yaml') { into 'yaml' }
+    from('src/yaml/json/schema') { into 'json/schema' }
+}
+
+// its generated media type -> schema id mapper (ADR 002; tools/pojo/regenerate-generated-sources.sh)
+sourceSets.main.java.srcDir 'src/generated/java'

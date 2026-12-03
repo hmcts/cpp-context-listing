@@ -1,14 +1,14 @@
 package uk.gov.moj.cpp.listing.query.view.dto;
 
 
-import uk.gov.justice.services.common.configuration.Value;
+import org.springframework.beans.factory.annotation.Value;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonObject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonObject;
 
 
-@ApplicationScoped
+@Component
 public class PaginationParameterFactory {
 
     private static final Integer FIRST_PAGE_NUMBER = 1;
@@ -17,8 +17,7 @@ public class PaginationParameterFactory {
     public static final String USE_MAX_MAGE_SIZE = "useMaxPageSize";
     private static final Integer DEFAULT_PAGE_SIZE = 50;
 
-    @Inject
-    @Value(key = "listing.query.rangeSearch.maxPageSize", defaultValue = "4000") // experimented in SIT: 8k works, 10k throws err 502
+    @Value("${listing.query.rangeSearch.maxPageSize:4000}") // experimented in SIT: 8k works, 10k throws err 502
     private long maxPageSize;
 
 

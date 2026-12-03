@@ -1,0 +1,17 @@
+# Outbound calls and identity (was JNDI / the CPP platform). Names from doc/DESIGN.md §15.
+listing:
+  # the context system user for requestAsAdmin / sendAsAdmin / document generation (as courtscheduler)
+  system-user-id: ${LISTING_SYSTEM_USER_ID:}
+  clients:
+    # the generated remote clients call http://<host>:<port>/<context>/...; localhost:8080 as on WildFly.
+    # In AKS: the stack's internal host (WildFly's localhost:8080 Sidecar selects WildFly pods only), doc/DESIGN.md §8
+    host: ${LISTING_CLIENTS_HOST:localhost}
+    port: ${LISTING_CLIENTS_PORT:8080}
+
+# framework settings, same keys and defaults as the JNDI global values they replace
+rest:
+  dispatcher:
+    response:
+      json:
+        validation:
+          enabled: ${REST_DISPATCHER_RESPONSE_JSON_VALIDATION_ENABLED:false}

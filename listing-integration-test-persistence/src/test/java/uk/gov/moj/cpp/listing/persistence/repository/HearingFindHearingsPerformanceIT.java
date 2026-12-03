@@ -6,7 +6,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static uk.gov.moj.cpp.listing.domain.JurisdictionType.CROWN;
 
-import uk.gov.justice.services.test.utils.persistence.BaseTransactionalTest;
+import uk.gov.moj.cpp.listing.persistence.BaseTransactionalTest;
 import uk.gov.moj.cpp.listing.persistence.entity.CaseIdentifier;
 import uk.gov.moj.cpp.listing.persistence.entity.Defendant;
 import uk.gov.moj.cpp.listing.persistence.entity.Hearing;
@@ -19,13 +19,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
-import org.apache.deltaspike.testcontrol.api.junit.CdiTestRunner;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 /*
  * Manual performance test for the tuned findHearings(masterDefendantIdSet) query
@@ -39,8 +37,7 @@ import org.junit.runner.RunWith;
  * point at a real Postgres instance, and run it before/after SQL or index changes to compare
  * timings printed to stdout.
  */
-@RunWith(CdiTestRunner.class)
-@Ignore("Manual performance test - remove @Ignore locally to run against a real DB with bulk data")
+@Disabled("Manual performance test - remove @Ignore locally to run against a real DB with bulk data")
 public class HearingFindHearingsPerformanceIT extends BaseTransactionalTest {
 
     private static final int PAST_HEARING_COUNT = 5000;
@@ -49,7 +46,7 @@ public class HearingFindHearingsPerformanceIT extends BaseTransactionalTest {
     @Inject
     public HearingRepository hearingRepository;
 
-    @Before
+    @BeforeEach
     public void clear() {
         final List<Hearing> all = hearingRepository.findAll();
         all.forEach(hearingRepository::remove);

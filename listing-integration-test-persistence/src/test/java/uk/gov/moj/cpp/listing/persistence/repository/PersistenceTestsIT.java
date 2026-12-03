@@ -40,7 +40,7 @@ import static uk.gov.moj.cpp.listing.persistence.repository.utils.HearingReposit
 import uk.gov.justice.listing.event.PublishCourtListType;
 import uk.gov.justice.listing.events.HearingDay;
 import uk.gov.justice.services.common.converter.ObjectToJsonValueConverter;
-import uk.gov.justice.services.test.utils.persistence.BaseTransactionalTest;
+import uk.gov.moj.cpp.listing.persistence.BaseTransactionalTest;
 import uk.gov.moj.cpp.listing.domain.JurisdictionType;
 import uk.gov.moj.cpp.listing.domain.Type;
 import uk.gov.moj.cpp.listing.persistence.entity.CaseIdentifier;
@@ -73,7 +73,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -82,18 +82,15 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.Predicate;
 import com.vladmihalcea.hibernate.type.json.internal.JacksonUtil;
-import org.apache.deltaspike.testcontrol.api.junit.CdiTestRunner;
 import org.hamcrest.Matchers;
 import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /*
  * These repository tests needs a direct db connection and has been configured to use listingsystem .
  * CdiTestRunner needs to update db according to entities in the repository and viewstore cannot be used  as IT test requires them for assertions
  * */
-@RunWith(CdiTestRunner.class)
 public class PersistenceTestsIT extends BaseTransactionalTest implements PersistenceTestsInt {
 
     private static final String WOFD_HEARING_TYPE_ID = "638ced9d-3f95-4e99-b27b-47fa5a2c6add";
@@ -114,19 +111,14 @@ public class PersistenceTestsIT extends BaseTransactionalTest implements Persist
     @Inject
     NotesRepository notesRepository;
 
-    @Before
+    @BeforeEach
     public void clear() {
-        final List<Hearing> all = hearingRepository.findAll();
-        all.forEach(e -> hearingRepository.remove(e));
-        hearingRepository.flush();
-
-        final List<PublishedCourtList> all1 = publishedCourtListRepository.findAll();
-        all1.forEach(e -> publishedCourtListRepository.remove(e));
-        publishedCourtListRepository.flush();
-
-        final List<Notes> all2 = notesRepository.findAll();
-        all2.forEach(e -> notesRepository.remove(e));
-        notesRepository.flush();
+        // Spring Boot migration: one bulk DELETE per table. The previous findAll()-then-remove selected the
+        // Hearing entity's query-only columns (e.g. hearing_date), which exist only in the entity-generated
+        // test schema -- not in the production Liquibase schema the suite now runs on (as courtscheduler's).
+        hearingRepository.deleteAllInBatch();
+        publishedCourtListRepository.deleteAllInBatch();
+        notesRepository.deleteAllInBatch();
     }
 
     @Test

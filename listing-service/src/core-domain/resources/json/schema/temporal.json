@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/json/schemas/domains/sjp/temporal.json",
+  "definitions": {
+    "date": {
+      "$ref": "http://justice.gov.uk/domain/core/common/definitions.json#/definitions/date"
+    },
+    "date-time": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

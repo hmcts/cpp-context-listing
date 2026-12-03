@@ -1,0 +1,3 @@
+# From hmcts/cp-microservice-framework@release-17.104.0 messaging/messaging-core/src/main/resources/META-INF/services/uk.gov.justice.services.messaging.spi.EnvelopeProvider
+# ported by tools/migration/port_framework_primitives.py (package renamed)
+uk.gov.justice.services.messaging.spi.DefaultEnvelopeProvider

@@ -1,0 +1,32 @@
+// listing-integration-test-persistence — migrated in place: repository ITs on a real PostgreSQL
+// (testcontainers). Default schema = the production Liquibase schema (as courtscheduler);
+// -Ppersistence.schema=generated = entity-generated, as the legacy tests ran. Needs Docker.
+dependencies {
+    testImplementation project(':listing-viewstore:listing-viewstore-persistence')
+    testRuntimeOnly project(':listing-viewstore:listing-viewstore-liquibase')
+    testImplementation testFixtures(project(':listing-domain:listing-domain-common'))
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-jdbc-test'
+    testImplementation 'org.springframework.boot:spring-boot-liquibase'
+    testImplementation 'org.liquibase:liquibase-core'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.postgresql:postgresql'
+    testImplementation 'jakarta.inject:jakarta.inject-api:2.0.1'
+    testImplementation 'junit:junit:4.13.2'   // org.junit.Assert
+    testImplementation 'org.hamcrest:hamcrest'
+    testImplementation 'com.jayway.jsonpath:json-path-assert:2.9.0'
+    testImplementation 'com.google.guava:guava:33.6.0-jre'
+    testImplementation 'com.vladmihalcea:hibernate-types-43:2.2.2'   // JacksonUtil in the tests, as before
+    testRuntimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+}
+
+tasks.named('test') {
+    maxParallelForks = 1
+    // -Ppersistence.schema=generated runs the same tests on the entity-generated schema (legacy setup)
+    if (project.hasProperty('persistence.schema')) {
+        systemProperty 'persistence.schema', project.property('persistence.schema')
+    }
+}

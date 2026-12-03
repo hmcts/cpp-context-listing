@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/stagingenforcement/courts/enforceFinancialImpositionAcknowledgement.json",
+  "type": "object",
+  "properties": {
+    "originator": {
+      "description": "Used for correlation purposes.  A short string sent by the originator and expected on the responding public event so that the orinator may understand if the response is for a request that they originated",
+      "type": "string"
+    },
+    "requestId": {
+      "description": "Unique identifier for the request. Duplicate requests will not be processed by GoB.  ATCM set this to caseId but CC will need to set to the order id as there may be multiple impositions per case",
+      "$ref": "http://justice.gov.uk/core/courts/#/definitions/uuid"
+    },
+    "acknowledgement": {
+    	"$ref": "http://justice.gov.uk/core/courts/#/definitions/acknowledgement"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "originator",
+    "requestId",
+    "acknowledgement"
+  ],
+  "definitions": {
+    "uuid": {
+      "type": "string",
+      "pattern": "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$"
+    },
+    "acknowledgement": {
+      "type": "object",
+      "oneOf": [
+        {
+          "properties": {
+            "accountNumber": {
+              "type": "string",
+              "minLength": 9,
+              "maxLength": 9
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "accountNumber"
+          ]
+        },
+        {
+          "properties": {
+            "errorCode": {
+              "type": "string",
+              "maxLength": 5
+            },
+            "errorMessage": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "errorCode",
+            "errorMessage"
+          ]
+        }
+      ]
+    }
+  }
+}

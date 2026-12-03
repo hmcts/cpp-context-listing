@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/prisonCourtRegisterDocument/prisonCourtRegisterCustodyLocation.json",
+  "description": "The custody location rendered in a Prison Court Register document",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "custodyAddress": {
+      "description": "The address of custody location",
+      "$ref": "http://justice.gov.uk/core/courts/prisonCourtRegisterDocument/prisonCourtRegisterCustodyAddress.json"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}

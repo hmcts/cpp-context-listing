@@ -8,7 +8,6 @@ import static uk.gov.justice.services.common.converter.ZonedDateTimes.toSqlTimes
 import uk.gov.justice.listing.event.PublishCourtListType;
 import uk.gov.justice.listing.event.PublishStatus;
 import uk.gov.justice.services.jdbc.persistence.PreparedStatementWrapper;
-import uk.gov.justice.services.jdbc.persistence.ViewStoreJdbcDataSourceProvider;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -21,31 +20,28 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.annotation.PostConstruct;
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
 import javax.sql.DataSource;
 
-@ApplicationScoped
+@Component
 public class CourtListPublishStatusJdbcRepository {
 
     private static final String COURT_LIST_PUBLISH_STATUS_INSERT_QUERY = "INSERT INTO court_list_publish_status values(?,?,?,?,?,?,?,?,?,?)";
 
+    // The latest status of each requested list type for this court centre, date and week-commencing flag. The outer
+    // query repeats the filters and matches (type, last_updated) as a pair: matching last_updated alone also returned
+    // rows of other court centres, types or dates that happened to share a timestamp (doc/DESIGN.md §9, D34).
     private static final String COURT_LIST_PUBLISH_STATUS_QUERY_PREFIX =
-            "SELECT * FROM court_list_publish_status WHERE last_updated in (SELECT MAX(last_updated) FROM court_list_publish_status " +
+            "SELECT * FROM court_list_publish_status WHERE (publish_court_list_type, last_updated) in (SELECT publish_court_list_type, MAX(last_updated) FROM court_list_publish_status " +
                     " WHERE court_centre_id = ? AND publish_court_list_type IN ( ";
 
-    private static final String COURT_LIST_PUBLISH_STATUS_QUERY_SUFFIX = " AND publish_date = ? AND week_commencing = ? GROUP BY publish_court_list_type)";
+    private static final String COURT_LIST_PUBLISH_STATUS_QUERY_SUFFIX = " AND publish_date = ? AND week_commencing = ? GROUP BY publish_court_list_type)"
+            + " AND court_centre_id = ? AND publish_date = ? AND week_commencing = ?";
 
     @Inject
-    private ViewStoreJdbcDataSourceProvider viewStoreJdbcDataSourceProvider;
-
     private DataSource dataSource;
 
-    @PostConstruct
-    protected void initialiseDataSource() {
-        dataSource = viewStoreJdbcDataSourceProvider.getDataSource();
-    }
 
 
     public List<CourtListPublishStatusResult> courtListPublishStatuses(final UUID courtCentreId,
@@ -62,6 +58,9 @@ public class CourtListPublishStatusJdbcRepository {
             for (final PublishCourtListType publishCourtListType : publishCourtListTypes) {
                 ps.setString(index++, publishCourtListType.toString());
             }
+            ps.setObject(index++, publishDate);
+            ps.setObject(index++, weekCommencing);
+            ps.setObject(index++, courtCentreId);
             ps.setObject(index++, publishDate);
             ps.setObject(index++, weekCommencing);
             try (final ResultSet resultSet = ps.executeQuery()) {

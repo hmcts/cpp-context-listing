@@ -1,0 +1,31 @@
+# JMS (was WildFly's resource adapter + JNDI destinations). Artemis, as CPP runs.
+spring:
+  artemis:
+    # tests use an embedded broker when artemis-jakarta-server is on the classpath and no URL is set
+    broker-url: ${LISTING_JMS_BROKER_URL:}
+    user: ${LISTING_JMS_USER:}
+    password: ${LISTING_JMS_PASSWORD:}
+  jms:
+    cache:
+      # the senders' cached sessions (Spring Boot's default, 1, closes every concurrent sender's session physically);
+      # at least the processor's concurrency (WildFly pooled its JMS connections)
+      session-cache-size: ${LISTING_JMS_SENDER_SESSION_CACHE_SIZE:32}
+
+listing:
+  jms:
+    # destination names that are queues; every other name is a topic (public.event, listing.event)
+    queues: ${LISTING_JMS_QUEUES:}
+    public-event:
+      # the MDB's maxSession (property.mdb.EVENT_PROCESSOR.maxSession, default 15)
+      concurrency: ${LISTING_JMS_PUBLIC_EVENT_CONCURRENCY:15}
+    private-event:
+      # how long the processor remembers the ids of listing events it handled, to skip a copy the event-store
+      # relay publishes again after a crash (doc/DESIGN.md §6); a copy arrives within seconds of the restart
+      processed-retention: ${LISTING_PRIVATE_EVENT_PROCESSED_RETENTION:P1D}
+
+messaging:
+  jms:
+    oversize:
+      message:
+        threshold:
+          bytes: ${MESSAGING_JMS_OVERSIZE_MESSAGE_THRESHOLD_BYTES:262144}

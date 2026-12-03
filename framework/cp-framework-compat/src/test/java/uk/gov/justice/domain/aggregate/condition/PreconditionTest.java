@@ -1,0 +1,40 @@
+// From hmcts/cp-framework-libraries@release-17.104.0
+// framework-api/framework-api-domain/src/test/java/uk/gov/justice/domain/aggregate/condition/PreconditionTest.java
+// copied verbatim, same package (generated and aggregate code import it unchanged).
+package uk.gov.justice.domain.aggregate.condition;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static uk.gov.justice.domain.aggregate.condition.Precondition.assertPrecondition;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * Unit tests for the {@link Precondition} class.
+ */
+public class PreconditionTest {
+
+    @Test
+    public void shouldSucceedForRawAssertion() {
+        assertPrecondition(true).orElseThrow("Test");
+    }
+
+    @Test
+    public void shouldThrowExceptionForFailingRawAssertion() {
+        assertThrows(RuntimeException.class, () -> assertPrecondition(false).orElseThrow("Test"));
+    }
+
+    @Test
+    public void shouldSucceedForSupplierAssertion() {
+        assertPrecondition(() -> true).orElseThrow("Test");
+    }
+
+    @Test
+    public void shouldThrowExceptionForFailingSupplierAssertion() {
+        assertThrows(RuntimeException.class, () -> assertPrecondition(() -> false).orElseThrow("Test"));
+    }
+
+    @Test
+    public void shouldThrowSupplierExceptionForFailingRawAssertion() {
+        assertThrows(IllegalStateException.class, () -> assertPrecondition(false).orElseThrow(() -> new IllegalStateException("What?!")));
+    }
+}

@@ -1,0 +1,23 @@
+# Viewstore datasource, JPA and Liquibase (was JNDI java:/DS.listing + a separate Liquibase job).
+# Same shape as courtscheduler's application-datasource.yml; names from doc/DESIGN.md §15.
+spring:
+  datasource:
+    url: ${LISTING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/listingviewstore}
+    username: ${LISTING_DATASOURCE_USERNAME:listing}
+    password: ${LISTING_DATASOURCE_PASSWORD:listing}
+    hikari:
+      pool-name: listing-hikari
+      maximum-pool-size: ${LISTING_DB_POOL_SIZE:20}
+      auto-commit: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  sql:
+    init:
+      mode: never
+  liquibase:
+    # the viewstore changelog, unchanged (listing-viewstore-liquibase). On WildFly Liquibase ran as a
+    # separate job; LISTING_LIQUIBASE_ENABLED=false keeps it that way if deployment prefers.
+    enabled: ${LISTING_LIQUIBASE_ENABLED:true}
+    change-log: classpath:liquibase/db-changelog.xml

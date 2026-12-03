@@ -6,9 +6,9 @@ import static org.mockito.Mockito.when;
 
 import uk.gov.moj.cpp.listing.common.service.CourtSchedulerServiceAdapter;
 
-import javax.json.Json;
-import javax.json.JsonObject;
-import javax.ws.rs.core.Response;
+import jakarta.json.Json;
+import jakarta.json.JsonObject;
+import jakarta.ws.rs.core.Response;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

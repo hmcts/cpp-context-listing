@@ -1,0 +1,19 @@
+{
+	"$schema": "http://json-schema.org/draft-04/schema#",
+	"id": "http://justice.gov.uk/progression/courts/public.progression.refer-courtapplication-to-court-rejected.json",
+	"type": "object",
+	"properties": {
+		"courtApplicationReferral": {
+			"$ref": "http://justice.gov.uk/core/courts/sjpCourtApplicationReferral.json#"
+		},
+		"rejectedReason": {
+			"description": "The system generated description of why a referral was rejected",
+			"type": "string"
+		}
+	},
+	"required": [
+		"courtApplicationReferral",
+		"rejectedReason"
+	],
+	"additionalProperties": false
+}

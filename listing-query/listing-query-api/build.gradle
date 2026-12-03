@@ -1,0 +1,45 @@
+// listing-query-api — migrated in place, by tools/migration/deframe_module.py (javax -> jakarta, CDI ->
+// Spring stereotypes, @Stateless -> @Component @Transactional, framework imports -> ported copies), plus:
+//   - document/generator/DocumentGeneratorClient calls the system document generator itself: the CPP
+//     platform client it used is javax-only (see the class comment); its test pins the HTTP request.
+//   - META-INF/beans.xml (CDI discovery) deleted.
+// The hand-written JAX-RS resources in uk.gov.justice.api.resource are unchanged (JAX-RS annotations are
+// inert under Spring MVC) and keep their unit tests; listing-service's QueryApiController calls them.
+dependencies {
+    api project(':listing-viewstore:listing-viewstore-persistence')
+    api project(':listing-common')
+    api project(':listing-query:listing-query-view')
+    implementation 'org.springframework:spring-web'
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'commons-collections:commons-collections:3.2.2'
+    implementation 'com.google.guava:guava:33.6.0-jre'
+    implementation 'com.google.code.findbugs:jsr305:3.0.2'      // javax.annotation.Nullable, as before (via guava on Maven)
+    implementation 'org.checkerframework:checker-qual:3.49.0'   // @NonNull, as before (via guava on Maven)
+    implementation 'jakarta.validation:jakarta.validation-api'  // @NotNull (javaee-api on Maven)
+    implementation 'jakarta.transaction:jakarta.transaction-api'
+    implementation 'org.slf4j:slf4j-api'
+
+    testImplementation testFixtures(project(':listing-domain:listing-domain-common'))
+    testImplementation 'org.springframework:spring-test'            // MockRestServiceServer (DocumentGeneratorClientTest)
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testImplementation 'org.hamcrest:hamcrest'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'org.skyscreamer:jsonassert'
+    testImplementation 'commons-io:commons-io:2.20.0'
+    testImplementation 'org.apache.groovy:groovy'
+    testRuntimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+}
+
+sourceSets {
+    main {
+        java {
+            // the generated remote REST clients (Requester -> referencedata/progression/usersgroups/defence), ADR 002
+            srcDir 'src/generated/java'
+        }
+    }
+}
+
+// As the legacy build packaged them: src/raml/json/schema -> /json/schema on the classpath.
+processResources {
+    from('src/raml/json/schema') { into 'json/schema' }
+}

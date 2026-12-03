@@ -7,9 +7,9 @@ import uk.gov.justice.listing.commands.PublishCourtListType;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import javax.enterprise.context.ApplicationScoped;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
+@Component
 public class UUIDService {
 
     public UUID getCourtListId(final UUID courtCentreId, final PublishCourtListType publishCourtListType, final LocalDate startDate) {

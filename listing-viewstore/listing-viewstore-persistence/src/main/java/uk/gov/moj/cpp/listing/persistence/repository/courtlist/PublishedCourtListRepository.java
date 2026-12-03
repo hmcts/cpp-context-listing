@@ -1,12 +1,10 @@
 package uk.gov.moj.cpp.listing.persistence.repository.courtlist;
 
-import org.apache.deltaspike.data.api.EntityManagerDelegate;
-import org.apache.deltaspike.data.api.EntityRepository;
-import org.apache.deltaspike.data.api.Repository;
+import uk.gov.moj.cpp.listing.persistence.repository.EntityRepository;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PublishedCourtListRepository
-        extends EntityRepository<PublishedCourtList, PublishedCourtListPrimaryKey>,
-        EntityManagerDelegate<PublishedCourtList> {
+        extends EntityRepository<PublishedCourtList, PublishedCourtListPrimaryKey> {
 
 }

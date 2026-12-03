@@ -12,15 +12,13 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.annotation.PostConstruct;
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
 import javax.sql.DataSource;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
 import uk.gov.justice.services.common.converter.jackson.ObjectMapperProducer;
-import uk.gov.justice.services.jdbc.persistence.ViewStoreJdbcDataSourceProvider;
 import uk.gov.moj.cpp.listing.persistence.entity.csv.HearingCsvRawData;
 import uk.gov.moj.cpp.listing.persistence.repository.courtlist.HearingJdbcException;
 
@@ -28,23 +26,18 @@ import uk.gov.moj.cpp.listing.persistence.repository.courtlist.HearingJdbcExcept
  * Repository for retrieving raw hearing data from the database.
  * This repository focuses solely on data retrieval without any business logic processing.
  */
-@ApplicationScoped
+@Component
 public class HearingCsvRawDataRepository {
 
     private static final String EXCEPTION_WHILE_EXECUTING_QUERY = "Exception while executing query: %s";
 
     @Inject
-    ViewStoreJdbcDataSourceProvider viewStoreJdbcDataSourceProvider;
+    DataSource dataSource;
 
     @Inject
     ObjectMapperProducer objectMapperProducer;
 
-    private DataSource dataSource;
 
-    @PostConstruct
-    protected void initialiseDataSource() {
-        this.dataSource = this.viewStoreJdbcDataSourceProvider.getDataSource();
-    }
 
     /**
      * Fetches raw hearing data for CSV report generation using simplified query.

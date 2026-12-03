@@ -1,0 +1,240 @@
+import org.cyclonedx.Version
+
+// listing-service is the deployable today (listing-service.war on WildFly) and stays the
+// deployable after the migration (a Spring Boot jar). Migrated in place: the Maven pom.xml
+// alongside this file keeps building the legacy WAR until the Maven build is retired.
+plugins {
+    id 'org.springframework.boot'
+    id 'org.openapi.generator'
+    id 'org.cyclonedx.bom'
+    id 'maven-publish'
+}
+
+/* ---------------- OpenAPI server interfaces (PR 1 — contract lock) ----------------
+ * The spec is GENERATED from the legacy RAML by tools/contract/ContractTools.java (generateContract below) and
+ * proved identical to it by the same program (checkContract). Controllers implement these interfaces
+ * rather than declaring their own mappings. Options as courtscheduler main. */
+configurations { contractTools }
+dependencies { contractTools 'org.yaml:snakeyaml' }   // version from the Spring Boot BOM
+['generateContract': 'generate', 'checkContract': 'check'].each { taskName, command ->
+    tasks.register(taskName, Exec) {
+        group = 'contract'
+        description = command == 'generate'
+                ? 'Writes the OpenAPI spec from the legacy RAML (tools/contract/ContractTools.java).'
+                : 'Proves the OpenAPI spec says exactly what the legacy RAML says; report in build/reports/contract-check.md.'
+        workingDir = rootDir
+        def launcher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+        def classpath = configurations.contractTools
+        doFirst {
+            executable = launcher.get().executablePath.asFile
+            args '-cp', classpath.asPath, 'tools/contract/ContractTools.java', command
+        }
+    }
+}
+openApiGenerate {
+    generatorName = 'spring'
+    inputSpec = "${projectDir}/src/main/resources/openapi/listing-api.openapi.yml".toString()
+    outputDir = layout.buildDirectory.dir('generated/openapi').get().asFile.toString()
+    apiPackage = 'uk.gov.moj.cpp.listing.openapi.api'
+    modelPackage = 'uk.gov.moj.cpp.listing.openapi.model'
+    invokerPackage = 'uk.gov.moj.cpp.listing.openapi.invoker'
+    apiNameSuffix = 'OpenApi'
+    configOptions = [
+            interfaceOnly       : 'true',
+            useSpringBoot3      : 'true',
+            useTags             : 'true',
+            useJakartaEe        : 'true',
+            dateLibrary         : 'java8',
+            openApiNullable     : 'false',
+            skipDefaultInterface: 'true',
+            useResponseEntity   : 'true',
+            // no bean validation (differs from courtscheduler): the framework only checked required parameters
+            // (RestAdapter: the framework's own 400) and bodies against their JSON schemas; a generated @NotNull
+            // would also override the hand-written resources' optional JAX-RS parameters (WORKLOG §33)
+            useBeanValidation   : 'false'
+    ]
+}
+
+sourceSets.main.java.srcDir layout.buildDirectory.dir('generated/openapi/src/main/java')
+tasks.named('compileJava') { dependsOn tasks.named('openApiGenerate') }
+
+dependencies {
+    // the migrated components, in place (doc/DESIGN.md §13); one deployable as on WildFly
+    implementation project(':listing-command:listing-command-api')
+    implementation project(':listing-command:listing-command-handler')
+    implementation project(':listing-query:listing-query-api')
+    implementation project(':listing-query:listing-query-view')
+    implementation project(':listing-event:listing-event-listener')
+    implementation project(':listing-event:listing-event-processor')
+    implementation project(':listing-viewstore:listing-viewstore-liquibase')
+    implementation project(':framework:event-store-relay')   // keeps the event store in sync for rollback (§6)
+    implementation 'org.springframework.boot:spring-boot-starter-liquibase'
+    implementation 'org.springframework.boot:spring-boot-starter-artemis'   // CPP's broker is Artemis (public.event topic)
+    implementation "uk.gov.hmcts.cp:cp-audit-filter-springboot:${cpAuditFilterVersion}"   // audit, as courtscheduler
+    implementation "uk.gov.hmcts.cp:cp-auth-rules-filter:${cpAuthFilterVersion}"           // access control, as courtscheduler
+    runtimeOnly 'org.postgresql:postgresql'
+    implementation 'com.github.erosb:everit-json-schema:1.14.6'   // schema validation with everit, as WildFly and courtscheduler
+    runtimeOnly 'org.jboss.resteasy:resteasy-client:6.2.12.Final'   // JAX-RS client of the framework REST client (WildFly: RESTEasy)
+    implementation 'org.jboss.resteasy:resteasy-core:6.2.12.Final'   // JAX-RS HttpHeaders/Response the ported REST adapter works with
+    runtimeOnly 'org.jboss.resteasy:resteasy-multipart-provider:6.2.12.Final'   // a type in FileInputDetailsFactory's signature (no multipart endpoint)
+    runtimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'io.swagger.core.v3:swagger-annotations:2.2.52'
+    implementation 'org.openapitools:jackson-databind-nullable:0.2.11'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+
+    // JSON logging to stdout — mandatory (HMCTS logging standard); config is the HMCTS
+    // template's logback.xml, verbatim.
+    implementation 'net.logstash.logback:logstash-logback-encoder:9.0'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation testFixtures(project(':framework:event-store-relay'))
+    testImplementation 'org.apache.activemq:artemis-jakarta-server'   // embedded broker for the tests; AuditEnabledTest also starts one for the audit library
+    testImplementation 'org.testcontainers:junit-jupiter'
+}
+
+sourceSets {
+    test {
+        java {
+            // Legacy test on the Justice test-utils classpath, already @Disabled upstream.
+            // Rejoins the build when its dependency is replaced or the test is retired.
+            exclude '**/uk/gov/moj/cpp/listing/service/FindSchemaDuplicatesTest.java'
+        }
+    }
+}
+
+// The CPP core-domain JSON schemas listing's schemas $ref (the WAR carried them in two CPP-only jars):
+// vendored verbatim by tools/migration/vendor_core_domain_schemas.py (doc/DESIGN.md D9).
+sourceSets.main.resources.srcDir 'src/core-domain/resources'
+
+springBoot {
+    mainClass = 'uk.gov.moj.cpp.listing.Application'
+    buildInfo()
+}
+
+jar {
+    enabled = true
+    archiveClassifier.set('plain')
+}
+
+bootJar {
+    archiveFileName = "${rootProject.name}-${project.version}.jar"
+    manifest {
+        attributes('Implementation-Version': project.version.toString())
+    }
+}
+
+// SBOM + publishing: copied verbatim from courtscheduler main (listingcourtscheduler-api/build.gradle);
+// .github/workflows/codeql.yml and ci-build-publish.yml call cyclonedxDirectBom and publish.
+tasks.cyclonedxDirectBom {
+    includeConfigs = ["runtimeClasspath"]
+    skipConfigs = ["compileClasspath", "testImplementation", "testCompileClasspath", "testRuntimeClasspath"]
+    schemaVersion = Version.VERSION_16
+    componentVersion = providers.provider { project.version.toString() }
+    jsonOutput = layout.buildDirectory.file("reports/bom.json")
+    xmlOutput = layout.buildDirectory.file("reports/bom.xml")
+}
+
+/* ---------------- Publishing ----------------
+ * Publishes the Spring Boot fat jar (and the 'plain' classifier jar) to GitHub Packages
+ * and the HMCTS Azure DevOps Artifacts feed. Coordinates are pinned to match the ADO
+ * Deploy pipeline's expectations (see .github/workflows/ci-build-publish.yml `Deploy` job:
+ * GROUP_ID=uk.gov.hmcts.cp, ARTIFACT_ID=<repo-name>).
+ *
+ * Credentials/repository identifiers come from env vars in CI; locally a developer can
+ * still run `./gradlew publishToMavenLocal` without any of them.
+ */
+def githubActor = project.findProperty("github.actor") ?: System.getenv("GITHUB_ACTOR")
+def githubToken = project.findProperty("github.token") ?: System.getenv("GITHUB_TOKEN")
+def githubRepo  = System.getenv("GITHUB_REPOSITORY") ?: "hmcts/${rootProject.name}"
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            groupId    = 'uk.gov.hmcts.cp'
+            artifactId = rootProject.name
+            version    = project.version
+
+            artifact(tasks.named('bootJar'))
+            artifact(tasks.named('jar'))
+
+            pom {
+                name = rootProject.name
+                url  = "https://github.com/${githubRepo}"
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = "GitHubPackages"
+            url  = uri("https://maven.pkg.github.com/${githubRepo}")
+            credentials {
+                username = githubActor
+                password = githubToken
+            }
+        }
+        maven {
+            name = "AzureArtifacts"
+            url  = uri(rootProject.ext.azureADOArtifactRepository)
+            credentials {
+                username = rootProject.ext.azureADOArtifactActor
+                password = rootProject.ext.azureADOArtifactToken
+            }
+        }
+    }
+}
+
+/* Publishing is not idempotent: Azure Artifacts feeds are immutable (re-PUT of an existing
+ * file → 409) and GitHub Packages rejects re-published versions (422). Without this guard a
+ * re-run after a partial failure (e.g. Azure succeeded, GitHub 422'd — run 30264466774) can
+ * never go green: the registry that already took the version rejects it forever. Skip a
+ * repository that already holds this publication's pom — maven-publish uploads the pom after
+ * the main (boot) jar, so its presence marks an earlier publish that got past the artifact
+ * upload the registries reject re-runs on. */
+tasks.withType(PublishToMavenRepository).configureEach {
+    onlyIf('version not already published to this repository') { task ->
+        def repo = task.repository
+        def repoUrl = repo.url.toString().replaceAll('/+$', '')
+        if (!repoUrl.startsWith('http')) {
+            return true
+        }
+        def pub = task.publication
+        def pomUrl = "${repoUrl}/${pub.groupId.replace('.', '/')}/${pub.artifactId}/${pub.version}/${pub.artifactId}-${pub.version}.pom"
+        try {
+            def conn = (HttpURLConnection) new URI(pomUrl).toURL().openConnection()
+            conn.requestMethod = 'HEAD'
+            if (repo.credentials?.username && repo.credentials?.password) {
+                def basic = "${repo.credentials.username}:${repo.credentials.password}".getBytes('UTF-8').encodeBase64()
+                conn.setRequestProperty('Authorization', "Basic ${basic}")
+            }
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 10_000
+            def alreadyPublished = conn.responseCode == 200
+            conn.disconnect()
+            if (alreadyPublished) {
+                logger.lifecycle("Skipping ${task.name}: ${pub.groupId}:${pub.artifactId}:${pub.version} is already in '${repo.name}'")
+            }
+            return !alreadyPublished
+        } catch (Exception e) {
+            // A failed probe (DNS, timeout) must not mask the real publish outcome —
+            // attempt the publish and let it report the true error.
+            logger.warn("Could not probe '${repo.name}' for existing ${pub.version} (${e.message}); publishing anyway")
+            return true
+        }
+    }
+}
+
+
+// The legacy module ships META-INF/beans.xml for CDI; it is inert under Spring.
+tasks.named('processResources') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// jsonassert's android-json also defines org.json.*; keep the real org.json (everit's), as the legacy classpath had
+configurations.configureEach { exclude group: 'com.vaadin.external.google', module: 'android-json' }

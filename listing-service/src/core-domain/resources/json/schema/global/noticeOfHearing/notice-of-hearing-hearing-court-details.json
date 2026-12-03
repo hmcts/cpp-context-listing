@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/noticeOfHearing/notice-of-hearing-hearing-court-details.json",
+  "description": "The details for a court hearing in a Notice of Hearing document",
+  "type": "object",
+  "properties": {
+    "courtName": {
+      "type": "string"
+    },
+    "courtNameWelsh": {
+      "type": "string"
+    },
+    "courtRoomName": {
+      "type": "string"
+    },
+    "courtRoomNameWelsh": {
+      "type": "string"
+    },
+    "hearingDate": {
+      "description": "The court date that the notice is for.  This must be in a long date format e.g. 'Tuesday 30 Oct 2018'",
+      "type": "string"
+    },
+    "hearingTime": {
+      "description": "The court time that the notice is for.  The format must include am/pm",
+      "type": "string"
+    },
+    "courtAddress": {
+      "$ref": "http://justice.gov.uk/core/courts/noticeOfHearing/notice-of-hearing-address.json"
+    }
+  },
+  "required": [
+    "courtName",
+    "courtAddress",
+    "hearingDate",
+    "hearingTime"
+  ],
+  "additionalProperties": false
+}

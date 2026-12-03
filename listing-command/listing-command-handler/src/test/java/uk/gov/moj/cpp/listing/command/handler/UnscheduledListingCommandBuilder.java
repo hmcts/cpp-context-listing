@@ -41,7 +41,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import uk.gov.justice.services.messaging.JsonObjects;
-import javax.json.JsonReader;
+import jakarta.json.JsonReader;
 
 public class UnscheduledListingCommandBuilder {
 

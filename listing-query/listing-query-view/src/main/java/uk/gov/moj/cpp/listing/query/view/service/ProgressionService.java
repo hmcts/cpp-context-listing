@@ -20,14 +20,14 @@ import uk.gov.moj.cpp.listing.query.view.dto.ProsecutionCase;
 import java.util.Optional;
 import java.util.UUID;
 
-import javax.faces.bean.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonObject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonObject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@ApplicationScoped
+@Component
 public class ProgressionService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProgressionService.class.getName());

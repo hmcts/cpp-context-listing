@@ -25,8 +25,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
  * trial. Reference data flags magistrates trial types too, which is why jurisdiction is
  * checked alongside {@code trialTypeFlag} rather than relying on the flag alone.
  */
-@ApplicationScoped
+@Component
 public class PtphDetailEnrichmentService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PtphDetailEnrichmentService.class);

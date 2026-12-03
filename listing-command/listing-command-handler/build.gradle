@@ -1,0 +1,30 @@
+// listing-command-handler — migrated in place, by tools/migration/deframe_module.py only (javax -> jakarta,
+// CDI -> Spring stereotypes, framework imports -> the ported copies in listing-domain-common).
+// src/generated/java: the module's generated framework adapter classes (ADR 002;
+// tools/pojo/regenerate-generated-sources.sh); its generated POJOs are in listing-domain-event (D32). META-INF/beans.xml (CDI discovery) deleted.
+dependencies {
+    api project(':listing-domain:listing-domain-aggregate')
+    api project(':listing-common')
+    api project(':listing-query:listing-query-view')
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'commons-collections:commons-collections:3.2.2'
+    implementation 'com.google.guava:guava:33.6.0-jre'
+    implementation 'org.slf4j:slf4j-api'
+
+    testImplementation testFixtures(project(':listing-domain:listing-domain-common'))
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testImplementation 'org.hamcrest:hamcrest'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'org.skyscreamer:jsonassert'
+    testImplementation 'commons-io:commons-io:2.20.0'
+    testImplementation 'org.apache.groovy:groovy'
+    testRuntimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+}
+
+sourceSets.main.java.srcDir 'src/generated/java'
+
+// As the legacy build packaged them: src/raml/json/schema -> /json/schema on the classpath, where the
+// framework read them for request validation (and ListNextHearingsV2SchemaContractTest reads them).
+processResources {
+    from('src/raml/json/schema') { into 'json/schema' }
+}

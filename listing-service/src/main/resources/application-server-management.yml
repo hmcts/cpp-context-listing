@@ -1,0 +1,26 @@
+# As courtscheduler main. Replaces listing-healthchecks (WildFly) with Spring Actuator.
+# No JMX: WildFly's framework system commands (CATCHUP, SUSPEND, REFRESH_FEATURE_CACHE, ...) are not carried over
+# (doc/DESIGN.md §9, "System commands"). Spring Boot's default, stated so nobody exposes actuator over JMX instead.
+spring:
+  jmx:
+    enabled: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true

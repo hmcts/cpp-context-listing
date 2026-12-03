@@ -18,11 +18,11 @@ import static uk.gov.justice.api.resource.SessionAvailabilityValidationQueryPara
 import static uk.gov.justice.api.resource.SessionAvailabilityValidationQueryParamConstants.SHOW_OVERBOOKED_SLOTS;
 import static uk.gov.justice.api.resource.SessionAvailabilityValidationQueryParamConstants.STATUS;
 
-import javax.ws.rs.GET;
-import javax.ws.rs.Path;
-import javax.ws.rs.Produces;
-import javax.ws.rs.QueryParam;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.Response;
 
 @Path("hearingSlots")
 public interface QueryApiHearingSlotsResource {

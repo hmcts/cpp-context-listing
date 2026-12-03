@@ -21,15 +21,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonArray;
-import javax.json.JsonObject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
 
-import org.apache.deltaspike.jpa.api.transaction.Transactional;
+import jakarta.transaction.Transactional;
 
 @SuppressWarnings({"squid:CallToDeprecatedMethod"})
-@ApplicationScoped
+@Component
 public class CacheRefDataCourtroomLoader {
 
     private static final String REFERENCE_DATA_QUERY_COURTROOMS = "referencedata.query.courtrooms";
@@ -43,7 +43,8 @@ public class CacheRefDataCourtroomLoader {
     @Inject
     private CacheRefDataCourtroomRepository cacheRefdataCourtroomRepository;
 
-    @Transactional
+    // its own transaction: it writes the cache, and the query that triggers it runs read-only (doc/DESIGN.md §5)
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public int loadCourtRooms() {
         final Set<CacheRefDataCourtroom> allFromRefData = loadDataRoomRefDataService();
         if (allFromRefData.isEmpty()) {

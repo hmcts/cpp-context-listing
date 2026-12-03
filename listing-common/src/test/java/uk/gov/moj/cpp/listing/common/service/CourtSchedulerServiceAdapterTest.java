@@ -26,8 +26,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
-import javax.json.JsonObject;
-import javax.ws.rs.core.Response;
+import jakarta.json.JsonObject;
+import jakarta.ws.rs.core.Response;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.http.HttpStatus;
@@ -242,7 +242,7 @@ class CourtSchedulerServiceAdapterTest {
 
     @Test
     void getCourtSchedulerHearingsShouldFailWhenTheBodyCarriesNoHearingIds() {
-        final JsonObject noHearingIds = javax.json.Json.createObjectBuilder()
+        final JsonObject noHearingIds = jakarta.json.Json.createObjectBuilder()
                 .add("error", "court schedule search unavailable")
                 .build();
 
@@ -257,9 +257,9 @@ class CourtSchedulerServiceAdapterTest {
 
     @Test
     void getCourtSchedulerHearingsShouldDefaultTheCountsWhenThePageOmitsThem() {
-        final JsonObject countlessPage = javax.json.Json.createObjectBuilder()
-                .add("hearingIds", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+        final JsonObject countlessPage = jakarta.json.Json.createObjectBuilder()
+                .add("hearingIds", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("hearingId", UUID.randomUUID().toString())
                                 .add("courtScheduleId", UUID.randomUUID().toString())))
                 .build();
@@ -328,9 +328,9 @@ class CourtSchedulerServiceAdapterTest {
     @Test
     void shouldValidateSessionAvailability() {
         final JsonObject validateResponse = givenPayload("/mock-data/azure.rotasl.getHearingSlots.stub-data.json");
-        final JsonObject params = javax.json.Json.createObjectBuilder()
-                .add("courtScheduleIdList", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+        final JsonObject params = jakarta.json.Json.createObjectBuilder()
+                .add("courtScheduleIdList", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")))
                 .add("duration", 30)
                 .build();
@@ -347,9 +347,9 @@ class CourtSchedulerServiceAdapterTest {
 
     @Test
     void shouldReturnErrorResponseWhenValidateSessionAvailabilityFails() {
-        final JsonObject params = javax.json.Json.createObjectBuilder()
-                .add("courtScheduleIdList", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+        final JsonObject params = jakarta.json.Json.createObjectBuilder()
+                .add("courtScheduleIdList", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")))
                 .add("duration", 30)
                 .build();
@@ -376,7 +376,7 @@ class CourtSchedulerServiceAdapterTest {
         final UUID courtCentreId = UUID.randomUUID();
         final LocalDate hearingDate = LocalDate.of(2026, 4, 21);
 
-        final JsonObject body = javax.json.Json.createObjectBuilder()
+        final JsonObject body = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", hearingId.toString())
                 .add("courtScheduleId", UUID.randomUUID().toString())
                 .add("sessionDate", hearingDate.toString())
@@ -413,7 +413,7 @@ class CourtSchedulerServiceAdapterTest {
         final LocalDate hearingDate = LocalDate.of(2026, 4, 21);
         final UUID bookedScheduleId = UUID.randomUUID();
 
-        final JsonObject body = javax.json.Json.createObjectBuilder()
+        final JsonObject body = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", hearingId.toString())
                 .add("courtScheduleId", bookedScheduleId.toString())
                 .add("courtRoomId", courtRoomUuid.toString())
@@ -455,7 +455,7 @@ class CourtSchedulerServiceAdapterTest {
         final LocalDate hearingDate = LocalDate.of(2026, 4, 21);
         final UUID bookedScheduleId = UUID.randomUUID();
 
-        final JsonObject body = javax.json.Json.createObjectBuilder()
+        final JsonObject body = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", hearingId.toString())
                 .add("courtScheduleId", bookedScheduleId.toString())
                 .add("courtRoomId", 731816)
@@ -513,9 +513,9 @@ class CourtSchedulerServiceAdapterTest {
     void crownFallbackSearchAndBook_shouldThrowRejection_on422NoAvailability() {
         // SPRDT-1539: courtscheduler's single-day MOVE answers 422 NO_AVAILABILITY when nothing is
         // bookable and keeps the old booking — a rejection for the caller, not a no-session fail-open.
-        final JsonObject body = javax.json.Json.createObjectBuilder()
+        final JsonObject body = jakarta.json.Json.createObjectBuilder()
                 .add("errorCode", "NO_AVAILABILITY")
-                .add("unavailableDates", javax.json.Json.createArrayBuilder().add("2026-11-17"))
+                .add("unavailableDates", jakarta.json.Json.createArrayBuilder().add("2026-11-17"))
                 .build();
         when(response.getStatus()).thenReturn(HttpStatus.SC_UNPROCESSABLE_ENTITY);
         when(response.hasEntity()).thenReturn(true);
@@ -539,7 +539,7 @@ class CourtSchedulerServiceAdapterTest {
     @Test
     void crownFallbackSearchAndBook_shouldThrowNoSession_on422NoSessionFound() {
         // Any other 422 (NO_SESSION_FOUND) keeps the fail-open "no session" meaning.
-        final JsonObject body = javax.json.Json.createObjectBuilder()
+        final JsonObject body = jakarta.json.Json.createObjectBuilder()
                 .add("errorCode", "NO_SESSION_FOUND")
                 .build();
         when(response.getStatus()).thenReturn(HttpStatus.SC_UNPROCESSABLE_ENTITY);
@@ -595,7 +595,7 @@ class CourtSchedulerServiceAdapterTest {
     void crownFallbackSearchAndBook_shouldThrowNoSession_on200WithoutCourtScheduleId() {
         // A 200 whose body carries no courtScheduleId (e.g. a differently-shaped search-and-book
         // response) is not a booking — accepting it would fabricate an all-null hearing day.
-        final JsonObject body = javax.json.Json.createObjectBuilder()
+        final JsonObject body = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", UUID.randomUUID().toString())
                 .build();
         when(response.getStatus()).thenReturn(HttpStatus.SC_OK);
@@ -619,11 +619,11 @@ class CourtSchedulerServiceAdapterTest {
         // draft field may appear under either "isDraft" or "draft" depending on how
         // Jackson resolves the getter/setter pair. This test pins the "isDraft" path.
         givenSchedulesResponse(
-                javax.json.Json.createObjectBuilder()
+                jakarta.json.Json.createObjectBuilder()
                         .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")
                         .add("isDraft", false)
                         .build(),
-                javax.json.Json.createObjectBuilder()
+                jakarta.json.Json.createObjectBuilder()
                         .add("courtScheduleId", "9e4932f7-97b2-3010-b942-ddd2624e4dd8")
                         .add("isDraft", true)
                         .build());
@@ -641,7 +641,7 @@ class CourtSchedulerServiceAdapterTest {
         // "draft" (the "is" prefix is stripped). Confirm we still pick it up so a Jackson
         // configuration change doesn't silently break the strip in production.
         givenSchedulesResponse(
-                javax.json.Json.createObjectBuilder()
+                jakarta.json.Json.createObjectBuilder()
                         .add("courtScheduleId", "ea73df0c-2cbf-4f27-80ce-8b88ac1df702")
                         .add("draft", true)
                         .build());
@@ -655,7 +655,7 @@ class CourtSchedulerServiceAdapterTest {
     @Test
     void getCourtScheduleDraftStatus_returnsFalseWhenAllSessionsAreNonDraft() {
         givenSchedulesResponse(
-                javax.json.Json.createObjectBuilder()
+                jakarta.json.Json.createObjectBuilder()
                         .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")
                         .add("isDraft", false)
                         .build());
@@ -669,7 +669,7 @@ class CourtSchedulerServiceAdapterTest {
     @Test
     void getCourtScheduleDraftStatus_returnsFalseWhenAllSessionsAreNonDraftUnderDraftKey() {
         givenSchedulesResponse(
-                javax.json.Json.createObjectBuilder()
+                jakarta.json.Json.createObjectBuilder()
                         .add("courtScheduleId", "f8254db1-1683-483e-afb3-b87fde5a0a26")
                         .add("draft", false)
                         .build());
@@ -681,11 +681,11 @@ class CourtSchedulerServiceAdapterTest {
     }
 
     private void givenSchedulesResponse(final JsonObject... schedules) {
-        final javax.json.JsonArrayBuilder array = javax.json.Json.createArrayBuilder();
+        final jakarta.json.JsonArrayBuilder array = jakarta.json.Json.createArrayBuilder();
         for (final JsonObject s : schedules) {
             array.add(s);
         }
-        final JsonObject schedulesResponse = javax.json.Json.createObjectBuilder()
+        final JsonObject schedulesResponse = jakarta.json.Json.createObjectBuilder()
                 .add("courtSchedules", array)
                 .build();
         when(response.getStatus()).thenReturn(HttpStatus.SC_OK);
@@ -718,19 +718,19 @@ class CourtSchedulerServiceAdapterTest {
     @Test
     void getCourtScheduleDraftStatus_returnsFalseWhenRequestHasNoIds() {
         final JsonObject result = courtSchedulerServiceAdapter.getCourtScheduleDraftStatus(
-                javax.json.Json.createObjectBuilder()
-                        .add("courtScheduleIdList", javax.json.Json.createArrayBuilder())
+                jakarta.json.Json.createObjectBuilder()
+                        .add("courtScheduleIdList", jakarta.json.Json.createArrayBuilder())
                         .build());
 
         assertFalse(result.getBoolean("anyDraft"));
     }
 
     private static JsonObject buildRequest(final String... courtScheduleIds) {
-        final javax.json.JsonArrayBuilder list = javax.json.Json.createArrayBuilder();
+        final jakarta.json.JsonArrayBuilder list = jakarta.json.Json.createArrayBuilder();
         for (final String id : courtScheduleIds) {
             list.add(id);
         }
-        return javax.json.Json.createObjectBuilder()
+        return jakarta.json.Json.createObjectBuilder()
                 .add("courtScheduleIdList", list)
                 .build();
     }

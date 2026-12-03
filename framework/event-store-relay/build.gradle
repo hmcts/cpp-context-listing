@@ -1,0 +1,28 @@
+// Context-neutral event-store relay (doc/DESIGN.md §6, §12.3; decisions D19–D24).
+// Keeps a CQRS context's framework event store (event_log, event_stream) in sync from an outbox in the
+// context's viewstore, numbers events as the framework does (advisory lock 42, MAX + 1), publishes them
+// in event_number order, and catches up on events a WildFly deployment wrote while it ran.
+//
+// Rules: depends on Spring JDBC, transactions and context only. It must not import listing classes or the
+// framework compatibility layer; the context plugs in through EventPublisher and CatchUpHandler.
+plugins {
+    id 'java-test-fixtures'
+}
+
+group = 'uk.gov.hmcts.cp'
+
+dependencies {
+    api 'org.springframework:spring-jdbc'
+    api 'org.springframework:spring-tx'
+    api 'org.springframework:spring-context'
+    implementation 'org.slf4j:slf4j-api'
+
+    // the framework's event-store and stream_status schemas, for this module's tests and any context's
+    testFixturesApi 'org.testcontainers:postgresql'
+    testFixturesApi 'org.postgresql:postgresql'
+    testFixturesApi 'org.springframework:spring-jdbc'
+
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.assertj:assertj-core'
+    testRuntimeOnly 'ch.qos.logback:logback-classic'
+}

@@ -4,5 +4,7 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd">
 
     <includeAll path="liquibase/listing-view-store-db-changesets"/>
+    <!-- the event-store relay's outbox and watermark (framework/event-store-relay; doc/DESIGN.md §6) -->
+    <include file="liquibase/event-store-relay/event-store-relay.changelog.xml"/>
 
 </databaseChangeLog>

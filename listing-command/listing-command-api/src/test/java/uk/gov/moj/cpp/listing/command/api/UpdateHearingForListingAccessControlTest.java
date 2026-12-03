@@ -9,9 +9,9 @@ import static uk.gov.moj.cpp.listing.domain.RuleConstants.CROWN_COURT_ADMIN;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.LEGAL_ADVISERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.LISTING_OFFICERS;
 
-import uk.gov.moj.cpp.accesscontrol.common.providers.UserAndGroupProvider;
-import uk.gov.moj.cpp.accesscontrol.drools.Action;
-import uk.gov.moj.cpp.accesscontrol.test.utils.BaseDroolsAccessControlTest;
+import uk.gov.moj.cpp.authz.http.providers.UserAndGroupProvider;
+import uk.gov.moj.cpp.authz.drools.Action;
+import uk.gov.moj.cpp.listing.accesscontrol.BaseDroolsAccessControlTest;
 
 import java.util.Map;
 

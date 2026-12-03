@@ -1,0 +1,55 @@
+// From hmcts/cp-framework-libraries@release-17.104.0
+// framework-api/framework-api-core/src/main/java/uk/gov/justice/services/core/requester/Requester.java
+// ported by tools/migration/port_framework_primitives.py (package renamed,
+// JSON-P and JSR-353 module moved to Jakarta, CDI removed, listed patches). Logic unchanged.
+package uk.gov.justice.services.core.requester;
+
+import uk.gov.justice.services.messaging.Envelope;
+import uk.gov.justice.services.messaging.JsonEnvelope;
+
+/**
+ * Sends an request to the next layer.
+ */
+public interface Requester {
+
+    /**
+     * Sends a request envelope to the next component.
+     * The correct requester is injected by the framework.
+     *
+     * @param envelope envelope containing the request that needs to be sent
+     * @return an envelope containing the response
+     */
+    JsonEnvelope request(final Envelope<?> envelope);
+
+    /**
+     * Sends a request envelope to the next component.
+     * The correct requester is injected by the framework.
+     *
+     * @param envelope envelope containing the request that needs to be sent
+     * @param clazz the return Envelope payload type
+     * @return an envelope containing the response with payload T
+     */
+    <T> Envelope<T> request(final Envelope<?> envelope, Class<T> clazz);
+
+    /**
+     * Sends a request envelope to the next component setting system user id.
+     * The correct requester is injected by the framework.
+     *
+     * @deprecated use Requester.requestAsAdmin(Envelope<?> envelope, Class<T> clazz) instead.
+     *
+     * @param envelope envelope containing the request that needs to be sent
+     * @return an envelope containing the response
+     */
+    @Deprecated
+    JsonEnvelope requestAsAdmin(final JsonEnvelope envelope);
+
+    /**
+     * Sends a request envelope to the next component setting system user id.
+     * The correct requester is injected by the framework.
+     *
+     * @param envelope envelope containing the request that needs to be sent
+     * @param clazz the return Envelope payload type
+     * @return an envelope containing the response with payload T
+     */
+    <T> Envelope<T> requestAsAdmin(final Envelope<?> envelope, Class<T> clazz);
+}

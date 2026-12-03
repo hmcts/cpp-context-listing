@@ -7,16 +7,16 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Embedded;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 @SuppressWarnings({"squid:S1948", "pmd:BeanMembersShouldSerialize "})
 @Entity
@@ -38,7 +38,9 @@ public class ListedCases implements Serializable {
     @Embedded
     private Prosecutor prosecutor;
 
-    @ManyToOne
+    // lazy, as CourtApplications.hearing: Hibernate 7 otherwise joins the owner back when it loads a hearing's
+    // children and selects Hearing's query-only columns, which the hearing table does not have (doc/DESIGN.md §5)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "hearing_id", nullable = false)
     private Hearing hearing;
 

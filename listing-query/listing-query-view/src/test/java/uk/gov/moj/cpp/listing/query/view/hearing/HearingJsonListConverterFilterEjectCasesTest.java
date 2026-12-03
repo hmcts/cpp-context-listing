@@ -35,8 +35,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import javax.json.JsonArray;
-import javax.json.JsonObject;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableList;
@@ -659,8 +659,8 @@ public class HearingJsonListConverterFilterEjectCasesTest {
         )));
     }
 
-    private javax.json.JsonObject civilCase(final String caseId, final boolean... defendantOffenceExParteFlags) {
-        final javax.json.JsonArrayBuilder defendants = uk.gov.justice.services.messaging.JsonObjects.createArrayBuilder();
+    private jakarta.json.JsonObject civilCase(final String caseId, final boolean... defendantOffenceExParteFlags) {
+        final jakarta.json.JsonArrayBuilder defendants = uk.gov.justice.services.messaging.JsonObjects.createArrayBuilder();
         for (final boolean exParte : defendantOffenceExParteFlags) {
             defendants.add(uk.gov.justice.services.messaging.JsonObjects.createObjectBuilder()
                     .add("id", randomUuid())

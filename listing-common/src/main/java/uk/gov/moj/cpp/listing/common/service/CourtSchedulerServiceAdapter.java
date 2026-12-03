@@ -31,14 +31,14 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.Json;
-import javax.json.JsonArray;
-import javax.json.JsonArrayBuilder;
-import javax.json.JsonObject;
-import javax.json.JsonObjectBuilder;
-import javax.ws.rs.core.Response;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.Json;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonArrayBuilder;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonObjectBuilder;
+import jakarta.ws.rs.core.Response;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -46,7 +46,7 @@ import org.apache.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@ApplicationScoped
+@Component
 public class CourtSchedulerServiceAdapter {
     private static final Logger LOGGER = LoggerFactory.getLogger(CourtSchedulerServiceAdapter.class);
     public static final String SESSION_START_DATE = "sessionStartDate";
@@ -362,12 +362,12 @@ public class CourtSchedulerServiceAdapter {
         if (!hasValue(body, key)) {
             return null;
         }
-        final javax.json.JsonValue value = body.get(key);
-        if (value.getValueType() != javax.json.JsonValue.ValueType.STRING) {
+        final jakarta.json.JsonValue value = body.get(key);
+        if (value.getValueType() != jakarta.json.JsonValue.ValueType.STRING) {
             return null;
         }
         try {
-            return UUID.fromString(((javax.json.JsonString) value).getString());
+            return UUID.fromString(((jakarta.json.JsonString) value).getString());
         } catch (final IllegalArgumentException e) {
             return null;
         }
@@ -421,7 +421,7 @@ public class CourtSchedulerServiceAdapter {
     public JsonObject getCourtScheduleDraftStatus(final JsonObject requestPayload) {
         final List<String> courtScheduleIds = extractCourtScheduleIds(requestPayload);
         if (courtScheduleIds.isEmpty()) {
-            return javax.json.Json.createObjectBuilder().add(ANY_DRAFT, false).build();
+            return jakarta.json.Json.createObjectBuilder().add(ANY_DRAFT, false).build();
         }
 
         final Map<String, String> params = new HashMap<>();
@@ -433,17 +433,17 @@ public class CourtSchedulerServiceAdapter {
         } catch (Exception ex) {
             LOGGER.warn("courtscheduler getCourtSchedulesById threw {} for {} ids - failing-safe by returning anyDraft=true",
                     ex.getClass().getSimpleName(), courtScheduleIds.size());
-            return javax.json.Json.createObjectBuilder().add(ANY_DRAFT, true).build();
+            return jakarta.json.Json.createObjectBuilder().add(ANY_DRAFT, true).build();
         }
 
         if (response == null || HttpStatus.SC_OK != response.getStatus()) {
             LOGGER.warn("courtscheduler getCourtSchedulesById returned status {} for {} ids - failing-safe by returning anyDraft=true",
                     response == null ? "null" : response.getStatus(), courtScheduleIds.size());
-            return javax.json.Json.createObjectBuilder().add(ANY_DRAFT, true).build();
+            return jakarta.json.Json.createObjectBuilder().add(ANY_DRAFT, true).build();
         }
 
         final boolean anyDraft = scanForDraftSession(objectToJsonObjectConverter.convert(response.getEntity()));
-        return javax.json.Json.createObjectBuilder().add(ANY_DRAFT, anyDraft).build();
+        return jakarta.json.Json.createObjectBuilder().add(ANY_DRAFT, anyDraft).build();
     }
 
     private static List<String> extractCourtScheduleIds(final JsonObject requestPayload) {

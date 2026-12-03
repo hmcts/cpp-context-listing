@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/pleaModel.json",
+  "type": "object",
+  "properties": {
+    "prosecutionCaseId": {
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+    },
+    "defendantId": {
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+    },
+    "offenceId": {
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+    },
+    "indicatedPlea": {
+      "$ref": "http://justice.gov.uk/core/courts/indicatedPlea.json"
+    },
+    "plea": {
+      "$ref": "http://justice.gov.uk/core/courts/plea.json"
+    },
+    "allocationDecision": {
+      "$ref": "http://justice.gov.uk/core/courts/allocationDecision.json"
+    },
+    "applicationId": {
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "offenceId"
+      ]
+    },
+    {
+      "required": [
+        "applicationId"
+      ]
+    }
+  ],
+  "additionalProperties": false
+}

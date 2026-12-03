@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -179,6 +179,8 @@ public class RestrictCourtListEventListener {
                 .withShadowListed(originalOffence.getShadowListed())
                 .withReportingRestrictions(originalOffence.getReportingRestrictions())
                 .withListingNumber(originalOffence.getListingNumber())
+                .withOrderIndex(originalOffence.getOrderIndex())
+                .withCount(originalOffence.getCount())
                 .build();
         originalDefendant.getOffences().replaceAll(offence -> offence.getId().equals(offencesId) ? newOffence : offence);
         return listedCases;

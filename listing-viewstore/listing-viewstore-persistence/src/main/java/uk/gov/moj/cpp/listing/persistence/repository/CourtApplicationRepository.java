@@ -5,8 +5,8 @@ import uk.gov.moj.cpp.listing.persistence.entity.CourtApplications;
 import java.util.List;
 import java.util.UUID;
 
-import org.apache.deltaspike.data.api.EntityRepository;
-import org.apache.deltaspike.data.api.Repository;
+import uk.gov.moj.cpp.listing.persistence.repository.EntityRepository;
+import org.springframework.stereotype.Repository;
 
 
 @Repository

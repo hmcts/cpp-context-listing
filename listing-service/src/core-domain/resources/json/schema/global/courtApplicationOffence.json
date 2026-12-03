@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/courtApplicationOffence.json",
+  "description": "The details of the offences being considered as part of an application",
+  "type": "object",
+  "properties": {
+    "offence": {
+      "description": "The details of the criminal offence that is being considered as part of the application",
+      "$ref": "http://justice.gov.uk/core/courts/offence.json"
+    }
+  },
+  "required": [
+    "offence"
+  ],
+  "additionalProperties": false
+}

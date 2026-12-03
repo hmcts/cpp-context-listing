@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/boxHearingRequest.json",
+  "description": "The details of a box hearing that is requested during initiation of court proceedings for an application",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+    },
+    "courtCentre": {
+      "$ref": "http://justice.gov.uk/core/courts/courtCentre.json"
+    },
+    "jurisdictionType": {
+      "$ref": "http://justice.gov.uk/core/courts/jurisdictionType.json"
+    },
+    "applicationDueDate": {
+      "description": "application due date",
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/datePattern"
+    },
+    "sendAppointmentLetter": {
+      "type": "boolean"
+    },
+    "virtualAppointmentTime": {
+      "description": "virtual Appointment Time",
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "jurisdictionType",
+    "courtCentre",
+    "applicationDueDate"
+  ],
+  "additionalProperties": false
+}

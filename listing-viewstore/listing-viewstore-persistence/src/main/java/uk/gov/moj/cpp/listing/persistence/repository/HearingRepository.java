@@ -12,14 +12,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.inject.Inject;
 
-import org.apache.deltaspike.data.api.EntityManagerDelegate;
-import org.apache.deltaspike.data.api.EntityRepository;
-import org.apache.deltaspike.data.api.Query;
-import org.apache.deltaspike.data.api.QueryParam;
-import org.apache.deltaspike.data.api.Repository;
-import org.apache.deltaspike.data.api.SingleResultType;
+import uk.gov.moj.cpp.listing.persistence.repository.EntityRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 /**
  * Repository for {@link Hearing}
@@ -46,9 +43,11 @@ import org.apache.deltaspike.data.api.SingleResultType;
  */
 @SuppressWarnings({"squid:S00107", "squid:S1214"})
 @Repository
-public abstract class HearingRepository implements EntityRepository<Hearing, UUID>, EntityManagerDelegate<Hearing> {
+// Spring Data: was a DeltaSpike abstract class. The JDBC-backed methods stay here as default methods and
+// reach HearingJdbcRepository through the HearingRepositoryJdbcAccess fragment (HearingRepositoryImpl).
+public interface HearingRepository extends EntityRepository<Hearing, UUID>, HearingRepositoryJdbcAccess {
 
-    private static final String UNALLOCATED_COMMON_SELECT_FROM = "select h.id, h.properties,  " +
+    static final String UNALLOCATED_COMMON_SELECT_FROM = "select h.id, h.properties,  " +
             "h.court_centre_id, " +
             "h.court_room_id, " +
             "h.type_id, " +
@@ -68,7 +67,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "LEFT JOIN listed_cases lc ON lc.hearing_id = h.id " +
             " LEFT JOIN court_applications ca ON ca.hearing_id = h.id ";
 
-    private static final String WEEK_COMMENCING_CORE_QUERY_FOR_ALLOCATED = "(h.unscheduled is null or h.unscheduled = false)" +
+    static final String WEEK_COMMENCING_CORE_QUERY_FOR_ALLOCATED = "(h.unscheduled is null or h.unscheduled = false)" +
             "and (?3 is null or (lc.authority_id = cast(cast(?3 as varchar) as uuid) or lc.prosecutor_id = cast(cast(?3 as varchar) as uuid)))  " +
             "and (?4 is null or h.type_id = cast(cast(?4 as varchar) as uuid))  " +
             "and (?5 is null or h.jurisdiction_type = cast(?5 as text))  " +
@@ -87,8 +86,6 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "h.week_commencing_start_date," +
             "h.week_commencing_end_date";
 
-    @Inject
-    private HearingJdbcRepository hearingJdbcRepository;
 
     /**
      * Find {@link Hearing}s based on the following parameters
@@ -134,16 +131,16 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "and (:jurisdictionType is null or h.jurisdiction_type = cast(:jurisdictionType as text))  " +
             "and (:searchDate between h.start_date and h.end_date )  " +
             "and (hd.start_time between :startTime and :endTime) "
-            , isNative = true)
-    public abstract List<Hearing> findHearings(@QueryParam("allocated") final boolean allocated,
-                                               @QueryParam("courtCentreId") final String courtCentreId,
-                                               @QueryParam("courtRoomId") final String courtRoomId,
-                                               @QueryParam("authorityId") final String authorityId,
-                                               @QueryParam("typeId") final String hearingTypeId,
-                                               @QueryParam("jurisdictionType") final String jurisdictionType,
-                                               @QueryParam("searchDate") final LocalDate searchDate,
-                                               @QueryParam("startTime") ZonedDateTime startTime,
-                                               @QueryParam("endTime") final ZonedDateTime endTime);
+            , nativeQuery = true)
+    public abstract List<Hearing> findHearings(@Param("allocated") final boolean allocated,
+                                               @Param("courtCentreId") final String courtCentreId,
+                                               @Param("courtRoomId") final String courtRoomId,
+                                               @Param("authorityId") final String authorityId,
+                                               @Param("typeId") final String hearingTypeId,
+                                               @Param("jurisdictionType") final String jurisdictionType,
+                                               @Param("searchDate") final LocalDate searchDate,
+                                               @Param("startTime") ZonedDateTime startTime,
+                                               @Param("endTime") final ZonedDateTime endTime);
 
     /**
      * Find {@link Hearing}s based on the query parameters
@@ -196,8 +193,8 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "((h.start_date <= ?7 ) and (h.end_date >= ?8 ) )  " +
             ") " +
             " group by  h.id " +
-            " order by h.id, h.court_centre_id ASC OFFSET (?9) ROWS FETCH NEXT (?10) ROWS ONLY", isNative = true)
-    public List<Hearing> findHearings(final boolean allocated,
+            " order by h.id, h.court_centre_id ASC OFFSET (?9) ROWS FETCH NEXT (?10) ROWS ONLY", nativeQuery = true)
+    default List<Hearing> findHearings(final boolean allocated,
                                       final UUID courtCentreId,
                                       final UUID courtRoomId,
                                       final UUID authorityCode,
@@ -207,7 +204,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
                                       final LocalDate endDate,
                                       final Integer offSet,
                                       final Integer pageSize) {
-        return hearingJdbcRepository.findHearings(allocated, courtCentreId, courtRoomId,
+        return hearingJdbcRepository().findHearings(allocated, courtCentreId, courtRoomId,
                 authorityCode, hearingTypeId, jurisdictionType, startDate, endDate, offSet, pageSize);
     }
 
@@ -267,7 +264,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             ") " +
             "and h.is_possible_disqualification = ?9 " +
             " group by  h.id " +
-            " order by h.id, h.court_centre_id ASC OFFSET (?10) ROWS FETCH NEXT (?11) ROWS ONLY", isNative = true)
+            " order by h.id, h.court_centre_id ASC OFFSET (?10) ROWS FETCH NEXT (?11) ROWS ONLY", nativeQuery = true)
     public abstract List<Hearing> findHearings(final String allocated,
                                                final String courtCentreId,
                                                final String courtRoomId,
@@ -326,7 +323,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "((h.start_date <= ?3) and (h.end_date >= ?4)) " +
             ") " +
             " group by  h.id " +
-            "order by h.id, h.court_centre_id ASC", isNative = true)
+            "order by h.id, h.court_centre_id ASC", nativeQuery = true)
     public abstract List<Hearing> findHearingsForCotr(final Set<String> hearingTypeIds, final String courtCentreId, final LocalDate startDate, final LocalDate endDate);
 
     /**
@@ -376,7 +373,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "(h.start_date between ?7 and ?8 ) or " +
             "(h.end_date between ?7 and ?8 ) or " +
             "((h.start_date <= ?7 ) and (h.end_date >= ?8 ) )  " +
-            ")", isNative = true)
+            ")", nativeQuery = true)
     public abstract List<Hearing> findHearings(final String allocated,
                                                final String courtCentreId,
                                                final String courtRoomId,
@@ -433,7 +430,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "and " +
             WEEK_COMMENCING_CORE_QUERY_FOR_ALLOCATED +
             " ASC OFFSET (?8) ROWS FETCH NEXT (?9) ROWS ONLY"
-            , isNative = true)
+            , nativeQuery = true)
     public abstract List<Hearing> findHearingsByWeekCommencingRange(
             final String courtCentreId,
             final String courtRoomId,
@@ -473,7 +470,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "and " +
             WEEK_COMMENCING_CORE_QUERY_FOR_ALLOCATED +
             " ASC "
-            , isNative = true)
+            , nativeQuery = true)
     public abstract List<Hearing> findHearingsByWeekCommencingRangeWithNoPagination(
             final String courtCentreId,
             final String courtRoomId,
@@ -527,8 +524,8 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "h.week_commencing_start_date," +
             "h.week_commencing_end_date" +
             " ASC OFFSET (?9) ROWS FETCH NEXT (?10) ROWS ONLY"
-            , isNative = true)
-    public List<Hearing> findUnallocatedHearingsByWeekCommencingRange(
+            , nativeQuery = true)
+    default List<Hearing> findUnallocatedHearingsByWeekCommencingRange(
             final UUID courtCentreId,
             final UUID courtRoomId,
             final UUID authorityCode,
@@ -539,7 +536,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             final boolean allocated,
             final Integer offSet,
             final Integer pageSize) {
-        return hearingJdbcRepository.findUnallocatedHearingsByWeekCommencingRange(courtCentreId, courtRoomId, authorityCode, hearingTypeId, jurisdictionType, weekCommencingStartDate, weekCommencingEndDate, allocated, offSet, pageSize);
+        return hearingJdbcRepository().findUnallocatedHearingsByWeekCommencingRange(courtCentreId, courtRoomId, authorityCode, hearingTypeId, jurisdictionType, weekCommencingStartDate, weekCommencingEndDate, allocated, offSet, pageSize);
     }
 
 
@@ -575,7 +572,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "and " +
             WEEK_COMMENCING_CORE_QUERY_FOR_ALLOCATED +
             " ASC OFFSET (?10) ROWS FETCH NEXT (?11) ROWS ONLY"
-            , isNative = true)
+            , nativeQuery = true)
     public abstract List<Hearing> findUnallocatedHearingsByWeekCommencingRangeAndPossibleDisqualification(
             final String courtCentreId,
             final String courtRoomId,
@@ -604,8 +601,8 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "and (h.type_id IS NULL or (" +
                    "cast(h.type_id as varchar) not in (:excludedHearingTypeIds))) " +
             "and hd.hearing_date between :startDate and :endDate) " +
-            "select 'd9ea61d4-2441-42bd-9089-510b1c069fb5' as id, " +
-            ":courtCentreId as court_centre_id, " +
+            "select cast('d9ea61d4-2441-42bd-9089-510b1c069fb5' as uuid) as id, " +
+            "cast(cast(:courtCentreId as varchar) as uuid) as court_centre_id, " +
             "null as court_room_id, " +
             "null as type_id, " +
             "null as start_date, " +
@@ -633,12 +630,12 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "                   from (select distinct hearingDate from filtered_hearings) h) " +
             "               hbsd)) " +
             "   hrngByCourtCentreId) b) " +
-            "combinedJudiciaryAndHearings)", isNative = true)
-    public abstract Hearing findHearingsForPublicStandardList(@QueryParam("allocated") final boolean allocated,
-                                                              @QueryParam("courtCentreId") final String courtCentreId,
-                                                              @QueryParam("startDate") final LocalDate startDate,
-                                                              @QueryParam("endDate") final LocalDate endDate,
-                                                              @QueryParam("excludedHearingTypeIds") final Set<String> excludedHearingTypeIds);
+            "combinedJudiciaryAndHearings)", nativeQuery = true)
+    public abstract Hearing findHearingsForPublicStandardList(@Param("allocated") final boolean allocated,
+                                                              @Param("courtCentreId") final String courtCentreId,
+                                                              @Param("startDate") final LocalDate startDate,
+                                                              @Param("endDate") final LocalDate endDate,
+                                                              @Param("excludedHearingTypeIds") final Set<String> excludedHearingTypeIds);
 
     /**
      * Find {@link Hearing}s based on the query parameters. This query will be used by the
@@ -658,8 +655,8 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "and (h.is_vacated_trial is null or h.is_vacated_trial != true) " +
             "and (h.type_id IS NULL or (cast(h.type_id as varchar) not in (:excludedHearingTypeIds)))  " +
             "and hd.hearing_date = :hearingDate) " +
-            "select 'd9ea61d4-2441-42bd-9089-510b1c069fb5' as id, " +
-            ":courtCentreId as court_centre_id, " +
+            "select cast('d9ea61d4-2441-42bd-9089-510b1c069fb5' as uuid) as id, " +
+            "cast(cast(:courtCentreId as varchar) as uuid) as court_centre_id, " +
             "null as court_room_id, " +
             "null as type_id, " +
             "null as start_date, " +
@@ -680,11 +677,11 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "(select distinct properties as hearing from filtered_hearings fh " +
             "where fh.hearingDate = h.hearingDate) hearings) from " +
             "(select distinct filtered_hearings.hearingDate from filtered_hearings) h) " +
-            "hrngByCourtCentreId)", isNative = true)
-    public abstract List<Hearing> findHearingsForAlphabeticalList(@QueryParam("allocated") final boolean allocated,
-                                                                  @QueryParam("courtCentreId") final String courtCentreId,
-                                                                  @QueryParam("hearingDate") final LocalDate hearingDate,
-                                                                  @QueryParam("excludedHearingTypeIds") final Set<String> excludedHearingTypeIds);
+            "hrngByCourtCentreId)", nativeQuery = true)
+    public abstract List<Hearing> findHearingsForAlphabeticalList(@Param("allocated") final boolean allocated,
+                                                                  @Param("courtCentreId") final String courtCentreId,
+                                                                  @Param("hearingDate") final LocalDate hearingDate,
+                                                                  @Param("excludedHearingTypeIds") final Set<String> excludedHearingTypeIds);
 
 
     @Query(value = "select distinct h.id, properties, " +
@@ -719,7 +716,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "  and (ca.is_ejected is null or ca.is_ejected =false) " +
             " group by  h.id " +
             " order by h.id, h.court_centre_id ASC OFFSET (?3) ROWS FETCH NEXT (?4) ROWS ONLY"
-            , isNative = true)
+            , nativeQuery = true)
     public abstract List<Hearing> findHearings(String caseUrn, String typeOfList, Integer offSet, Integer pageSize);
 
     /**
@@ -781,15 +778,15 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             " inner join listed_cases lc on lc.hearing_id = h.id where UPPER(lc.case_reference) in (:linkedCaseUrn)  " +
             " and (:hearingId is null or h.id != cast(cast(:hearingId as varchar) as uuid))) " +
             ")))"
-            , isNative = true)
-    public abstract List<Hearing> findHearings(@QueryParam("allocated") final boolean allocated,
-                                               @QueryParam("jurisdictionTypes") final Set<String> jurisdictionTypes,
-                                               @QueryParam("hearingId") final String hearingId,
-                                               @QueryParam("caseUrnSet") final Set<String> caseUrnSet,
-                                               @QueryParam("masterDefendantIdSet") final Set<String> masterDefendantIdSet,
-                                               @QueryParam("linkedCaseUrn") final Set<String> linkedCaseUrn,
-                                               @QueryParam("caseUrnForLinkedCases") final String caseUrnForLinkedCases,
-                                               @QueryParam("currentDate") final LocalDate currentDate);
+            , nativeQuery = true)
+    public abstract List<Hearing> findHearings(@Param("allocated") final boolean allocated,
+                                               @Param("jurisdictionTypes") final Set<String> jurisdictionTypes,
+                                               @Param("hearingId") final String hearingId,
+                                               @Param("caseUrnSet") final Set<String> caseUrnSet,
+                                               @Param("masterDefendantIdSet") final Set<String> masterDefendantIdSet,
+                                               @Param("linkedCaseUrn") final Set<String> linkedCaseUrn,
+                                               @Param("caseUrnForLinkedCases") final String caseUrnForLinkedCases,
+                                               @Param("currentDate") final LocalDate currentDate);
 
 
     /**
@@ -849,14 +846,14 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "  select lc6.hearing_id from listed_cases lc6 " +
             "  where UPPER(lc6.case_reference) in (:linkedCaseUrn) " +
             ")"
-            , isNative = true)
-    public abstract List<Hearing> findHearings(@QueryParam("jurisdictionTypes") final Set<String> jurisdictionTypes,
-                                               @QueryParam("hearingId") final String hearingId,
-                                               @QueryParam("caseUrnSet") final Set<String> caseUrnSet,
-                                               @QueryParam("masterDefendantIdSet") final Set<UUID> masterDefendantIdSet,
-                                               @QueryParam("linkedCaseUrn") final Set<String> linkedCaseUrn,
-                                               @QueryParam("caseUrnForLinkedCases") final String caseUrnForLinkedCases,
-                                               @QueryParam("currentDate") final LocalDate currentDate);
+            , nativeQuery = true)
+    public abstract List<Hearing> findHearings(@Param("jurisdictionTypes") final Set<String> jurisdictionTypes,
+                                               @Param("hearingId") final String hearingId,
+                                               @Param("caseUrnSet") final Set<String> caseUrnSet,
+                                               @Param("masterDefendantIdSet") final Set<UUID> masterDefendantIdSet,
+                                               @Param("linkedCaseUrn") final Set<String> linkedCaseUrn,
+                                               @Param("caseUrnForLinkedCases") final String caseUrnForLinkedCases,
+                                               @Param("currentDate") final LocalDate currentDate);
 
     /**
      * @param caseUrn
@@ -886,9 +883,9 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "    exists (select 1 from listed_cases lc where lc.hearing_id = h.id and lc.case_reference = :caseorapplicationreference) " +
             "    or exists (select 1 from court_applications ca where ca.hearing_id = h.id and ca.application_reference = :caseorapplicationreference) " +
             "  )"
-            , isNative = true)
-    public abstract List<Hearing> findHearingsByCaseUrnAndAnyAllocationState(@QueryParam("caseorapplicationreference") String caseUrn,
-                                                                             @QueryParam("startdate") LocalDate startDate);
+            , nativeQuery = true)
+    public abstract List<Hearing> findHearingsByCaseUrnAndAnyAllocationState(@Param("caseorapplicationreference") String caseUrn,
+                                                                             @Param("startdate") LocalDate startDate);
 
     /**
      * @param caseUrn
@@ -929,7 +926,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             "  and (ca.is_ejected is null or ca.is_ejected =false) " +
             " group by  h.id " +
             " order by h.id, h.court_centre_id ASC OFFSET (?4) ROWS FETCH NEXT (?5) ROWS ONLY"
-            , isNative = true)
+            , nativeQuery = true)
     public abstract List<Hearing> findHearings(String caseUrn, String typeOfList, Set<String> courtCentreIds, Integer offSet, Integer pageSize);
 
     /**
@@ -960,7 +957,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             " and (?1 is null or lc.case_id = cast(cast(?1 as varchar) as uuid)) " +
             " ) as all_hearing " +
             " order by all_hearing.startDate desc, all_hearing.endDate desc "
-            , isNative = true)
+            , nativeQuery = true)
     public abstract List<Hearing> findAllocatedAndUnallocatedHearingsByCaseId(String caseId);
 
 
@@ -995,24 +992,25 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
             " and (?2 is null or ca.application_id = cast(cast(?2 as varchar) as uuid)) " +
             " ) as all_hearing " +
             " order by all_hearing.startDate desc, all_hearing.endDate desc "
-            , isNative = true)
+            , nativeQuery = true)
     public abstract List<Hearing> findAllocatedAndUnallocatedHearingsByCaseId(String caseId, String applicationId);
 
-    @Query(value = "select *, 1 as totalCount , " + NULL_FLAT_HEARING_FIELDS + " from hearing where id = cast(cast(?1 as varchar) as uuid)", isNative = true, singleResult = SingleResultType.ANY)
+    @Query(value = "select *, 1 as totalCount , " + NULL_FLAT_HEARING_FIELDS + " from hearing where id = cast(cast(?1 as varchar) as uuid)", nativeQuery = true)
     abstract Hearing findByHearingId(final String hearingId);
 
-    public Hearing findBy(final UUID hearingId) {
+    @Override
+    default Hearing findBy(final UUID hearingId) {
         return findByHearingId(hearingId.toString());
     }
 
-    @Query(value = "select h.*, 0 as totalCount , " + NULL_FLAT_HEARING_FIELDS + " FROM hearing h where h.id in (:hearingIds)", isNative = true)
-    public abstract List<Hearing> findAllCourtSchedulerHearingByIds(@QueryParam("hearingIds") final List<UUID> hearingIds);
+    @Query(value = "select h.*, 0 as totalCount , " + NULL_FLAT_HEARING_FIELDS + " FROM hearing h where h.id in (:hearingIds)", nativeQuery = true)
+    public abstract List<Hearing> findAllCourtSchedulerHearingByIds(@Param("hearingIds") final List<UUID> hearingIds);
 
     @Query(value = "select h.*, 0 as totalCount , " + NULL_FLAT_HEARING_FIELDS + " FROM hearing h where h.id in " +
-            "(select lc.hearing_id from listed_cases lc where lc.case_id in (:caseIds))", isNative = true)
-    public abstract List<Hearing> findHearingsByListedCaseIds(@QueryParam("caseIds") final List<UUID> caseIds);
+            "(select lc.hearing_id from listed_cases lc where lc.case_id in (:caseIds))", nativeQuery = true)
+    public abstract List<Hearing> findHearingsByListedCaseIds(@Param("caseIds") final List<UUID> caseIds);
 
-    public List<Hearing> findAllocatedHearingsForCourtCalendar(final UUID courtCentreId,
+    default List<Hearing> findAllocatedHearingsForCourtCalendar(final UUID courtCentreId,
                                                                final UUID courtRoomId,
                                                                final UUID authorityCode,
                                                                final UUID hearingTypeId,
@@ -1022,7 +1020,7 @@ public abstract class HearingRepository implements EntityRepository<Hearing, UUI
                                                                final Instant exactHearingStartDateTime,
                                                                final Integer offSet,
                                                                final Integer pageSize) {
-        return hearingJdbcRepository.findAllocatedHearingsForCourtCalendar(courtCentreId, courtRoomId,
+        return hearingJdbcRepository().findAllocatedHearingsForCourtCalendar(courtCentreId, courtRoomId,
                 authorityCode, hearingTypeId, jurisdictionType, startDate, endDate, exactHearingStartDateTime, offSet, pageSize);
     }
 }

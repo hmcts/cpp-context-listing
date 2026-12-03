@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/applicationExternalCreatorType.json",
+  "description": "Describes the generic role of the creator of the application in the HMCTS process (Prosecutor)",
+  "type": "string",
+  "enum": [
+    "PROSECUTOR"
+  ],
+  "additionalProperties": false
+}

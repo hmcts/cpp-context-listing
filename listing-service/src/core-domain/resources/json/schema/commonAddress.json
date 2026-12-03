@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/domain/core/common/commonAddress.json",
+  "description": "The address",
+  "type": "object",
+  "properties": {
+    "address1": {
+      "type": "string"
+    },
+    "address2": {
+      "type": "string"
+    },
+    "address3": {
+      "type": "string"
+    },
+    "address4": {
+      "type": "string"
+    },
+    "address5": {
+      "type": "string"
+    },
+    "postcode": {
+      "$ref": "http://justice.gov.uk/domain/core/common/definitions.json#/definitions/ukGovPostCodeWithOptionalSpace"
+    }
+  },
+  "required": [
+    "address1",
+    "postcode"
+  ],
+  "additionalProperties": false
+}

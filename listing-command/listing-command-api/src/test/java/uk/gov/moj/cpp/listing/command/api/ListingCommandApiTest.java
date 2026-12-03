@@ -105,13 +105,13 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import uk.gov.justice.services.messaging.JsonObjects;
-import javax.json.Json;
-import javax.json.JsonArray;
-import javax.json.JsonObject;
-import javax.json.JsonReader;
-import javax.json.JsonValue;
+import jakarta.json.Json;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonReader;
+import jakarta.json.JsonValue;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -185,25 +185,25 @@ public class ListingCommandApiTest {
     private static final java.util.UUID SPLIT_COURT_ROOM_ID = java.util.UUID.randomUUID();
 
     private JsonObject splitPayload(final boolean withRoom) {
-        final javax.json.JsonObjectBuilder builder = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObjectBuilder builder = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", SPLIT_HEARING_ID.toString())
                 .add("courtCentreId", SPLIT_COURT_CENTRE_ID.toString())
                 .add("jurisdictionType", "CROWN")
-                .add("type", javax.json.Json.createObjectBuilder().add("id", java.util.UUID.randomUUID().toString()).add("description", "First hearing"))
-                .add("nonDefaultDays", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+                .add("type", jakarta.json.Json.createObjectBuilder().add("id", java.util.UUID.randomUUID().toString()).add("description", "First hearing"))
+                .add("nonDefaultDays", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("virtual", true)
                                 .add("duration", 1080)
                                 .add("startTime", "2026-09-10T09:00:00.000Z")
                                 .add("courtScheduleId", java.util.UUID.randomUUID().toString())))
-                .add("prosecutionCases", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+                .add("prosecutionCases", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("caseId", java.util.UUID.randomUUID().toString())
-                                .add("defendants", javax.json.Json.createArrayBuilder()
-                                        .add(javax.json.Json.createObjectBuilder()
+                                .add("defendants", jakarta.json.Json.createArrayBuilder()
+                                        .add(jakarta.json.Json.createObjectBuilder()
                                                 .add("defendantId", java.util.UUID.randomUUID().toString())
-                                                .add("offences", javax.json.Json.createArrayBuilder()
-                                                        .add(javax.json.Json.createObjectBuilder()
+                                                .add("offences", jakarta.json.Json.createArrayBuilder()
+                                                        .add(jakarta.json.Json.createObjectBuilder()
                                                                 .add("offenceId", java.util.UUID.randomUUID().toString())))))))
                 .add("sendNotificationToParties", false);
         if (withRoom) {
@@ -1221,7 +1221,7 @@ public class ListingCommandApiTest {
         assertThat(sent.getInt("durationInMinutes"), is(420));
         assertThat(sent.getString("endDate"), is(startDate.plusDays(2).toString()));
         // every session carried, in order, each with the submitted window duration
-        final javax.json.JsonArray sessions = sent.getJsonArray("sessions");
+        final jakarta.json.JsonArray sessions = sent.getJsonArray("sessions");
         assertThat(sessions.size(), is(3));
         assertThat(sessions.getJsonObject(0).getString("courtScheduleId"), is(schedule1.toString()));
         assertThat(sessions.getJsonObject(1).getString("courtScheduleId"), is(schedule2.toString()));

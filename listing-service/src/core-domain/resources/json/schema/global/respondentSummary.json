@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/respondentSummary.json",
+  "description": "A summary of a court application respondent",
+  "type": "object",
+  "properties": {
+  	"id": {
+		"description": "The identifier of the respondent i.e. the party id from the application",
+		"$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+	},
+    "displayName": {
+		"type": "string"
+	},
+	"isAdmitted": {
+	  "description": "Describes if the respondent admits the allegation that is the subject of the application",
+	  "type": "string"
+	}
+},
+"required": [
+	"id",
+	"displayName"
+],
+  "additionalProperties": false
+}

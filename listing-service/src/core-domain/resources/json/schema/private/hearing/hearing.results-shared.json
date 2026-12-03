@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/json/schemas/hearing/hearing.results-shared.json",
+  "type": "object",
+  "properties": {
+    "hearingId": {
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+    },
+    "sharedTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "courtClerk": {
+      "$ref": "http://justice.gov.uk/core/courts/delegatedPowers.json"
+    },
+    "hearing": {
+      "$ref": "http://justice.gov.uk/core/courts/hearing.json"
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/variant"
+      }
+    },
+    "completedResultLinesStatus": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/completedResultLinesStatus"
+      }
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "$ref": "http://justice.gov.uk/json/schemas/hearing/hearing.results-shared-target.json"
+      }
+    },
+    "savedTargets": {
+      "type": "array",
+      "items": {
+        "$ref": "http://justice.gov.uk/json/schemas/hearing/hearing.results-shared-target.json"
+      }
+    }
+  },
+  "required": [
+    "hearingId",
+    "sharedTime",
+    "courtClerk"
+  ],
+  "definitions": {
+
+    "variantStatus": {
+      "type": "string",
+      "enum": [
+        "BUILDING", "GENERATED"
+      ]
+    },
+    "completedResultLinesStatus": {
+      "properties": {
+        "id": {
+          "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+        },
+        "lastSharedDateTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "courtClerk": {
+          "$ref": "http://justice.gov.uk/core/courts/delegatedPowers.json"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "variantKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hearingId": {
+          "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+        },
+        "defendantId": {
+          "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+        },
+        "nowsTypeId": {
+          "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+        },
+        "usergroups": {
+          "type": "array",
+          "additionalItems": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "resultLineReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resultLineId": {
+          "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+        },
+        "lastSharedTime": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "variantValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "materialId": {
+          "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/uuid"
+        },
+        "resultLineReferences": {
+          "type": "array",
+          "additionalProperties": false,
+          "items": {
+            "$ref": "#/definitions/resultLineReference"
+          }
+        },
+        "variantStatus": {
+          "$ref": "#/definitions/variantStatus"
+        }
+      }
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variantKey": {
+          "$ref": "#/definitions/variantKey"
+        },
+        "variantValue": {
+          "$ref": "#/definitions/variantValue"
+        },
+        "referenceDate": {
+          "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/datePattern"
+        }
+      }
+    }
+
+
+
+  }
+}

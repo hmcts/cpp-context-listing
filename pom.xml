@@ -87,7 +87,6 @@
         <module>listing-event</module>
         <module>listing-integration-test</module>
         <module>listing-integration-test-persistence</module>
-        <module>listing-performance-test</module>
         <module>listing-viewstore</module>
         <module>listing-query</module>
         <module>listing-service</module>

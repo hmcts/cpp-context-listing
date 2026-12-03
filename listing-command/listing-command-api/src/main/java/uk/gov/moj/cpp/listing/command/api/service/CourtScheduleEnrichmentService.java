@@ -59,19 +59,19 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonArray;
-import javax.json.JsonObject;
-import javax.json.JsonObjectBuilder;
-import javax.json.JsonValue;
-import javax.ws.rs.core.Response;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonObjectBuilder;
+import jakarta.json.JsonValue;
+import jakarta.ws.rs.core.Response;
 
 import org.apache.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@ApplicationScoped
+@Component
 @SuppressWarnings("java:S3776")
 public class CourtScheduleEnrichmentService implements EnrichmentService {
     private static final String HEARING_SLOTS = "hearingSlots";
@@ -1411,7 +1411,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
 
     private static CrownMultiDayExtensionException crownNoAvailability(final UUID hearingId, final List<LocalDate> dates,
                                                                        final String reason) {
-        final javax.json.JsonArrayBuilder unavailableDates = createArrayBuilder();
+        final jakarta.json.JsonArrayBuilder unavailableDates = createArrayBuilder();
         dates.forEach(date -> unavailableDates.add(date.toString()));
         final JsonObject body = createObjectBuilder()
                 .add("errorCode", NO_AVAILABILITY)

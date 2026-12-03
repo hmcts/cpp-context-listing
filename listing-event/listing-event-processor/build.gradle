@@ -1,0 +1,45 @@
+// listing-event-processor — migrated in place, by tools/migration/deframe_module.py only (javax -> jakarta,
+// @Stateless -> @Component @Transactional, framework imports -> the ported copies in listing-domain-common).
+// src/generated/java: the module's generated framework adapter classes (ADR 002;
+// tools/pojo/regenerate-generated-sources.sh); its generated POJOs are in listing-domain-event (D32). META-INF/beans.xml (CDI) deleted.
+dependencies {
+    api project(':listing-domain:listing-domain-event')
+    api project(':listing-viewstore:listing-viewstore-persistence')
+    api project(':listing-common')
+    api project(':listing-query:listing-query-view')
+    implementation 'org.glassfish.jaxb:jaxb-runtime'          // XHIBIT XML (was com.sun.xml.bind:jaxb-impl 2.3)
+    implementation 'com.jayway.jsonpath:json-path:2.9.0'
+    implementation 'net.minidev:json-smart'
+    implementation 'org.json:json:20231013'                   // as on WildFly (SlotsToJsonStringConverter)
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'commons-collections:commons-collections:3.2.2'
+    implementation 'com.google.guava:guava:33.6.0-jre'
+    implementation 'jakarta.annotation:jakarta.annotation-api'
+    implementation 'jakarta.transaction:jakarta.transaction-api'
+    implementation 'org.slf4j:slf4j-api'
+
+    testImplementation testFixtures(project(':listing-domain:listing-domain-common'))
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testImplementation 'org.hamcrest:hamcrest'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'org.skyscreamer:jsonassert'
+    testImplementation 'org.xmlunit:xmlunit-core'
+    testImplementation 'org.xmlunit:xmlunit-matchers'
+    testImplementation 'junit:junit:4.13.2'
+    testRuntimeOnly 'org.junit.vintage:junit-vintage-engine'   // CourtServicesMapperTest is JUnit 4, run by vintage as on Maven
+    testImplementation 'ch.qos.reload4j:reload4j:1.2.26'        // org.apache.log4j.BasicConfigurator in one test (slf4j-reload4j on Maven)
+    testImplementation 'commons-io:commons-io:2.20.0'
+    testImplementation 'org.apache.groovy:groovy'
+    testRuntimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+}
+
+sourceSets.main.java.srcDir 'src/generated/java'
+
+// jsonassert's android-json also defines org.json.*; keep the real org.json (as the legacy test classpath had)
+configurations.configureEach { exclude group: 'com.vaadin.external.google', module: 'android-json' }
+
+// As the legacy build packaged them: src/yaml -> /yaml, and its json/schema also at /json/schema.
+processResources {
+    from('src/yaml') { into 'yaml' }
+    from('src/yaml/json/schema') { into 'json/schema' }
+}

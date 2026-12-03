@@ -4,15 +4,13 @@ import uk.gov.moj.cpp.listing.persistence.entity.CacheRefDataCourtroom;
 
 import java.util.UUID;
 
-import org.apache.deltaspike.data.api.EntityManagerDelegate;
-import org.apache.deltaspike.data.api.EntityRepository;
-import org.apache.deltaspike.data.api.Modifying;
-import org.apache.deltaspike.data.api.Query;
-import org.apache.deltaspike.data.api.Repository;
+import uk.gov.moj.cpp.listing.persistence.repository.EntityRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
 
 @Repository
-public interface CacheRefDataCourtroomRepository extends EntityRepository<CacheRefDataCourtroom, UUID>,
-        EntityManagerDelegate<CacheRefDataCourtroom> {
+public interface CacheRefDataCourtroomRepository extends EntityRepository<CacheRefDataCourtroom, UUID> {
 
     @Modifying
     @Query("delete from CacheRefDataCourtroom")

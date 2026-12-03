@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
 import uk.gov.moj.cpp.listing.common.NoteUUIDService;
 import uk.gov.moj.cpp.listing.persistence.entity.Hearing;
 import uk.gov.moj.cpp.listing.persistence.entity.Notes;
@@ -17,7 +17,7 @@ import static java.util.UUID.fromString;
 import static uk.gov.justice.services.common.converter.LocalDates.from;
 
 @SuppressWarnings({"squid:S1612"})
-@ApplicationScoped
+@Component
 public class NotesService {
 
     private static final String ALLOCATED_QUERY_PARAMETER = "allocated";

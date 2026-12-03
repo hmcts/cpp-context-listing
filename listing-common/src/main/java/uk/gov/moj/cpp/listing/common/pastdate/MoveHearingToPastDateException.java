@@ -2,7 +2,7 @@ package uk.gov.moj.cpp.listing.common.pastdate;
 
 import static uk.gov.justice.services.messaging.JsonObjects.getString;
 
-import javax.json.JsonObject;
+import jakarta.json.JsonObject;
 
 /**
  * Raised when courtscheduler rejects a move-hearing-to-past-date request (422/404), or when the

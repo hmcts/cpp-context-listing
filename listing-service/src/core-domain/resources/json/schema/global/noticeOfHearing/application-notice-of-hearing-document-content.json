@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/noticeOfHearing/application-notice-of-hearing-document-content.json",
+  "description": "The contents of a notice of hearing document for application hearings",
+  "type": "object",
+  "properties": {
+    "applicationType": {
+      "description": "The CJS Title for the court application type",
+      "type": "string"
+    },
+    "applicationTypeWelsh": {
+      "type": "string"
+    },
+    "applicationLegislation": {
+      "type": "string"
+    },
+    "applicationLegislationWelsh": {
+      "type": "string"
+    },
+    "applicationParticulars": {
+      "description": "The particulars of the application when not covered by the associated document",
+      "type": "string"
+    },
+    "applicationParticularsWelsh": {
+      "description": "The particulars of the application when not covered by the associated document in welsh",
+      "type": "string"
+    },
+    "applicationReference": {
+      "description": "The reference to the individual application that is the subject of the hearing (caseURN when a linked application)",
+      "type": "string"
+    },
+    "applicationRespondent": {
+      "description": "The application respondent that is being given notice of hearing to an application hearing",
+      "$ref": "http://justice.gov.uk/core/courts/noticeOfHearing/notice-of-hearing-respondent.json"
+    }
+  },
+  "required": [
+    "applicationType",
+    "applicationLegislation",
+    "applicationParticulars"
+  ],
+  "additionalProperties": false
+}

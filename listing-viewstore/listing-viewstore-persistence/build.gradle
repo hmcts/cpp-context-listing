@@ -1,0 +1,21 @@
+// listing-viewstore-persistence — migrated in place (PR 4).
+//   DeltaSpike Data -> Spring Data JPA (repository/EntityRepository keeps DeltaSpike's names: findBy, remove)
+//   hibernate-types -> Hibernate 7's own JSON mapping (Jackson 2 mapper, see config/PersistenceConfiguration)
+//   JNDI DataSource lookup -> the JDBC repositories inject Spring's DataSource
+dependencies {
+    api project(':listing-domain:listing-domain-event')
+    api 'org.springframework.boot:spring-boot-starter-data-jpa'
+    api 'jakarta.persistence:jakarta.persistence-api'
+    implementation 'jakarta.inject:jakarta.inject-api:2.0.1'
+    implementation 'jakarta.annotation:jakarta.annotation-api'
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'commons-collections:commons-collections:3.2.2'
+    implementation 'org.slf4j:slf4j-api'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    testImplementation testFixtures(project(':listing-domain:listing-domain-common'))
+    testImplementation 'org.hamcrest:hamcrest'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'com.vladmihalcea:hibernate-types-43:2.2.2'   // JacksonUtil in JsonEntityFinderTest, as before
+    testRuntimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+}

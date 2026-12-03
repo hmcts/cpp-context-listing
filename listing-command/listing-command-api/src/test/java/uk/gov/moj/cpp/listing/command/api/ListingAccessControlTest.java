@@ -17,9 +17,9 @@ import static uk.gov.moj.cpp.listing.domain.RuleConstants.NPS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.SYSTEM_USERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.YOTS;
 
-import uk.gov.moj.cpp.accesscontrol.common.providers.UserAndGroupProvider;
-import uk.gov.moj.cpp.accesscontrol.drools.Action;
-import uk.gov.moj.cpp.accesscontrol.test.utils.BaseDroolsAccessControlTest;
+import uk.gov.moj.cpp.authz.http.providers.UserAndGroupProvider;
+import uk.gov.moj.cpp.authz.drools.Action;
+import uk.gov.moj.cpp.listing.accesscontrol.BaseDroolsAccessControlTest;
 import uk.gov.moj.cpp.listing.domain.RuleConstants;
 
 import java.util.Map;
@@ -211,7 +211,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldAllowSystemUserToPublishCourtListsForCrownCourts() {
         final Action action = createActionFor(ACTION_PUBLISH_COURT_LISTS_FOR_CROWN_COURTS);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(true);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(true);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -221,7 +221,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldNotAllowNonSystemUserToPublishCourtListsForCrownCourts() {
         final Action action = createActionFor(ACTION_PUBLISH_COURT_LISTS_FOR_CROWN_COURTS);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(false);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(false);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -231,7 +231,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldAllowSystemUserToCourtListRequestExport() {
         final Action action = createActionFor(ACTION_COURT_LIST_REQUEST_EXPORT);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(true);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(true);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -241,7 +241,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldNotAllowNonSystemUserToCourtListRequestExport() {
         final Action action = createActionFor(ACTION_COURT_LIST_REQUEST_EXPORT);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(false);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(false);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -251,7 +251,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldAllowSystemUserToMarkUnallocatedHearingAsDuplicate() {
         final Action action = createActionFor(ACTION_MARK_UNALLOCATED_HEARING_AS_DUPLICATE);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(true);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(true);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -261,7 +261,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldNotAllowNonSystemUserToMarkUnallocatedHearingAsDuplicate() {
         final Action action = createActionFor(ACTION_MARK_UNALLOCATED_HEARING_AS_DUPLICATE);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(false);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(false);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -271,7 +271,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldAllowSystemUserToMigrateCrownHearingsToCourtSchedules() {
         final Action action = createActionFor(ACTION_MIGRATE_CROWN_HEARINGS_TO_COURTSCHEDULES);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(true);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(true);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -281,7 +281,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldNotAllowNonSystemUserToMigrateCrownHearingsToCourtSchedules() {
         final Action action = createActionFor(ACTION_MIGRATE_CROWN_HEARINGS_TO_COURTSCHEDULES);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(false);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(false);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -313,7 +313,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldAllowSystemUserToDeleteHearing() {
         final Action action = createActionFor(ACTION_DELETE_HEARING);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(true);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(true);
 
         final ExecutionResults results = executeRulesWith(action);
 
@@ -323,7 +323,7 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldNotAllowNonSystemUserToDeleteHearing() {
         final Action action = createActionFor(ACTION_DELETE_HEARING);
-        given(userAndGroupProvider.isSystemUser(action)).willReturn(false);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, SYSTEM_USERS)).willReturn(false);
 
         final ExecutionResults results = executeRulesWith(action);
 

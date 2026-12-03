@@ -2,7 +2,7 @@ package uk.gov.moj.cpp.listing.common.courtroomchange;
 
 import static uk.gov.justice.services.messaging.JsonObjects.getString;
 
-import javax.json.JsonObject;
+import jakarta.json.JsonObject;
 
 /**
  * Raised when courtscheduler rejects a change-court-room-for-multiday-hearing request (422), or

@@ -21,9 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import javax.json.Json;
-import javax.json.JsonObject;
-import javax.ws.rs.core.Response;
+import jakarta.json.Json;
+import jakarta.json.JsonObject;
+import jakarta.ws.rs.core.Response;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.http.HttpStatus;
@@ -99,7 +99,7 @@ class CourtSchedulerServiceTest {
             org.apache.http.HttpEntity entity = mock(org.apache.http.HttpEntity.class);
             when(httpResponse.getEntity()).thenReturn(entity);
             entityUtilsMockedStatic.when(() -> EntityUtils.toString(entity)).thenReturn("test response");
-            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(javax.json.JsonObject.class));
+            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(jakarta.json.JsonObject.class));
 
             // When
             Response response = courtSchedulerService.getCourtSchedulesById(params);
@@ -234,7 +234,7 @@ class CourtSchedulerServiceTest {
             org.apache.http.HttpEntity entity = mock(org.apache.http.HttpEntity.class);
             when(httpResponse.getEntity()).thenReturn(entity);
             entityUtilsMockedStatic.when(() -> EntityUtils.toString(entity)).thenReturn("test response");
-            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(javax.json.JsonObject.class));
+            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(jakarta.json.JsonObject.class));
 
             // When
             Response response = courtSchedulerService.getCourtSchedulesById(params);

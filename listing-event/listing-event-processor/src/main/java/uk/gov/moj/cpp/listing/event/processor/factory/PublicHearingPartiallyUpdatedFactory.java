@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import javax.enterprise.context.ApplicationScoped;
+import org.springframework.stereotype.Component;
 
 @SuppressWarnings("squid:S1168")
-@ApplicationScoped
+@Component
 public class PublicHearingPartiallyUpdatedFactory {
 
     public uk.gov.justice.listing.courts.HearingPartiallyUpdated create(final HearingPartiallyUpdated hearingPartiallyUpdated) {

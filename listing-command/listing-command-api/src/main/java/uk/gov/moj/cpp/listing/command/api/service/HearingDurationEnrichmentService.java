@@ -24,15 +24,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @SuppressWarnings({"squid:S1312", "squid:S2629", "squid:S6813"})
-@ApplicationScoped
+@Component
 public class HearingDurationEnrichmentService implements EnrichmentService {
 
     public static final int DEFAULT_MIN = 20;

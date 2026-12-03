@@ -1,0 +1,8 @@
+# Overlay on cpp-developers-docker's containers/docker-compose.yml for tools/it/run-integration-tests.sh: haproxy
+# gets the copy of its config with the /listing-service route to the Spring Boot jar on the host.
+services:
+  cpp-haproxy:
+    volumes:
+      - ${LISTING_ROOT}/tools/it/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

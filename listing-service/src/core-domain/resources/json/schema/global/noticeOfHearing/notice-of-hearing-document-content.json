@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/noticeOfHearing/notice-of-hearing-document-content.json",
+  "description": "The contents of a Notice of Hearing document",
+  "type": "object",
+  "properties": {
+    "subTemplateName": {
+      "type": "string"
+    },
+    "issueDate": {
+      "description": "The court date and time that the notice is for",
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/datePattern"
+    },
+    "ljaCode": {
+      "type": "string"
+    },
+    "ljaCodeWelsh": {
+      "type": "string"
+    },
+    "ljaName": {
+      "type": "string"
+    },
+    "ljaNameWelsh": {
+      "type": "string"
+    },
+    "addressee": {
+      "$ref": "http://justice.gov.uk/core/courts/noticeOfHearing/notice-of-hearing-addressee.json"
+    },
+    "defendant": {
+      "$ref": "http://justice.gov.uk/core/courts/noticeOfHearing/notice-of-hearing-defendant.json"
+    },
+    "offences": {
+      "type": "array",
+      "description": "The offences for which a defendant is being summonsed.  Only applies to First Hearing and Referral summons",
+      "minItems": 1,
+      "additionalItems": false,
+      "items": {
+        "$ref": "http://justice.gov.uk/core/courts/noticeOfHearing/notice-of-hearing-offence.json"
+      }
+    },
+    "hearingCourtDetails": {
+      "$ref": "http://justice.gov.uk/core/courts/noticeOfHearing/notice-of-hearing-hearing-court-details.json"
+    },
+    "caseReference": {
+      "description": "The reference to the individual case that is the subject of the hearing (case URN or ARN)",
+      "type": "string"
+    },
+    "applicationContent": {
+      "description": "The specific content for notice of hearing to an application hearing",
+      "$ref": "http://justice.gov.uk/core/courts/noticeOfHearing/application-notice-of-hearing-document-content.json"
+    }
+  },
+  "additionalProperties": false
+}

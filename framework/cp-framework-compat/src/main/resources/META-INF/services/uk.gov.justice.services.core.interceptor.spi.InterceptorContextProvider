@@ -1,0 +1,3 @@
+# From hmcts/cp-microservice-framework@release-17.104.0 core/src/main/resources/META-INF/services/uk.gov.justice.services.core.interceptor.spi.InterceptorContextProvider
+# ported by tools/migration/port_framework_primitives.py (package renamed)
+uk.gov.justice.services.core.interceptor.spi.DefaultInterceptorContextProvider

@@ -16,9 +16,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-import javax.annotation.PostConstruct;
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
 import javax.sql.DataSource;
 
 import org.apache.commons.lang3.StringUtils;
@@ -26,10 +25,9 @@ import org.apache.commons.lang3.StringUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import uk.gov.justice.services.common.converter.jackson.ObjectMapperProducer;
-import uk.gov.justice.services.jdbc.persistence.ViewStoreJdbcDataSourceProvider;
 import uk.gov.moj.cpp.listing.persistence.entity.Hearing;
 @SuppressWarnings({"java:S107", "java:S2077", "java:S1192"})
-@ApplicationScoped
+@Component
 public class HearingJdbcRepository {
 
     public static final String NULL_FLAT_HEARING_FIELDS = " null as hearing_day_count, null as hearing_day_position, null as hearing_date ";
@@ -58,17 +56,12 @@ public class HearingJdbcRepository {
             """;
     public static final String EXCEPTION_WHILE_EXECUTING_QUERY = "Exception while executing query: %s";
 
-    @Inject
-    private ViewStoreJdbcDataSourceProvider viewStoreJdbcDataSourceProvider;
 
     @Inject
     private ObjectMapperProducer objectMapperProducer;
+    @Inject
     private DataSource dataSource;
 
-    @PostConstruct
-    protected void initialiseDataSource() {
-        dataSource = viewStoreJdbcDataSourceProvider.getDataSource();
-    }
 
     public List<Hearing> findHearings(final boolean allocated,
                                       final UUID courtCentreId,

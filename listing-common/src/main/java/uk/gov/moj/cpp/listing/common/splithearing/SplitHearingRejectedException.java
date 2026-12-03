@@ -2,7 +2,7 @@ package uk.gov.moj.cpp.listing.common.splithearing;
 
 import static uk.gov.justice.services.messaging.JsonObjects.getString;
 
-import javax.json.JsonObject;
+import jakarta.json.JsonObject;
 
 /**
  * Raised when progression rejects a forwarded split-hearing request. Carries progression's HTTP

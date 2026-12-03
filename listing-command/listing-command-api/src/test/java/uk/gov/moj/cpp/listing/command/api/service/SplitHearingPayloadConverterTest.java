@@ -1,6 +1,6 @@
 package uk.gov.moj.cpp.listing.command.api.service;
 
-import static javax.json.Json.createReader;
+import static jakarta.json.Json.createReader;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.startsWith;
 import static org.hamcrest.Matchers.contains;
@@ -13,8 +13,8 @@ import static uk.gov.moj.cpp.listing.command.api.service.SplitHearingPayloadConv
 import java.io.StringReader;
 import java.util.stream.Collectors;
 
-import javax.json.JsonArray;
-import javax.json.JsonObject;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
 
 import org.junit.jupiter.api.Test;
 
@@ -302,8 +302,8 @@ class SplitHearingPayloadConverterTest {
         final JsonObject request = requests.getJsonObject(0);
         assertThat(request.getString("prosecutionCaseId"), is("b14ba162-3f21-4c8e-9a77-1d2e5c8b4a90"));
         assertThat(request.getString("defendantId"), is("7ba20d5f-5c44-4a1b-8e33-9f6d2c7a5b18"));
-        assertThat(request.getJsonArray("defendantOffences").getValuesAs(javax.json.JsonString.class).stream()
-                        .map(javax.json.JsonString::getString).collect(Collectors.toList()),
+        assertThat(request.getJsonArray("defendantOffences").getValuesAs(jakarta.json.JsonString.class).stream()
+                        .map(jakarta.json.JsonString::getString).collect(Collectors.toList()),
                 contains("79d8699d-2a31-4c55-b7e8-3f1a9d6c2e44", "6dffce40-8b12-4d67-a9c3-5e2f8a1b7d90"));
     }
 

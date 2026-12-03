@@ -1,0 +1,25 @@
+// listing-domain-event — migrated in place.
+//
+// src/generated/java holds every POJO the Justice pojo-generation-plugin (17.104.0) generates for
+// listing: this module's event classes and the command/event-processor modules' classes, ONE copy of
+// each, minus the unused duplicates listed in tools/pojo/MergeGeneratedPojos.java (doc/DESIGN.md §12.2, D2 and
+// D32; the modules depending on this one keep only their framework adapter classes). They are kept in the repo, identical to the Maven output, instead of being
+// generated on every build: the generator only exists in the CPP Artifactory. After a schema change,
+// run tools/pojo/regenerate-generated-sources.sh and review the diff.
+sourceSets {
+    main {
+        java {
+            srcDir 'src/generated/java'
+        }
+    }
+}
+
+dependencies {
+    api project(':listing-domain:listing-domain-common')
+    api project(':listing-json')                      // as in Maven: shared schemas on the classpath
+
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'commons-collections:commons-collections:3.2.2'
+
+    testImplementation 'org.hamcrest:hamcrest'
+}

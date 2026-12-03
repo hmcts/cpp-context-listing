@@ -1,0 +1,30 @@
+pluginManagement {
+    // Single source of truth for the Spring Boot version: gradle.properties.
+    plugins {
+        id 'org.springframework.boot' version "${springBootVersion}"
+    }
+}
+
+rootProject.name = 'cpp-context-listing'
+
+// Spring Boot migration (team/boot). Legacy Maven modules join this build one at a time,
+// in place, as each is de-framed — see doc/DESIGN.md §13. Until a module is
+// listed here it is still built only by Maven.
+include 'framework:cp-framework-compat'
+include 'framework:event-store-relay'
+include 'listing-service'
+include 'listing-json'
+include 'listing-domain:listing-domain-common'
+include 'listing-domain:listing-domain-event'
+include 'listing-domain:listing-domain-xhibit'
+include 'listing-domain:listing-domain-aggregate'
+include 'listing-common'
+include 'listing-query:listing-query-view'
+include 'listing-query:listing-query-api'
+include 'listing-command:listing-command-handler'
+include 'listing-command:listing-command-api'
+include 'listing-event:listing-event-listener'
+include 'listing-event:listing-event-processor'
+include 'listing-viewstore:listing-viewstore-liquibase'
+include 'listing-viewstore:listing-viewstore-persistence'
+include 'listing-integration-test-persistence'

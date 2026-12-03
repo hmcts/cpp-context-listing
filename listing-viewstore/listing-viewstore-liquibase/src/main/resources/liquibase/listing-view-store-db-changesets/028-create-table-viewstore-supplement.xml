@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd">
+    <!-- Spring Boot migration (doc/DESIGN.md §5): the aggregate state the rest of the viewstore does not hold, per
+         aggregate stream: SeedHearingAggregate's next-hearing maps, the publish request's weekCommencing, the
+         hearing's offences added after listing, and tombstones of deleted or duplicate hearings. Current state only,
+         not an event log. Written by ViewstoreSupplementProjector in the command's transaction; read only when an
+         aggregate is rebuilt, never by a query. -->
+    <changeSet author="listing-spring-boot-migration" id="create_table_viewstore_supplement" logicalFilePath="028-create-table-viewstore-supplement.xml">
+        <createTable tableName="viewstore_supplement"
+                     remarks="Aggregate state the rest of the viewstore does not hold (doc/DESIGN.md §5). Read only when an aggregate is rebuilt, never by a query. Current state only, not an event log.">
+            <column name="stream_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="aggregate" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="state" type="JSONB">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="viewstore_supplement" columnNames="stream_id, aggregate" constraintName="viewstore_supplement_pk"/>
+    </changeSet>
+</databaseChangeLog>

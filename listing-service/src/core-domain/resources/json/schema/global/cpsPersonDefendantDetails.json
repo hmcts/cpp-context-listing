@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/cpsPersonDefendantDetails.json",
+  "type": "object",
+  "description": "The defendant person details for material relating to a defendant required to be matched with a defendant id provided by cps",
+  "properties": {
+    "title": {
+      "description": "Title by which a defendant is addressed",
+      "type": "string"
+    },
+    "forename": {
+      "description": "The first given name of a defendant",
+      "type": "string",
+      "maxLength": 35
+    },
+    "forename2": {
+      "description": "The second given name of a defendant",
+      "type": "string",
+      "maxLength": 35
+    },
+    "forename3": {
+      "description": "The third given name of a defendant",
+      "type": "string",
+      "maxLength": 35
+    },
+    "surname": {
+      "description": "Surname or Family name",
+      "type": "string",
+      "maxLength": 35
+    },
+    "dateOfBirth": {
+      "description": "The date when the defendant was born",
+      "$ref": "http://justice.gov.uk/core/courts/courtsDefinitions.json#/definitions/datePattern"
+    },
+    "cpsDefendantId": {
+      "description": "A unique reference to a defendant within a prosecution. Provided by cps when CPS are prosecuting the case",
+      "type": "string",
+      "maxLength": 36
+    },
+    "parentGuardianForYouthDefendants": {
+      "$ref": "http://justice.gov.uk/core/courts/parentGuardianForYouthDefendants.json"
+    },
+    "localAuthorityDetailsForYouthDefendants": {
+      "$ref": "http://justice.gov.uk/core/courts/localAuthorityDetailsForYouthDefendants.json"
+    }
+  },
+  "required": [
+    "surname",
+    "cpsDefendantId"
+  ],
+  "additionalProperties": false
+}

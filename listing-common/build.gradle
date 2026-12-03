@@ -1,0 +1,26 @@
+// listing-common — migrated in place (PR 2/3), by tools/migration/deframe_module.py only:
+//   javax -> jakarta (JSON-P, inject, JAX-RS), @ApplicationScoped -> @Component,
+//   framework @Value(key, defaultValue) -> Spring @Value("${key:default}"), framework imports -> ported copies.
+// The outbound HTTP clients (Apache HttpClient 4, JAX-RS Response as the result holder) are unchanged.
+dependencies {
+    api project(':listing-domain:listing-domain-common')
+    api project(':listing-domain:listing-domain-xhibit')
+    api 'org.springframework:spring-context'
+    api 'jakarta.ws.rs:jakarta.ws.rs-api'
+    implementation 'jakarta.annotation:jakarta.annotation-api'
+    api 'org.apache.httpcomponents:httpclient:4.5.14'      // as on WildFly; sardine 5 also uses it
+    implementation 'com.github.lookfirst:sardine:5.7'      // ${sardine.version}
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'commons-collections:commons-collections:3.2.2'
+    implementation 'com.google.guava:guava:33.6.0-jre'
+    implementation 'org.slf4j:slf4j-api'
+    // JAX-RS Response.status(...).build() needs a RuntimeDelegate. WildFly supplied RESTEasy's; the same
+    // implementation on Jakarta keeps Response behaviour (headers map, equality) as it was.
+    runtimeOnly 'org.jboss.resteasy:resteasy-core:6.2.12.Final'
+
+    testImplementation testFixtures(project(':listing-domain:listing-domain-common'))
+    testImplementation 'org.hamcrest:hamcrest'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'org.apache.groovy:groovy'          // one test uses InvokerHelper.asList, as before
+    testRuntimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+}

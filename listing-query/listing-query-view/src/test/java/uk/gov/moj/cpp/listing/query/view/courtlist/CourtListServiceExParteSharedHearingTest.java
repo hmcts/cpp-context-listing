@@ -24,7 +24,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import javax.json.JsonObject;
+import jakarta.json.JsonObject;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -110,7 +110,7 @@ class CourtListServiceExParteSharedHearingTest {
     private void givenRangeSearchReturns(final PublishCourtListType publishCourtListType, final JsonObject... hearings) {
         final JsonEnvelope rangeSearchQueryEnvelope = mock(JsonEnvelope.class);
         final JsonEnvelope rangeSearchResponse = mock(JsonEnvelope.class);
-        final javax.json.JsonArrayBuilder hearingsBuilder = createArrayBuilder();
+        final jakarta.json.JsonArrayBuilder hearingsBuilder = createArrayBuilder();
         for (final JsonObject hearing : hearings) {
             hearingsBuilder.add(hearing);
         }

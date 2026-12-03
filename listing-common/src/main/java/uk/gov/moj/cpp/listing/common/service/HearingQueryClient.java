@@ -1,9 +1,9 @@
 package uk.gov.moj.cpp.listing.common.service;
 
 import static java.lang.String.format;
-import static javax.ws.rs.core.HttpHeaders.ACCEPT;
+import static jakarta.ws.rs.core.HttpHeaders.ACCEPT;
 
-import uk.gov.justice.services.common.configuration.Value;
+import org.springframework.beans.factory.annotation.Value;
 import uk.gov.justice.services.common.converter.StringToJsonObjectConverter;
 import uk.gov.justice.services.core.dispatcher.SystemUserProvider;
 
@@ -11,10 +11,10 @@ import java.io.IOException;
 import java.util.Optional;
 import java.util.UUID;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonObject;
-import javax.ws.rs.core.Response;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonObject;
+import jakarta.ws.rs.core.Response;
 
 import org.apache.http.HttpEntity;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
  * ({@code ProvisionalBookingService}, {@code CourtSchedulerService}).
  */
 @SuppressWarnings({"squid:S1312", "squid:S2629", "squid:S6813"})
-@ApplicationScoped
+@Component
 public class HearingQueryClient {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HearingQueryClient.class);
@@ -48,8 +48,7 @@ public class HearingQueryClient {
 
     private static final String CJS_CPP_UID = "CJSCPPUID";
 
-    @Inject
-    @Value(key = "hearing.query.base.url", defaultValue = "http://localhost:8080/hearing-query-api/query/api/rest/hearing")
+    @Value("${hearing.query.base.url:http://localhost:8080/hearing-query-api/query/api/rest/hearing}")
     protected String baseUri;
 
     @Inject

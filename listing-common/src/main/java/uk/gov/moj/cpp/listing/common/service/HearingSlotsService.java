@@ -1,10 +1,10 @@
 package uk.gov.moj.cpp.listing.common.service;
 
 import static java.lang.String.format;
-import static javax.ws.rs.core.HttpHeaders.ACCEPT;
-import static javax.ws.rs.core.HttpHeaders.CONTENT_TYPE;
+import static jakarta.ws.rs.core.HttpHeaders.ACCEPT;
+import static jakarta.ws.rs.core.HttpHeaders.CONTENT_TYPE;
 
-import uk.gov.justice.services.common.configuration.Value;
+import org.springframework.beans.factory.annotation.Value;
 import uk.gov.justice.services.common.converter.StringToJsonObjectConverter;
 import uk.gov.justice.services.core.dispatcher.SystemUserProvider;
 import uk.gov.moj.cpp.listing.domain.exception.DataValidationException;
@@ -17,11 +17,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.Json;
-import javax.json.JsonObject;
-import javax.ws.rs.core.Response;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.Json;
+import jakarta.json.JsonObject;
+import jakarta.ws.rs.core.Response;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.http.HttpResponse;
@@ -38,10 +38,10 @@ import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.json.JsonObject;
+import jakarta.json.JsonObject;
 
 @SuppressWarnings({"squid:S1312", "squid:S2629", "squid:S6813"})
-@ApplicationScoped
+@Component
 public class HearingSlotsService {
     private static final Logger LOGGER = LoggerFactory.getLogger(HearingSlotsService.class);
 
@@ -68,8 +68,7 @@ public class HearingSlotsService {
 
     private static final String CJS_CPP_UID = "CJSCPPUID";
     private static final String CPP_ACTION = "CPP-ACTION";
-    @Inject
-    @Value(key = "courtscheduler.base.url", defaultValue = "http://localhost:8080/listingcourtscheduler-api/rest/courtscheduler")
+    @Value("${courtscheduler.base.url:http://localhost:8080/listingcourtscheduler-api/rest/courtscheduler}")
     protected String baseUri;
     @Inject
     ObjectMapper objectMapper;
@@ -385,7 +384,7 @@ public class HearingSlotsService {
      * Null values are silently omitted.
      */
     static JsonObject buildTypedJsonBody(final Map<String, String> params) {
-        final javax.json.JsonObjectBuilder bodyBuilder = Json.createObjectBuilder();
+        final jakarta.json.JsonObjectBuilder bodyBuilder = Json.createObjectBuilder();
         params.forEach((key, value) -> {
             if (value == null) {
                 return;

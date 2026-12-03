@@ -1,0 +1,17 @@
+# Keeping the framework event store in sync for rollback to WildFly (doc/DESIGN.md §6; D19-D24).
+listing:
+  # true (default, first production deployment): commands write the outbox; the relay stores, numbers and
+  # publishes their events, and catches up on what WildFly wrote. false: one-way, only once MI is off
+  # listing's event store; a later start with true is refused.
+  wildfly-rollback-support: ${LISTING_WILDFLY_ROLLBACK_SUPPORT:true}
+  eventstore:
+    datasource:
+      # listingeventstore; must be a direct or session-pooled connection (session advisory lock 42)
+      url: ${LISTING_EVENTSTORE_DATASOURCE_URL:jdbc:postgresql://localhost:5432/listingeventstore}
+      username: ${LISTING_EVENTSTORE_DATASOURCE_USERNAME:listing}
+      password: ${LISTING_EVENTSTORE_DATASOURCE_PASSWORD:listing}
+      pool-size: ${LISTING_EVENTSTORE_DB_POOL_SIZE:4}
+  relay:
+    batch-size: ${LISTING_RELAY_BATCH_SIZE:500}
+    # the relay runs on its own thread after each commit (D33); the poller picks up crash leftovers
+    poll-interval: ${LISTING_RELAY_POLL_INTERVAL:5s}

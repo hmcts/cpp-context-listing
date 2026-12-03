@@ -8,36 +8,24 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.vladmihalcea.hibernate.type.json.JsonNodeBinaryType;
-import org.hibernate.annotations.Type;
-import org.hibernate.annotations.TypeDef;
-import org.hibernate.annotations.TypeDefs;
-import org.hibernate.type.PostgresUUIDType;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 
 @SuppressWarnings({"squid:S00107","squid:S2384","pmd:BeanMembersShouldSerialize"})
 @Entity
 @Table(name = "hearing")
-@TypeDefs({
-        @TypeDef(
-                name = "jsonb-node",
-                typeClass = JsonNodeBinaryType.class
-        ),
-        @TypeDef(
-                name = "pg-uuid",
-                typeClass = PostgresUUIDType.class,
-                defaultForType = UUID.class
-        )
-})
+// Hibernate 6+: @TypeDef is gone. "jsonb-node" becomes Hibernate's own JSON mapping on the field (Jackson 2,
+// see PersistenceConfiguration); "pg-uuid" is not needed: Hibernate maps UUID to PostgreSQL uuid natively.
 public class Hearing implements JsonEntity {
 
     @Id
@@ -90,7 +78,7 @@ public class Hearing implements JsonEntity {
     private UUID typeOfListId;
 
     @Column(name = "properties", columnDefinition = "jsonb")
-    @Type( type = "jsonb-node" )
+    @JdbcTypeCode(SqlTypes.JSON)
     private JsonNode properties;
 
     @Column(name = "estimated_minutes")

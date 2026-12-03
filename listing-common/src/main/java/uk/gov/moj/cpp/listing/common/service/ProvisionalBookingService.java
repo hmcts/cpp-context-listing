@@ -1,8 +1,8 @@
 package uk.gov.moj.cpp.listing.common.service;
 
-import static javax.ws.rs.core.HttpHeaders.ACCEPT;
+import static jakarta.ws.rs.core.HttpHeaders.ACCEPT;
 
-import uk.gov.justice.services.common.configuration.Value;
+import org.springframework.beans.factory.annotation.Value;
 import uk.gov.justice.services.common.converter.StringToJsonObjectConverter;
 import uk.gov.justice.services.core.dispatcher.SystemUserProvider;
 import uk.gov.moj.cpp.listing.domain.exception.DataValidationException;
@@ -14,9 +14,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.ws.rs.core.Response;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.core.Response;
 
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
@@ -27,14 +27,13 @@ import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@ApplicationScoped
+@Component
 public class ProvisionalBookingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProvisionalBookingService.class);
     private static final String UNCONFIRMED_RESOURCE = "/unconfirmedBooking";
     public static final String COURTSCHEDULER_GET_UNCONFIRMED_BOOKING_TYPE = "application/vnd.courtscheduler.get.unconfirmed.booking+json";
     public static final String CJS_CPP_UID = "CJSCPPUID";
-    @Inject
-    @Value(key = "courtscheduler.base.url", defaultValue = "http://localhost:8080/listingcourtscheduler-api/rest/courtscheduler")
+    @Value("${courtscheduler.base.url:http://localhost:8080/listingcourtscheduler-api/rest/courtscheduler}")
     private String baseUri;
     @Inject
     SystemUserProvider systemUserProvider;

@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "http://justice.gov.uk/core/courts/parentGuardianForYouthDefendants.json",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "forename": {
+      "type": "string"
+    },
+    "forename2": {
+      "type": "string"
+    },
+    "forename3": {
+      "type": "string"
+    },
+    "surname": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "relationshipToDefendant": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "address1": {
+      "type": "string"
+    },
+    "address2": {
+      "type": "string"
+    },
+    "address3": {
+      "type": "string"
+    },
+    "address4": {
+      "type": "string"
+    },
+    "address5": {
+      "type": "string"
+    },
+    "postcode": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "forename",
+    "surname",
+    "relationshipToDefendant",
+    "address1"
+  ],
+  "additionalProperties": false
+}

@@ -11,15 +11,15 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonObject;
-import javax.json.JsonObjectBuilder;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonObjectBuilder;
 
 import org.slf4j.Logger;
 
 @SuppressWarnings({"squid:CallToDeprecatedMethod"})
-@ApplicationScoped
+@Component
 public class RangeSearchQueryRequestFactory {
 
     @Inject

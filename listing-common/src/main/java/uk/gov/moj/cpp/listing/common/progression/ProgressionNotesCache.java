@@ -6,9 +6,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
-import javax.json.JsonObject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
+import jakarta.json.JsonObject;
 
 import uk.gov.justice.services.messaging.JsonEnvelope;
 
@@ -16,7 +16,7 @@ import uk.gov.justice.services.messaging.JsonEnvelope;
  * Cache for progression service notes to avoid repeated calls to the progression service.
  * Similar to ReferenceDataCache, this provides caching for case and application notes.
  */
-@ApplicationScoped
+@Component
 public class ProgressionNotesCache {
 
     @Inject

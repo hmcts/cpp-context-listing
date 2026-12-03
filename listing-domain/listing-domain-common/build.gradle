@@ -1,0 +1,62 @@
+// listing-domain-common — migrated in place (PR 2/3). Listing's own shared domain code.
+// The Justice framework code it used to host is now the reusable module framework/cp-framework-compat
+// (original package names; doc/DESIGN.md §13, D26), re-exported here so every listing module keeps compiling.
+plugins {
+    id 'java-test-fixtures'
+}
+
+dependencies {
+    api project(':framework:cp-framework-compat')
+    testFixturesApi testFixtures(project(':framework:cp-framework-compat'))
+    testImplementation testFixtures(project(':framework:cp-framework-compat'))
+
+    // Jackson 2 — the framework's ObjectMapperProducer configuration, ported verbatim, decides the
+    // bytes of every event and response, so it stays on Jackson 2 rather than Spring Boot 4's Jackson 3.
+    api 'com.fasterxml.jackson.core:jackson-annotations'
+    api 'com.fasterxml.jackson.core:jackson-databind'
+    api 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+    api 'com.fasterxml.jackson.datatype:jackson-datatype-jdk8'
+    api 'com.fasterxml.jackson.module:jackson-module-parameter-names'
+    api 'com.fasterxml.jackson.datatype:jackson-datatype-jakarta-jsonp'
+    api 'com.fasterxml.jackson.dataformat:jackson-dataformat-yaml'
+
+    api 'jakarta.json:jakarta.json-api'
+    runtimeOnly 'org.eclipse.parsson:parsson:1.1.9'   // as courtscheduler main
+
+    api 'jakarta.inject:jakarta.inject-api'          // @Inject in the ported framework classes
+    api 'jakarta.ws.rs:jakarta.ws.rs-api'            // HttpTraceLoggerHelper; listing's courtscheduler client; the REST client
+    api 'jakarta.jms:jakarta.jms-api'                // the framework JMS sender/converter
+    api 'org.springframework:spring-beans'           // the dispatcher's InjectionPoint and @Value (were CDI's)
+    implementation 'com.github.erosb:everit-json-schema:1.14.6'   // framework JSON validation (everit, as courtscheduler)
+    // FileInputDetailsFactory's signature names RESTEasy's multipart input; nothing in listing calls it
+    compileOnly 'org.jboss.resteasy:resteasy-multipart-provider:6.2.12.Final'
+    implementation 'org.slf4j:slf4j-api'
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'com.google.guava:guava:33.6.0-jre'
+
+    testFixturesImplementation 'org.apache.commons:commons-lang3'
+    testFixturesImplementation 'com.google.guava:guava:33.6.0-jre'
+    testFixturesApi 'org.hamcrest:hamcrest'
+    testFixturesApi 'org.mockito:mockito-core'
+    testFixturesApi 'com.jayway.jsonpath:json-path:2.9.0'
+    testFixturesApi 'com.jayway.jsonpath:json-path-assert:2.9.0'
+    testFixturesImplementation 'jakarta.el:jakarta.el-api:6.0.1'   // HandlerMethodMatcher
+    testFixturesImplementation 'org.skyscreamer:jsonassert'
+    testFixturesImplementation 'org.slf4j:slf4j-api'
+    // BaseDroolsAccessControlTest: the rules on KIE with cp-auth-rules-filter's Action/Outcome (as production)
+    testFixturesApi "uk.gov.hmcts.cp:cp-auth-rules-filter:${cpAuthFilterVersion}"
+    testFixturesApi 'org.kie:kie-api:10.2.0'
+    testFixturesImplementation 'org.drools:drools-compiler:10.2.0'
+    testFixturesImplementation 'org.drools:drools-mvel:10.2.0'
+    testFixturesImplementation 'org.drools:drools-xml-support:10.2.0'   // reads META-INF/kmodule.xml
+    testFixturesImplementation 'org.junit.jupiter:junit-jupiter-api'
+
+    testRuntimeOnly 'org.eclipse.parsson:parsson:1.1.9'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testImplementation 'org.hamcrest:hamcrest'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'org.skyscreamer:jsonassert'   // also provides org.json (android-json)
+    testImplementation 'com.jayway.jsonpath:json-path-assert:2.9.0'
+    testImplementation 'co.unruly:java-8-matchers:1.6'           // framework tests (OptionalMatchers)
+    testImplementation 'com.google.guava:guava-testlib:33.6.0-jre' // framework tests (EqualsTester)
+}

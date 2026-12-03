@@ -1,0 +1,14 @@
+{
+	"$schema": "http://json-schema.org/draft-04/schema#",
+	"id": "http://justice.gov.uk/hearing/courts/change-hearing-detail.json",
+	"type": "object",
+	"properties": {
+		"hearingListingUpdated": {
+			"$ref": "http://justice.gov.uk/core/courts/hearingListingUpdated.json#"
+		}
+	},
+	"required": [
+		"hearingListingUpdated"
+	],
+	"additionalProperties": false
+}

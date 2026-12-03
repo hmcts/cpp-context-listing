@@ -1,0 +1,27 @@
+# Local dependencies for running listing-service with `./gradlew :listing-service:bootRun` (see doc/DESIGN.md §13
+# "Running locally"). Shape as courtscheduler's compose; ports chosen not to clash with a local CPP stack.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: CP_LISTING_DB
+    environment:
+      POSTGRES_DB: listingviewstore
+      POSTGRES_USER: listing
+      POSTGRES_PASSWORD: listing
+    ports:
+      - "${DB_PORT:-55435}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U listing -d listingviewstore"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  artemis:
+    image: apache/activemq-artemis:2.42.0
+    container_name: CP_LISTING_ARTEMIS
+    environment:
+      ARTEMIS_USER: listing
+      ARTEMIS_PASSWORD: listing
+      ANONYMOUS_LOGIN: "false"
+    ports:
+      - "${ARTEMIS_PORT:-61626}:61616"

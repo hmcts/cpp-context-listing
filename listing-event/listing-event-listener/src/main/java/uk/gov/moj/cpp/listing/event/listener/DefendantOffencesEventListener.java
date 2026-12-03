@@ -25,7 +25,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.google.common.collect.Iterables;
@@ -174,6 +174,8 @@ public class DefendantOffencesEventListener {
                 .withLaaApplnReference(updatedOffence.getLaaApplnReference())
                 .withShadowListed(originalOffence.map(Offence::getShadowListed).orElse(null))
                 .withListingNumber(originalOffence.map(Offence::getListingNumber).orElse(null))
+                .withOrderIndex(Optional.ofNullable(updatedOffence.getOrderIndex()).or(() -> originalOffence.map(Offence::getOrderIndex)).orElse(null))
+                .withCount(Optional.ofNullable(updatedOffence.getCount()).or(() -> originalOffence.map(Offence::getCount)).orElse(null))
                 .withReportingRestrictions(dedupReportingRestrictions(updatedOffence.getReportingRestrictions()))
                 .withIndictmentParticular(updatedOffence.getIndictmentParticular())
                 .withCivilOffence(updatedOffence.getCivilOffence())

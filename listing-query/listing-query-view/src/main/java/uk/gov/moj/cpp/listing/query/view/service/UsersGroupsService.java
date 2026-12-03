@@ -16,13 +16,13 @@ import uk.gov.moj.cpp.listing.query.view.dto.PermissionList;
 
 import java.util.List;
 
-import javax.enterprise.context.ApplicationScoped;
-import javax.inject.Inject;
+import org.springframework.stereotype.Component;
+import jakarta.inject.Inject;
 import uk.gov.justice.services.messaging.JsonObjects;
-import javax.json.JsonObject;
+import jakarta.json.JsonObject;
 
 
-@ApplicationScoped
+@Component
 public class UsersGroupsService {
 
     public static final String ACTION = "action";

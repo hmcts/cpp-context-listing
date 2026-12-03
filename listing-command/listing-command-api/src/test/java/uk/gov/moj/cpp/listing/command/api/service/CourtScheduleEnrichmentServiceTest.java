@@ -68,10 +68,10 @@ import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 
-import javax.inject.Inject;
-import javax.json.JsonArray;
-import javax.json.JsonObject;
-import javax.ws.rs.core.Response;
+import jakarta.inject.Inject;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
+import jakarta.ws.rs.core.Response;
 
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.Test;
@@ -3319,7 +3319,7 @@ class CourtScheduleEnrichmentServiceTest {
      * the previous hearing's slots were freed, with the sessions it resolved to.
      */
     private JsonEnvelope envelopeCarrying(final UUID bookingReference, final UUID... courtScheduleIds) {
-        final javax.json.JsonArrayBuilder ids = JsonObjects.createArrayBuilder();
+        final jakarta.json.JsonArrayBuilder ids = JsonObjects.createArrayBuilder();
         for (final UUID id : courtScheduleIds) {
             ids.add(id.toString());
         }
@@ -6195,7 +6195,7 @@ class CourtScheduleEnrichmentServiceTest {
         when(csResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
         when(hearingSlotsService.getCourtSchedulesById(anyMap())).thenReturn(csResponse);
         when(objectToJsonObjectConverter.convert(csResponse.getEntity())).thenReturn(csResponseJson);
-        when(jsonObjectConverter.convert(any(javax.json.JsonObject.class), eq(CourtSchedule.class))).thenReturn(nonDraftSession);
+        when(jsonObjectConverter.convert(any(jakarta.json.JsonObject.class), eq(CourtSchedule.class))).thenReturn(nonDraftSession);
 
         // listHearingInCourtSessions is called to deduct the slot; return a minimal success response
         final JsonObject listJson = JsonObjects.createObjectBuilder()
@@ -6209,11 +6209,11 @@ class CourtScheduleEnrichmentServiceTest {
         final Response listResponse = mock(Response.class);
         when(listResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
         when(listResponse.getEntity()).thenReturn(listJson);
-        when(hearingSlotsService.listHearingInCourtSessions(any(javax.json.JsonObject.class))).thenReturn(listResponse);
+        when(hearingSlotsService.listHearingInCourtSessions(any(jakarta.json.JsonObject.class))).thenReturn(listResponse);
         when(objectToJsonObjectConverter.convert(listJson)).thenReturn(listJson);
-        when(jsonObjectConverter.convert(any(javax.json.JsonObject.class), eq(ListUpdateHearing.class)))
+        when(jsonObjectConverter.convert(any(jakarta.json.JsonObject.class), eq(ListUpdateHearing.class)))
                 .thenAnswer(inv -> {
-                    final javax.json.JsonObject jo = inv.getArgument(0);
+                    final jakarta.json.JsonObject jo = inv.getArgument(0);
                     final ListUpdateHearing luh = new ListUpdateHearing();
                     luh.setCourtScheduleId(jo.getString("courtScheduleId"));
                     luh.setHearingStartTime(jo.getString("hearingStartTime"));
@@ -7876,9 +7876,9 @@ class CourtScheduleEnrichmentServiceTest {
         final Integer durationInMinutes = 20;
 
         // sessions[] is empty — should return null
-        final javax.json.JsonObject emptySessionsResponse = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObject emptySessionsResponse = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", hearingId)
-                .add("sessions", javax.json.Json.createArrayBuilder())
+                .add("sessions", jakarta.json.Json.createArrayBuilder())
                 .build();
 
         when(hearingSlotsService.searchBookSlots(anyMap())).thenReturn(response);
@@ -7922,10 +7922,10 @@ class CourtScheduleEnrichmentServiceTest {
         final Integer durationInMinutes = 20;
 
         // "draft" field (Jackson strips "is" prefix) should be used when present
-        final javax.json.JsonObject responseWithDraftField = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObject responseWithDraftField = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", hearingId)
-                .add("sessions", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+                .add("sessions", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "23681024-8eac-4890-8c44-4651ad48cb24")
                                 .add("courtRoomId", courtRoomId)
                                 .add("sessionStartTime", sessionStartTime)
@@ -7955,10 +7955,10 @@ class CourtScheduleEnrichmentServiceTest {
         final Integer durationInMinutes = 20;
 
         // "isDraft" field used as fallback when "draft" is absent
-        final javax.json.JsonObject responseWithIsDraftField = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObject responseWithIsDraftField = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", hearingId)
-                .add("sessions", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+                .add("sessions", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "23681024-8eac-4890-8c44-4651ad48cb24")
                                 .add("courtRoomId", courtRoomId)
                                 .add("sessionStartTime", sessionStartTime)
@@ -7988,16 +7988,16 @@ class CourtScheduleEnrichmentServiceTest {
         final Integer durationInMinutes = 20;
 
         final String judicialId = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
-        final javax.json.JsonObject responseWithJudiciary = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObject responseWithJudiciary = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", hearingId)
-                .add("sessions", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+                .add("sessions", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "23681024-8eac-4890-8c44-4651ad48cb24")
                                 .add("courtRoomId", courtRoomId)
                                 .add("sessionStartTime", sessionStartTime)
                                 .add("draft", false)
-                                .add("judiciaries", javax.json.Json.createArrayBuilder()
-                                        .add(javax.json.Json.createObjectBuilder()
+                                .add("judiciaries", jakarta.json.Json.createArrayBuilder()
+                                        .add(jakarta.json.Json.createObjectBuilder()
                                                 .add("judiciaryId", judicialId)
                                                 .add("judiciaryType", "DISTRICT_JUDGE")
                                                 .add("deputy", false)
@@ -8028,10 +8028,10 @@ class CourtScheduleEnrichmentServiceTest {
         final Integer durationInMinutes = 20;
 
         // No judiciaries key in session
-        final javax.json.JsonObject responseNoJudiciaries = javax.json.Json.createObjectBuilder()
+        final jakarta.json.JsonObject responseNoJudiciaries = jakarta.json.Json.createObjectBuilder()
                 .add("hearingId", hearingId)
-                .add("sessions", javax.json.Json.createArrayBuilder()
-                        .add(javax.json.Json.createObjectBuilder()
+                .add("sessions", jakarta.json.Json.createArrayBuilder()
+                        .add(jakarta.json.Json.createObjectBuilder()
                                 .add("courtScheduleId", "23681024-8eac-4890-8c44-4651ad48cb24")
                                 .add("courtRoomId", courtRoomId)
                                 .add("sessionStartTime", sessionStartTime)
@@ -8072,7 +8072,7 @@ class CourtScheduleEnrichmentServiceTest {
                 .withHearingDays(Collections.singletonList(hd))
                 .build();
 
-        final javax.json.JsonArray courtScheduleIdsArray =
+        final jakarta.json.JsonArray courtScheduleIdsArray =
                 JsonObjects.createArrayBuilder().add(courtScheduleId.toString()).build();
         when(slotsToJsonStringConverter.convertHearingDaysToCourtScheduleIdsJson(anyList()))
                 .thenReturn(courtScheduleIdsArray);
@@ -8106,7 +8106,7 @@ class CourtScheduleEnrichmentServiceTest {
 
         verify(hearingSlotsService).listHearingInCourtSessions(payloadCaptor.capture());
         final JsonObject captured = payloadCaptor.getValue();
-        final javax.json.JsonArray hearingSlots = captured.getJsonArray("hearingSlots");
+        final jakarta.json.JsonArray hearingSlots = captured.getJsonArray("hearingSlots");
         assertThat("hearingSlots array must be present in payload", hearingSlots != null, is(true));
         assertThat("hearingSlots must be non-empty", hearingSlots.isEmpty(), is(false));
         final JsonObject slot0 = hearingSlots.getJsonObject(0);

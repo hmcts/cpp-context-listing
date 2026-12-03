@@ -1,0 +1,14 @@
+{
+	"$schema": "http://json-schema.org/draft-04/schema#",
+	"id": "http://justice.gov.uk/progression/courts/progression.refer-courtapplication-to-court.json",
+	"type": "object",
+	"properties": {
+		"courtApplicationReferral": {
+			"$ref": "http://justice.gov.uk/core/courts/sjpCourtApplicationReferral.json#"
+		}
+	},
+	"required": [
+		"courtApplicationReferral"
+	],
+	"additionalProperties": false
+}
