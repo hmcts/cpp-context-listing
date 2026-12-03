@@ -6,10 +6,10 @@ import uk.gov.justice.services.messaging.JsonObjects;
 import uk.gov.moj.cpp.listing.persistence.entity.Hearing;
 import uk.gov.moj.cpp.listing.persistence.repository.HearingRepository;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
@@ -25,7 +25,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  * linked to (case id and URN). A linked case that is itself restricted from the court list, for example a youth
  * case, must not show its URN there, in the same way that the case would not appear on the list itself.
  * <p>
- * A linked case is restricted when a hearing that lists it marks it {@code restrictFromCourtList}. A linked case that
+ * A linked case is restricted when a hearing that lists it (and has not ejected it) marks it
+ * {@code restrictFromCourtList}. A linked case that
  * is not listed in this context has no restriction recorded here, so it is kept.
  */
 @ApplicationScoped
@@ -37,6 +38,7 @@ public class LinkedCaseRestrictionService {
     private static final String CASE_ID = "caseId";
     private static final String ID = "id";
     private static final String RESTRICT_FROM_COURT_LIST = "restrictFromCourtList";
+    private static final String IS_EJECTED = "isEjected";
 
     @Inject
     private HearingRepository hearingRepository;
@@ -74,14 +76,15 @@ public class LinkedCaseRestrictionService {
 
     private Set<UUID> restrictedCaseIds(final Set<UUID> caseIds) {
         final Set<UUID> restricted = new HashSet<>();
-        final Set<String> caseIdTexts = caseIds.stream().map(UUID::toString).collect(Collectors.toSet());
-        for (final Hearing hearing : hearingRepository.findHearingsListingCases(caseIdTexts)) {
+        for (final Hearing hearing : hearingRepository.findHearingsByListedCaseIds(new ArrayList<>(caseIds))) {
             final JsonNode listedCases = hearing.getProperties() == null ? null : hearing.getProperties().path(LISTED_CASES);
             if (listedCases == null || !listedCases.isArray()) {
                 continue;
             }
             for (final JsonNode listedCase : listedCases) {
-                if (listedCase.path(RESTRICT_FROM_COURT_LIST).asBoolean(false)) {
+                // an ejected case is no longer listed on this hearing, so its flags here no longer apply
+                if (!listedCase.path(IS_EJECTED).asBoolean(false)
+                        && listedCase.path(RESTRICT_FROM_COURT_LIST).asBoolean(false)) {
                     parse(listedCase.path(ID).asText(null)).filter(caseIds::contains).ifPresent(restricted::add);
                 }
             }

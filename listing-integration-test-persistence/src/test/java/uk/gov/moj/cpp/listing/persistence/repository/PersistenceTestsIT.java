@@ -144,8 +144,8 @@ public class PersistenceTestsIT extends BaseTransactionalTest implements Persist
         final UUID firstCaseId = saved.get(0).getListedCases().iterator().next().getCaseId();
         final UUID secondCaseId = saved.get(1).getListedCases().iterator().next().getCaseId();
 
-        final List<Hearing> forOneCase = hearingRepository.findHearingsListingCases(new HashSet<>(asList(firstCaseId.toString())));
-        final List<Hearing> forTwoCases = hearingRepository.findHearingsListingCases(new HashSet<>(asList(firstCaseId.toString(), secondCaseId.toString())));
+        final List<Hearing> forOneCase = hearingRepository.findHearingsByListedCaseIds(asList(firstCaseId));
+        final List<Hearing> forTwoCases = hearingRepository.findHearingsByListedCaseIds(asList(firstCaseId, secondCaseId));
 
         assertThat(forOneCase.size(), is(1));
         assertThat(forOneCase.get(0).getId(), is(saved.get(0).getId()));
@@ -157,7 +157,7 @@ public class PersistenceTestsIT extends BaseTransactionalTest implements Persist
     public void shouldNotFindHearingsForACaseNoHearingLists() {
         givenHearingsExistWithPCPAndWOFD();
 
-        assertThat(hearingRepository.findHearingsListingCases(new HashSet<>(asList(randomUUID().toString()))), is(empty()));
+        assertThat(hearingRepository.findHearingsByListedCaseIds(asList(randomUUID())), is(empty()));
     }
 
     @Test

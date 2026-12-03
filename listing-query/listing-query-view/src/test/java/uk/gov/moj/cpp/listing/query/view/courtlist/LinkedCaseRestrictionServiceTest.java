@@ -2,10 +2,11 @@ package uk.gov.moj.cpp.listing.query.view.courtlist;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -15,7 +16,6 @@ import static uk.gov.justice.services.messaging.JsonObjects.createObjectBuilder;
 import uk.gov.moj.cpp.listing.persistence.entity.Hearing;
 import uk.gov.moj.cpp.listing.persistence.repository.HearingRepository;
 
-import java.util.Set;
 import java.util.List;
 import java.util.UUID;
 
@@ -53,7 +53,7 @@ public class LinkedCaseRestrictionServiceTest {
                 linkedCase(RESTRICTED_LINKED_CASE_ID, "RESTRICTEDURN"),
                 linkedCase(OPEN_LINKED_CASE_ID, "OPENURN"),
                 linkedCase(UNLISTED_LINKED_CASE_ID, "UNLISTEDURN"));
-        when(hearingRepository.findHearingsListingCases(any(Set.class))).thenReturn(List.of(
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of(
                 hearingListing(RESTRICTED_LINKED_CASE_ID, true),
                 hearingListing(OPEN_LINKED_CASE_ID, false)));
 
@@ -67,7 +67,7 @@ public class LinkedCaseRestrictionServiceTest {
     @Test
     public void shouldLeaveEveryOtherPartOfTheHearingUntouched() throws Exception {
         final JsonObject payload = payloadWithLinkedCases(linkedCase(RESTRICTED_LINKED_CASE_ID, "RESTRICTEDURN"));
-        when(hearingRepository.findHearingsListingCases(any(Set.class))).thenReturn(List.of(hearingListing(RESTRICTED_LINKED_CASE_ID, true)));
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of(hearingListing(RESTRICTED_LINKED_CASE_ID, true)));
 
         final JsonObject result = service.withoutRestrictedLinkedCases(payload);
 
@@ -82,21 +82,19 @@ public class LinkedCaseRestrictionServiceTest {
     @Test
     public void shouldAskOnlyAboutTheLinkedCasesNotTheMainCase() throws Exception {
         final JsonObject payload = payloadWithLinkedCases(linkedCase(OPEN_LINKED_CASE_ID, "OPENURN"), linkedCase(RESTRICTED_LINKED_CASE_ID, "RESTRICTEDURN"));
-        when(hearingRepository.findHearingsListingCases(any(Set.class))).thenReturn(List.of());
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of());
 
         service.withoutRestrictedLinkedCases(payload);
 
-        final ArgumentCaptor<Set<String>> asked = ArgumentCaptor.forClass(Set.class);
-        verify(hearingRepository).findHearingsListingCases(asked.capture());
-        assertThat(asked.getValue().size(), is(2));
-        assertThat(asked.getValue().contains(OPEN_LINKED_CASE_ID.toString()), is(true));
-        assertThat(asked.getValue().contains(RESTRICTED_LINKED_CASE_ID.toString()), is(true));
+        final ArgumentCaptor<List<UUID>> asked = ArgumentCaptor.forClass(List.class);
+        verify(hearingRepository).findHearingsByListedCaseIds(asked.capture());
+        assertThat(asked.getValue(), containsInAnyOrder(OPEN_LINKED_CASE_ID, RESTRICTED_LINKED_CASE_ID));
     }
 
     @Test
     public void shouldReturnThePayloadItselfWhenNoLinkedCaseIsRestricted() throws Exception {
         final JsonObject payload = payloadWithLinkedCases(linkedCase(OPEN_LINKED_CASE_ID, "OPENURN"));
-        when(hearingRepository.findHearingsListingCases(any(Set.class))).thenReturn(List.of(hearingListing(OPEN_LINKED_CASE_ID, false)));
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of(hearingListing(OPEN_LINKED_CASE_ID, false)));
 
         assertThat(service.withoutRestrictedLinkedCases(payload), is(sameInstance(payload)));
     }
@@ -104,7 +102,7 @@ public class LinkedCaseRestrictionServiceTest {
     @Test
     public void shouldKeepLinkedCasesThatNoHearingListsBecauseNoRestrictionIsRecordedForThem() {
         final JsonObject payload = payloadWithLinkedCases(linkedCase(UNLISTED_LINKED_CASE_ID, "UNLISTEDURN"));
-        when(hearingRepository.findHearingsListingCases(any(Set.class))).thenReturn(List.of());
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of());
 
         assertThat(service.withoutRestrictedLinkedCases(payload), is(sameInstance(payload)));
     }
@@ -128,10 +126,29 @@ public class LinkedCaseRestrictionServiceTest {
         final JsonObject payload = payloadWithLinkedCases(
                 linkedCase(OPEN_LINKED_CASE_ID, "OPENURN"),
                 createObjectBuilder().add("caseId", "not-a-uuid").add("caseUrn", "ODDURN").build());
-        when(hearingRepository.findHearingsListingCases(any(Set.class))).thenReturn(List.of(
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of(
                 hearingListing(UUID.randomUUID(), true)));
 
         assertThat(service.withoutRestrictedLinkedCases(payload), is(sameInstance(payload)));
+    }
+
+    @Test
+    public void shouldKeepALinkedCaseWhoseOnlyRestrictedListingWasEjected() throws Exception {
+        final JsonObject payload = payloadWithLinkedCases(linkedCase(RESTRICTED_LINKED_CASE_ID, "EJECTEDURN"));
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of(
+                hearingListing(RESTRICTED_LINKED_CASE_ID, true, true)));
+
+        assertThat(service.withoutRestrictedLinkedCases(payload), is(sameInstance(payload)));
+    }
+
+    @Test
+    public void shouldRemoveALinkedCaseThatIsRestrictedOnAHearingThatStillListsIt() throws Exception {
+        final JsonObject payload = payloadWithLinkedCases(linkedCase(RESTRICTED_LINKED_CASE_ID, "RESTRICTEDURN"));
+        when(hearingRepository.findHearingsByListedCaseIds(anyList())).thenReturn(List.of(
+                hearingListing(RESTRICTED_LINKED_CASE_ID, true, true),
+                hearingListing(RESTRICTED_LINKED_CASE_ID, true, false)));
+
+        assertThat(linkedCasesOf(service.withoutRestrictedLinkedCases(payload)), hasSize(0));
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------------
@@ -167,8 +184,14 @@ public class LinkedCaseRestrictionServiceTest {
 
     /** A stored hearing whose listed case is the given case, with the given restriction. */
     private static Hearing hearingListing(final UUID caseId, final boolean restricted) throws Exception {
+        return hearingListing(caseId, restricted, false);
+    }
+
+    /** A stored hearing whose listed case is the given case, with the given restriction and ejected flag. */
+    private static Hearing hearingListing(final UUID caseId, final boolean restricted, final boolean ejected) throws Exception {
         final JsonNode properties = MAPPER.readTree(
-                "{\"listedCases\":[{\"id\":\"" + caseId + "\",\"restrictFromCourtList\":" + restricted + "}]}");
+                "{\"listedCases\":[{\"id\":\"" + caseId + "\",\"restrictFromCourtList\":" + restricted
+                        + ",\"isEjected\":" + ejected + "}]}");
         final Hearing hearing = new Hearing();
         hearing.setProperties(properties);
         return hearing;
