@@ -50,6 +50,8 @@ public class ReferenceDataStub {
     private static final String REFERENCE_DATA_JUDICIARIES_MEDIA_TYPE = "application/vnd.referencedata.judiciaries+json";
     private static final String REFERENCE_DATA_HEARING_TYPES_URL = "/referencedata-service/query/api/rest/referencedata/hearing-types";
     private static final String REFERENCE_DATA_HEARING_TYPES_MEDIA_TYPE = "application/vnd.referencedata.query.all-hearing-types+json";
+    private static final String REFERENCE_DATA_BOOKING_TYPES_URL = "/referencedata-service/query/api/rest/referencedata/booking-types";
+    private static final String REFERENCE_DATA_BOOKING_TYPES_MEDIA_TYPE = "application/vnd.referencedata.query.booking-types+json";
     private static final String REFERENCE_DATA_GET_COURTROOM_URL = "/referencedata-service/query/api/rest/referencedata/courtrooms";
     private static final String REFERENCE_DATA_ORGANISATIONAL_UNITS_URL = "/referencedata-service/query/api/rest/referencedata/organisationunits";
     private static final String REFERENCE_DATA_ORGANISATIONAL_UNITS_MEDIA_TYPE = "application/vnd.referencedata.query.organisationunits+json";
@@ -391,6 +393,16 @@ public class ReferenceDataStub {
                         .withHeader("CPPID", UUID.randomUUID().toString())
                         .withHeader("Content-Type", REFERENCE_DATA_JUDICIARIES_MEDIA_TYPE)
                         .withBody(payload)));
+    }
+
+    /** Booking types as returned by reference data. */
+    public static void stubGetReferenceDataBookingTypes() {
+        stubPingForReferenceDataService();
+        stubFor(get(urlPathMatching(REFERENCE_DATA_BOOKING_TYPES_URL))
+                .willReturn(aResponse().withStatus(SC_OK)
+                        .withHeader("CPPID", UUID.randomUUID().toString())
+                        .withHeader("Content-Type", REFERENCE_DATA_BOOKING_TYPES_MEDIA_TYPE)
+                        .withBody(getPayload("stub-data/referencedata.query.booking-types.json"))));
     }
 
     public static void stubGetReferenceDataHearingTypes(final UUID hearingTypeId) {
