@@ -13,6 +13,8 @@ public class Hearing {
     private String startTime;
     private String hearingType;
     private String welshHearingType;
+    private String bookingType;
+    private String welshBookingType;
     private String caseNumber;
     private UUID caseId;
     private String prosecutorType;
@@ -72,6 +74,14 @@ public class Hearing {
         return welshHearingType;
     }
 
+    public String getBookingType() {
+        return bookingType;
+    }
+
+    public String getWelshBookingType() {
+        return welshBookingType;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -100,6 +110,8 @@ public class Hearing {
         private String startTime;
         private String hearingType;
         private String welshHearingType;
+        private String bookingType;
+        private String welshBookingType;
         private String caseNumber;
         private UUID caseId;
         private String prosecutorType;
@@ -130,6 +142,16 @@ public class Hearing {
 
         public Builder withWelshHearingType(String welshHearingType) {
             this.welshHearingType = welshHearingType;
+            return this;
+        }
+
+        public Builder withBookingType(final String bookingType) {
+            this.bookingType = bookingType;
+            return this;
+        }
+
+        public Builder withWelshBookingType(final String welshBookingType) {
+            this.welshBookingType = welshBookingType;
             return this;
         }
 
@@ -209,6 +231,8 @@ public class Hearing {
             hearing.sequence = this.sequence;
             hearing.hearingType = this.hearingType;
             hearing.welshHearingType = this.welshHearingType;
+            hearing.bookingType = this.bookingType;
+            hearing.welshBookingType = this.welshBookingType;
             hearing.caseNumber = this.caseNumber;
             hearing.startTime = this.startTime;
             hearing.prosecutorType = this.prosecutorType;
@@ -236,6 +260,8 @@ public class Hearing {
                 ", startTime='" + startTime + '\'' +
                 ", hearingType='" + hearingType + '\'' +
                 ", welshHearingType='" + welshHearingType + '\'' +
+                ", bookingType='" + bookingType + '\'' +
+                ", welshBookingType='" + welshBookingType + '\'' +
                 ", caseNumber='" + caseNumber + '\'' +
                 ", caseId='" + caseId + '\'' +
                 ", prosecutorType='" + prosecutorType + '\'' +
@@ -260,6 +286,8 @@ public class Hearing {
                 Objects.equals(startTime, hearing.startTime) &&
                 Objects.equals(hearingType, hearing.hearingType) &&
                 Objects.equals(welshHearingType, hearing.welshHearingType) &&
+                Objects.equals(bookingType, hearing.bookingType) &&
+                Objects.equals(welshBookingType, hearing.welshBookingType) &&
                 Objects.equals(caseNumber, hearing.caseNumber) &&
                 Objects.equals(caseId, hearing.caseId) &&
                 Objects.equals(prosecutorType, hearing.prosecutorType) &&
@@ -273,6 +301,6 @@ public class Hearing {
 
     @Override
     public int hashCode() {
-        return Objects.hash(sequence, reportingRestrictionReason, welshReportingRestrictionReason, startTime, hearingType, welshHearingType, caseNumber, caseId, prosecutorType, defendants, subject, id, panel, courtApplicationId, applicationOffences);
+        return Objects.hash(sequence, reportingRestrictionReason, welshReportingRestrictionReason, startTime, hearingType, welshHearingType, bookingType, welshBookingType, caseNumber, caseId, prosecutorType, defendants, subject, id, panel, courtApplicationId, applicationOffences);
     }
 }

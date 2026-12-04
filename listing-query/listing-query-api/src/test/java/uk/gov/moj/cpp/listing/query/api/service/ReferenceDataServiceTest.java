@@ -158,6 +158,34 @@ public class ReferenceDataServiceTest {
         assertThat(hearingTypesIdWelshDescriptionMap.get(hearingTypeId), is("welshtest"));
     }
 
+    /** Booking types are keyed by typeCode. */
+    @Test
+    public void getBookingTypesByCode() {
+        final JsonEnvelope eventEnvelope = generateEmptyEnvelope();
+        when(requester.requestAsAdmin(any(JsonEnvelope.class))).thenReturn(createEnvelope(".", createObjectBuilder()
+                .add("bookingTypes", createArrayBuilder()
+                        .add(createObjectBuilder().add("id", randomUUID().toString()).add("typeCode", "VIDCVP").add("typeValue", "Video - CVP").add("validFrom", "2022-05-17"))
+                        .add(createObjectBuilder().add("id", randomUUID().toString()).add("typeCode", "TELCVP").add("typeValue", "Telephone - CVP").add("validFrom", "2022-05-17")))
+                .build()));
+
+        final Map<String, javax.json.JsonObject> bookingTypesByCode = referenceDataService.getBookingTypesByCode(eventEnvelope);
+
+        verify(requester).requestAsAdmin(argumentCaptorForRequestEnvelope.capture());
+        assertThat(argumentCaptorForRequestEnvelope.getValue().metadata().name(), is("referencedata.query.booking-types"));
+        assertThat(bookingTypesByCode.entrySet(), hasSize(2));
+        assertThat(bookingTypesByCode.get("VIDCVP").getString("typeValue"), is("Video - CVP"));
+        assertThat(bookingTypesByCode.get("TELCVP").getString("typeValue"), is("Telephone - CVP"));
+    }
+
+    @Test
+    public void getBookingTypesByCodeIsEmptyWhenReferenceDataReturnsNone() {
+        when(requester.requestAsAdmin(any(JsonEnvelope.class))).thenReturn(createEnvelope(".", createObjectBuilder()
+                .add("bookingTypes", createArrayBuilder())
+                .build()));
+
+        assertThat(referenceDataService.getBookingTypesByCode(generateEmptyEnvelope()).entrySet(), hasSize(0));
+    }
+
     private JsonEnvelope generateEmptyEnvelope() {
         return createEnvelope(".", createObjectBuilder().build());
     }

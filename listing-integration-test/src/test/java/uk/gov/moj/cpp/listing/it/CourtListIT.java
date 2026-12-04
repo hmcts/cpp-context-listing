@@ -15,6 +15,7 @@ import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHea
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubProvisionalBookingWithCustomParams;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.getRandomCourtCenterId;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.getRandomCourtRoomId;
+import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDataBookingTypes;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDataCourtMappings;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDataHearingTypes;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubOrganisationUnit;
@@ -427,4 +428,59 @@ public class CourtListIT extends AbstractIT {
         courtListSteps.verifyCourtListRequestedAndIsCorrectJsonWithJmsDelay(BENCH, "BenchAndStandardCourtList", new Matcher[0]);
     }
 
+    // CVP booking type on Standard and Bench lists
+
+    private ListCourtHearingSteps listAllocatedHearingWithBookingType(final String bookingType) {
+        stubGetReferenceDataBookingTypes();
+        final ListCourtHearingSteps steps = ListCourtHearingSteps.allocatableAtListingSteps();
+        steps.whenCaseIsSubmittedForListingWithBookingType(bookingType);
+        steps.verifyHearingListedFromAPIWithJmsDelay(ALLOCATED);
+        return steps;
+    }
+
+    private void verifyCourtListPayload(final String listId, final HearingData hearingData, final Matcher... matchers) {
+        courtListSteps.verifyCourtListRequestedAndIsCorrectJsonWithExParte(listId, matchers,
+                hearingData.getCourtCentreId(), hearingData.getCourtRoomId(),
+                hearingData.getHearingStartDate().format(DATE_TIME_FORMATTER), hearingData.getHearingEndDate().format(DATE_TIME_FORMATTER));
+    }
+
+    private static String hearingPath(final HearingData hearingData) {
+        return "$.hearingDates[0].courtRooms[0].timeslots[0].hearings[?(@.id=='" + hearingData.getId() + "')]";
+    }
+
+    /** No Welsh label in reference data, so falls back to English. */
+    @Test
+    public void generateStandardAndBenchListsWithVideoCvpBookingTypeLineAndPublicListUnchanged() {
+        final HearingData hearingData = listAllocatedHearingWithBookingType("VIDCVP").getHearingsData().getHearingData().get(0);
+
+        for (final String listId : new String[]{STANDARD, BENCH}) {
+            verifyCourtListPayload(listId, hearingData,
+                    withJsonPath(hearingPath(hearingData) + ".bookingType", contains("Video - CVP")),
+                    withJsonPath(hearingPath(hearingData) + ".welshBookingType", contains("Video - CVP")));
+        }
+        // absent indefinite path reads as empty list
+        verifyCourtListPayload(PUBLIC, hearingData,
+                withJsonPath(hearingPath(hearingData) + ".id", contains(hearingData.getId().toString())),
+                withJsonPath("$..bookingType", org.hamcrest.Matchers.empty()),
+                withJsonPath("$..welshBookingType", org.hamcrest.Matchers.empty()));
+    }
+
+    @Test
+    public void generateBenchListWithTelephoneCvpBookingTypeLine() {
+        final HearingData hearingData = listAllocatedHearingWithBookingType("TELCVP").getHearingsData().getHearingData().get(0);
+
+        verifyCourtListPayload(BENCH, hearingData,
+                withJsonPath(hearingPath(hearingData) + ".bookingType", contains("Telephone - CVP")),
+                withJsonPath(hearingPath(hearingData) + ".welshBookingType", contains("Telephone - CVP")));
+    }
+
+    /** Non-CVP booking type: no line. */
+    @Test
+    public void generateStandardListWithoutBookingTypeLineForNonCvpBookingType() {
+        final HearingData hearingData = listAllocatedHearingWithBookingType("VID").getHearingsData().getHearingData().get(0);
+
+        verifyCourtListPayload(STANDARD, hearingData,
+                withJsonPath(hearingPath(hearingData) + ".id", contains(hearingData.getId().toString())),
+                withJsonPath(hearingPath(hearingData) + ".bookingType", org.hamcrest.Matchers.empty()));
+    }
 }

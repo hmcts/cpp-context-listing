@@ -36,6 +36,9 @@ public class ReferenceDataService {
     private static final String HEARING_TYPE_ID = "id";
     private static final String REFERENCEDATA_QUERY_HEARING_TYPES = "referencedata.query.hearing-types";
     private static final String WELSH_HEARING_DESCRIPTION = "welshHearingDescription";
+    private static final String REFERENCEDATA_QUERY_BOOKING_TYPES = "referencedata.query.booking-types";
+    private static final String BOOKING_TYPES_ARRAY = "bookingTypes";
+    private static final String BOOKING_TYPE_CODE = "typeCode";
     private static final String REFERENCEDATA_QUERY_PROSECUTOR = "referencedata.query.prosecutor";
 
     @Inject
@@ -102,6 +105,25 @@ public class ReferenceDataService {
         hearingTypes.getValuesAs(JsonObject.class).stream().forEach(hearingType ->
                 hearingTypesMap.put(hearingType.getString(HEARING_TYPE_ID), hearingType.getString(WELSH_HEARING_DESCRIPTION)));
         return hearingTypesMap;
+    }
+
+    /** Booking types keyed by typeCode. */
+    public Map<String, JsonObject> getBookingTypesByCode(final JsonEnvelope envelope) {
+        LOGGER.info("'{}' request", REFERENCEDATA_QUERY_BOOKING_TYPES);
+
+        final Envelope<JsonObject> requestEnvelope = Enveloper.envelop(createObjectBuilder().build())
+                .withName(REFERENCEDATA_QUERY_BOOKING_TYPES)
+                .withMetadataFrom(envelope);
+
+        final JsonEnvelope bookingTypesEnvelope = requester.requestAsAdmin(envelopeFrom(requestEnvelope.metadata(), requestEnvelope.payload()));
+        final JsonArray bookingTypes = bookingTypesEnvelope.payloadAsJsonObject().getJsonArray(BOOKING_TYPES_ARRAY);
+        final Map<String, JsonObject> bookingTypesByCode = new HashMap<>();
+        if (bookingTypes != null) {
+            bookingTypes.getValuesAs(JsonObject.class).stream()
+                    .filter(bookingType -> bookingType.containsKey(BOOKING_TYPE_CODE))
+                    .forEach(bookingType -> bookingTypesByCode.putIfAbsent(bookingType.getString(BOOKING_TYPE_CODE), bookingType));
+        }
+        return bookingTypesByCode;
     }
 
 }
