@@ -277,7 +277,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         }
 
         final int aggregatedDuration = calculateAggregatedDuration(hearing);
-        LOGGER.info("[CROWN-ENRICH][CourtSchedule-First] Update hearingId: {}, aggregatedDuration={}, isMultiDay={}",
+        LOGGER.info("[CROWN-ENRICH][CourtSchedule-First] Update hearingId: {}, aggregatedDuration={}, overOneCourtDay={}",
                 hearing.getHearingId(), aggregatedDuration, aggregatedDuration > HearingDurationEnrichmentService.MINUTES_IN_DAY);
 
         // Delegate to existing enrichCrownUpdateHearing which already handles multi-day vs single-day
