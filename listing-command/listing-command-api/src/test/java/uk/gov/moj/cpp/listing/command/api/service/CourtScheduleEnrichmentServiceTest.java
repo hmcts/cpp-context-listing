@@ -61,6 +61,7 @@ import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 
+import javax.json.JsonArrayBuilder;
 import javax.json.JsonObject;
 import javax.ws.rs.core.Response;
 
@@ -4991,7 +4992,7 @@ class CourtScheduleEnrichmentServiceTest {
 
         verify(hearingSlotsService).multiDaySearchAndBook(anyMap());
         verify(hearingSlotsService).listHearingInCourtSessions(any(JsonObject.class));
-        verify(hearingSlotsService, never()).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
         assertThat(result.getHearingDays().size(), is(3));
         result.getHearingDays().forEach(day -> assertThat(day.getCourtRoomId(), is(courtRoomId)));
     }
@@ -5353,7 +5354,7 @@ class CourtScheduleEnrichmentServiceTest {
 
         verify(hearingSlotsService).multiDaySearchAndBook(anyMap());
         verify(hearingSlotsService).listHearingInCourtSessions(any(JsonObject.class));
-        verify(hearingSlotsService, never()).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
         assertThat(result.getHearingDays().size(), is(2));
     }
 
@@ -5443,7 +5444,7 @@ class CourtScheduleEnrichmentServiceTest {
         // The critical assertions: multiDay path taken (not fallback, not single-day),
         // and hearingDays now contains the 3 sessions returned by courtscheduler (not the 58-day range).
         verify(hearingSlotsService).multiDaySearchAndBook(anyMap());
-        verify(hearingSlotsService, never()).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
         assertThat(result.getHearingDays().size(), is(3));
         // Each day carries 1080/3 = 360 minutes
         result.getHearingDays().forEach(day -> assertThat(day.getDurationMinutes(), is(360)));
@@ -8502,24 +8503,43 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     @Test
-    void shouldRejectWeekCommencingSessionMisuseFromTheSessionLookupAloneWithoutBooking() {
+    void shouldAcceptAWeekCommencingSessionOverOneCourtDayWhenABatchIsCheckedForMisuse() {
         final UUID weekCommencingId = UUID.randomUUID();
         final UUID courtHouseId = UUID.randomUUID();
         final LocalDate monday = LocalDate.of(2026, 12, 7);
-        final UpdateHearingForListing tooLong = weekCommencingSessionUpdate(UUID.randomUUID(), weekCommencingId, courtHouseId, null, monday, 720);
-        final JsonObject oneSession = JsonObjects.createObjectBuilder()
-                .add("courtSchedules", JsonObjects.createArrayBuilder().add(JsonObjects.createObjectBuilder().add("courtScheduleId", weekCommencingId.toString())))
+        final UpdateHearingForListing overOneCourtDay = weekCommencingSessionUpdate(UUID.randomUUID(), weekCommencingId, courtHouseId, null, monday, 720);
+        mockSessionLookup(weekCommencingSession(weekCommencingId, UUID.randomUUID(), courtHouseId, monday));
+
+        courtScheduleEnrichmentService.rejectWeekCommencingSessionMisuse(overOneCourtDay);
+
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService, never()).listHearingInCourtSessions(any());
+        verify(hearingSlotsService, never()).multiDaySearchAndBook(anyMap());
+    }
+
+    @Test
+    void shouldRejectALongWeekCommencingSessionSentWithAnotherSessionWhenABatchIsCheckedForMisuse() {
+        final UUID weekCommencingId = UUID.randomUUID();
+        final UUID fixedId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing mixed = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(UUID.randomUUID())
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withCourtCentreId(courtHouseId)
+                .withStartDate(monday)
+                .withEndDate(monday.plusDays(1))
+                .withNonDefaultDays(Arrays.asList(
+                        sessionCarrier(weekCommencingId, courtHouseId, monday, 600),
+                        sessionCarrier(fixedId, courtHouseId, monday.plusDays(1), 25)))
                 .build();
-        final Response csResponse = mock(Response.class);
-        when(csResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
-        when(hearingSlotsService.getCourtSchedulesById(anyMap())).thenReturn(csResponse);
-        when(objectToJsonObjectConverter.convert(csResponse.getEntity())).thenReturn(oneSession);
-        when(jsonObjectConverter.convert(any(JsonObject.class), eq(CourtSchedule.class)))
-                .thenReturn(weekCommencingSession(weekCommencingId, UUID.randomUUID(), courtHouseId, monday));
+        mockSessionLookup(
+                weekCommencingSession(weekCommencingId, UUID.randomUUID(), courtHouseId, monday),
+                buildCourtSchedule(fixedId, UUID.randomUUID(), courtHouseId, monday.plusDays(1), false));
 
-        final BadRequestException rejected = assertThrows(BadRequestException.class, () -> courtScheduleEnrichmentService.rejectWeekCommencingSessionMisuse(tooLong));
+        final BadRequestException rejected = assertThrows(BadRequestException.class, () -> courtScheduleEnrichmentService.rejectWeekCommencingSessionMisuse(mixed));
 
-        assertThat(rejected.getMessage(), containsString("a week commencing session cannot take more than one court day"));
+        assertThat(rejected.getMessage(), containsString("a week commencing session cannot be combined with another session"));
         verify(hearingSlotsService, never()).listHearingInCourtSessions(any());
         verify(hearingSlotsService, never()).multiDaySearchAndBook(anyMap());
     }
@@ -8557,24 +8577,383 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     @Test
-    void shouldTellAMultiDayCrownUpdateFromASingleDayOne() {
+    void shouldKeepAnUpdateOf361MinutesOnAWeekCommencingSessionOnOneDayWhenAVirtualDayCarriesIt() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
         final UUID courtHouseId = UUID.randomUUID();
         final LocalDate monday = LocalDate.of(2026, 12, 7);
-        final UpdateHearingForListing oneCourtDay = weekCommencingSessionUpdate(UUID.randomUUID(), UUID.randomUUID(), courtHouseId, null, monday, 360);
-        final UpdateHearingForListing overOneCourtDay = weekCommencingSessionUpdate(UUID.randomUUID(), UUID.randomUUID(), courtHouseId, null, monday, 361);
-        final UpdateHearingForListing twoHearingDays = UpdateHearingForListing.updateHearingForListing()
+
+        assertUpdateStaysOnOneWeekCommencingDay(
+                weekCommencingSessionUpdate(hearingId, courtScheduleId, courtHouseId, null, monday, 361), courtScheduleId, courtHouseId, monday, 361);
+    }
+
+    @Test
+    void shouldKeepAnUpdateOf600MinutesOnAWeekCommencingSessionOnOneDayWhenAVirtualDayCarriesIt() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+
+        assertUpdateStaysOnOneWeekCommencingDay(
+                weekCommencingSessionUpdate(hearingId, courtScheduleId, courtHouseId, courtRoomId, monday, 600), courtScheduleId, courtHouseId, monday, 600);
+    }
+
+    @Test
+    void shouldKeepAnUpdateOf361MinutesOnAWeekCommencingSessionOnOneDayWhenAHearingDayCarriesIt() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+
+        assertUpdateStaysOnOneWeekCommencingDay(
+                hearingDaySessionUpdate(hearingId, courtScheduleId, courtHouseId, monday, 361), courtScheduleId, courtHouseId, monday, 361);
+    }
+
+    @Test
+    void shouldKeepAnUpdateOf600MinutesOnAWeekCommencingSessionOnOneDayWhenAHearingDayCarriesIt() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+
+        assertUpdateStaysOnOneWeekCommencingDay(
+                hearingDaySessionUpdate(hearingId, courtScheduleId, courtHouseId, monday, 600), courtScheduleId, courtHouseId, monday, 600);
+    }
+
+    @Test
+    void shouldKeepTheStoredWeekWhenAWeekCommencingHearingIsUpdatedToMoreThanOneCourtDayOnTheSessionItAlreadyHas() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final JsonEnvelope envelope = mock(JsonEnvelope.class);
+        final UpdateHearingForListing hearing = weekCommencingSessionUpdate(hearingId, courtScheduleId, courtHouseId, null, monday, 600);
+        final ArgumentCaptor<List<HearingDay>> listedDays = mockSessionLookupAndListing(
+                courtScheduleId, weekCommencingSession(courtScheduleId, UUID.randomUUID(), courtHouseId, monday), 600);
+        when(hearingLookupService.findHearing(hearingId, envelope)).thenReturn(Optional.of(storedWeekCommencingHearing(courtScheduleId, "2026-12-14", "2026-12-20", 1)));
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing, envelope);
+
+        assertThat(result.getWeekCommencingStartDate(), is(LocalDate.of(2026, 12, 14)));
+        assertThat(result.getWeekCommencingEndDate(), is(LocalDate.of(2026, 12, 20)));
+        assertThat(result.getHearingDays().size(), is(1));
+        assertThat(listedDays.getValue().get(0).getDurationMinutes(), is(600));
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService, never()).multiDaySearchAndBook(anyMap());
+    }
+
+    @Test
+    void shouldRejectALongWeekCommencingSessionSentWithAnotherSessionBeforeAnythingIsBooked() {
+        final UUID weekCommencingId = UUID.randomUUID();
+        final UUID fixedId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing hearing = UpdateHearingForListing.updateHearingForListing()
                 .withHearingId(UUID.randomUUID())
                 .withJurisdictionType(JurisdictionType.CROWN)
+                .withCourtCentreId(courtHouseId)
+                .withStartDate(monday)
+                .withEndDate(monday.plusDays(1))
                 .withHearingDays(Arrays.asList(
-                        HearingDay.hearingDay().withCourtScheduleId(UUID.randomUUID()).withHearingDate(monday).withDurationMinutes(200).build(),
-                        HearingDay.hearingDay().withCourtScheduleId(UUID.randomUUID()).withHearingDate(monday.plusDays(1)).withDurationMinutes(200).build()))
+                        HearingDay.hearingDay().withCourtScheduleId(weekCommencingId).withHearingDate(monday).withDurationMinutes(360).build(),
+                        HearingDay.hearingDay().withCourtScheduleId(fixedId).withHearingDate(monday.plusDays(1)).withDurationMinutes(360).build()))
                 .build();
-        final UpdateHearingForListing weekCommencingFields = UpdateHearingForListing.updateHearingForListing()
-                .withValuesFrom(twoHearingDays).withWeekCommencingStartDate(monday).build();
+        mockSessionLookup(
+                weekCommencingSession(weekCommencingId, UUID.randomUUID(), courtHouseId, monday),
+                buildCourtSchedule(fixedId, UUID.randomUUID(), courtHouseId, monday.plusDays(1), false));
 
-        assertThat(courtScheduleEnrichmentService.isMultiDayCrownUpdate(oneCourtDay), is(false));
-        assertThat(courtScheduleEnrichmentService.isMultiDayCrownUpdate(overOneCourtDay), is(true));
-        assertThat(courtScheduleEnrichmentService.isMultiDayCrownUpdate(twoHearingDays), is(true));
-        assertThat(courtScheduleEnrichmentService.isMultiDayCrownUpdate(weekCommencingFields), is(false));
+        final BadRequestException rejected = assertThrows(BadRequestException.class,
+                () -> courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing, mock(JsonEnvelope.class)));
+
+        assertThat(rejected.getMessage(), containsString("a week commencing session cannot be combined with another session"));
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService, never()).multiDaySearchAndBook(anyMap());
+        verify(hearingSlotsService, never()).listHearingInCourtSessions(any());
+    }
+
+    @Test
+    void shouldStillBookAMultiDayRunWhenTheSessionOfAnUpdateOverOneCourtDayCannotBeLookedUp() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing hearing = weekCommencingSessionUpdate(hearingId, courtScheduleId, courtHouseId, null, monday, 600);
+        final Response failed = mock(Response.class);
+        when(failed.getStatus()).thenReturn(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+        when(hearingSlotsService.getCourtSchedulesById(anyMap())).thenReturn(failed);
+        final Response noRun = mock(Response.class);
+        when(noRun.getStatus()).thenReturn(HttpStatus.SC_OK);
+        when(hearingSlotsService.multiDaySearchAndBook(anyMap())).thenReturn(noRun);
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+
+        final ArgumentCaptor<Map<String, String>> booking = ArgumentCaptor.forClass(Map.class);
+        verify(hearingSlotsService).multiDaySearchAndBook(booking.capture());
+        assertThat(booking.getValue().get("courtScheduleId"), is(courtScheduleId.toString()));
+        assertThat(booking.getValue().get("durationInMinutes"), is("600"));
+        assertNull(result.getWeekCommencingStartDate());
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService, never()).listHearingInCourtSessions(any());
+    }
+
+    @Test
+    void shouldStillBookAMultiDayRunForAnUpdateOverOneCourtDayOnAFixedDateSession() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final UpdateHearingForListing hearing = weekCommencingSessionUpdate(hearingId, courtScheduleId, courtHouseId, null, monday, 361);
+        mockSessionLookup(buildCourtSchedule(courtScheduleId, UUID.randomUUID(), courtHouseId, monday, false));
+        final Response noRun = mock(Response.class);
+        when(noRun.getStatus()).thenReturn(HttpStatus.SC_ACCEPTED);
+        when(hearingSlotsService.multiDaySearchAndBook(anyMap())).thenReturn(noRun);
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+
+        final ArgumentCaptor<Map<String, String>> booking = ArgumentCaptor.forClass(Map.class);
+        verify(hearingSlotsService).multiDaySearchAndBook(booking.capture());
+        assertThat(booking.getValue().get("courtScheduleId"), is(courtScheduleId.toString()));
+        assertThat(booking.getValue().get("durationInMinutes"), is("361"));
+        assertNull(result.getWeekCommencingStartDate());
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService, never()).listHearingInCourtSessions(any());
+    }
+
+    @Test
+    void shouldKeepAnUpdateOfExactlyOneCourtDayOnAFixedDateSessionOffTheMultiDayBooking() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate sessionDate = LocalDate.of(2026, 12, 9);
+        final UpdateHearingForListing hearing = weekCommencingSessionUpdate(hearingId, courtScheduleId, courtHouseId, null, sessionDate, 360);
+        final ArgumentCaptor<List<HearingDay>> listedDays = mockSessionLookupAndListing(
+                courtScheduleId, buildCourtSchedule(courtScheduleId, UUID.randomUUID(), courtHouseId, sessionDate, false), 360);
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+
+        assertNull(result.getWeekCommencingStartDate());
+        assertThat(result.getStartDate(), is(sessionDate));
+        assertThat(listedDays.getValue().get(0).getDurationMinutes(), is(360));
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService, never()).multiDaySearchAndBook(anyMap());
+    }
+
+    @Test
+    void shouldListACrownHearingOf361MinutesOnOneDayWhenItCarriesAWeekCommencingDateAndABookedSlot() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final HearingListingNeeds hearing = HearingListingNeeds.hearingListingNeeds()
+                .withValuesFrom(crownHearingWithBookedSlot(courtScheduleId, courtHouseId, monday, 361))
+                .withWeekCommencingDate(WeekCommencingDate.weekCommencingDate().withStartDate(monday.toString()).withDuration(1).build())
+                .build();
+
+        assertHearingIsListedOnOneDayOfItsSession(hearing, courtScheduleId, buildCourtSchedule(courtScheduleId, UUID.randomUUID(), courtHouseId, monday, true), 361);
+    }
+
+    @Test
+    void shouldListACrownHearingOf600MinutesOnOneDayWhenItCarriesAWeekCommencingDateAndABookedSlot() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final HearingListingNeeds hearing = HearingListingNeeds.hearingListingNeeds()
+                .withValuesFrom(crownHearingWithBookedSlot(courtScheduleId, courtHouseId, monday, 600))
+                .withWeekCommencingDate(WeekCommencingDate.weekCommencingDate().withStartDate(monday.toString()).withDuration(1).build())
+                .build();
+
+        assertHearingIsListedOnOneDayOfItsSession(hearing, courtScheduleId, buildCourtSchedule(courtScheduleId, UUID.randomUUID(), courtHouseId, monday, true), 600);
+    }
+
+    @Test
+    void shouldListACrownHearingOf600MinutesOnOneDayWhenItsBookedSlotIsAWeekCommencingSessionAndItCarriesNoWeekCommencingDate() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+
+        assertHearingIsListedOnOneDayOfItsSession(crownHearingWithBookedSlot(courtScheduleId, courtHouseId, monday, 600),
+                courtScheduleId, weekCommencingSession(courtScheduleId, UUID.randomUUID(), courtHouseId, monday), 600);
+    }
+
+    @Test
+    void shouldListACrownHearingOf600MinutesOnOneDayWhenItsBookingReferenceResolvesToAWeekCommencingSession() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID bookingReference = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final CourtSchedule session = weekCommencingSession(courtScheduleId, UUID.randomUUID(), courtHouseId, monday);
+        final HearingListingNeeds submitted = HearingListingNeeds.hearingListingNeeds()
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withId(hearingId)
+                .withBookingReference(bookingReference)
+                .withEstimatedMinutes(600)
+                .withCourtCentre(CourtCentre.courtCentre().withId(courtHouseId).build())
+                .build();
+        when(courtSchedulerService.getCourtSchedulesByProvisionalBookingId(bookingReference.toString())).thenReturn(Collections.singletonList(session));
+
+        final HearingListingNeeds promoted = courtScheduleEnrichmentService.promoteCrownBookingReferenceToBookedSlot(submitted, mock(JsonEnvelope.class));
+
+        assertThat(promoted.getWeekCommencingDate(), is(nullValue()));
+        assertThat(promoted.getBookedSlots().get(0).getDuration(), is(600));
+        assertHearingIsListedOnOneDayOfItsSession(promoted, courtScheduleId, session, 600);
+    }
+
+    @Test
+    void shouldListACrownHearingOfExactlyOneCourtDayOnItsFixedDateSessionWithoutAMultiDayBooking() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate sessionDate = LocalDate.of(2026, 12, 9);
+
+        assertHearingIsListedOnOneDayOfItsSession(crownHearingWithBookedSlot(courtScheduleId, courtHouseId, sessionDate, 360),
+                courtScheduleId, buildCourtSchedule(courtScheduleId, UUID.randomUUID(), courtHouseId, sessionDate, false), 360);
+    }
+
+    @Test
+    void shouldStillBookAMultiDayRunForACrownHearingOverOneCourtDayWhenItsBookedSlotIsAFixedDateSession() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final HearingListingNeeds hearing = crownHearingWithBookedSlot(courtScheduleId, courtHouseId, monday, 361);
+        mockSessionLookup(buildCourtSchedule(courtScheduleId, UUID.randomUUID(), courtHouseId, monday, false));
+        final Response noRun = mock(Response.class);
+        when(noRun.getStatus()).thenReturn(HttpStatus.SC_ACCEPTED);
+        when(hearingSlotsService.multiDaySearchAndBook(anyMap())).thenReturn(noRun);
+
+        courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+
+        final ArgumentCaptor<Map<String, String>> booking = ArgumentCaptor.forClass(Map.class);
+        verify(hearingSlotsService).multiDaySearchAndBook(booking.capture());
+        assertThat(booking.getValue().get("courtScheduleId"), is(courtScheduleId.toString()));
+        assertThat(booking.getValue().get("durationInMinutes"), is("361"));
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService, never()).listHearingInCourtSessions(any());
+    }
+
+    @Test
+    void shouldStillBookAMultiDayRunForACrownHearingOverOneCourtDayWhenItsSessionCannotBeLookedUp() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final HearingListingNeeds hearing = crownHearingWithBookedSlot(courtScheduleId, courtHouseId, monday, 600);
+        final Response failed = mock(Response.class);
+        when(failed.getStatus()).thenReturn(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+        when(hearingSlotsService.getCourtSchedulesById(anyMap())).thenReturn(failed);
+        final Response noRun = mock(Response.class);
+        when(noRun.getStatus()).thenReturn(HttpStatus.SC_ACCEPTED);
+        when(hearingSlotsService.multiDaySearchAndBook(anyMap())).thenReturn(noRun);
+
+        courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+
+        final ArgumentCaptor<Map<String, String>> booking = ArgumentCaptor.forClass(Map.class);
+        verify(hearingSlotsService).multiDaySearchAndBook(booking.capture());
+        assertThat(booking.getValue().get("durationInMinutes"), is("600"));
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService, never()).listHearingInCourtSessions(any());
+    }
+
+    private void assertUpdateStaysOnOneWeekCommencingDay(final UpdateHearingForListing hearing, final UUID courtScheduleId, final UUID courtHouseId,
+                                                         final LocalDate monday, final int minutes) {
+        final ArgumentCaptor<List<HearingDay>> listedDays = mockSessionLookupAndListing(
+                courtScheduleId, weekCommencingSession(courtScheduleId, UUID.randomUUID(), courtHouseId, monday), minutes);
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+
+        assertThat(result.getWeekCommencingStartDate(), is(monday));
+        assertThat(result.getWeekCommencingEndDate(), is(monday.plusDays(6)));
+        assertThat(result.getWeekCommencingDurationInWeeks(), is(1));
+        assertNull(result.getStartDate());
+        assertNull(result.getEndDate());
+        assertNull(result.getCourtRoomId());
+        assertThat(result.getHearingDays().size(), is(1));
+        assertThat(result.getHearingDays().get(0).getCourtScheduleId(), is(courtScheduleId));
+        assertThat(result.getHearingDays().get(0).getHearingDate(), is(monday));
+        assertThat(listedDays.getValue().size(), is(1));
+        assertThat(listedDays.getValue().get(0).getCourtScheduleId(), is(courtScheduleId));
+        assertThat(listedDays.getValue().get(0).getDurationMinutes(), is(minutes));
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService).listHearingInCourtSessions(any(JsonObject.class));
+        verify(hearingSlotsService, never()).multiDaySearchAndBook(anyMap());
+    }
+
+    private void assertHearingIsListedOnOneDayOfItsSession(final HearingListingNeeds hearing, final UUID courtScheduleId, final CourtSchedule session, final int minutes) {
+        final ArgumentCaptor<List<HearingDay>> listedDays = mockSessionLookupAndListing(courtScheduleId, session, minutes);
+
+        final HearingListingNeeds result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+
+        assertThat(result.getHearingDays().size(), is(1));
+        assertThat(result.getHearingDays().get(0).getCourtScheduleId(), is(courtScheduleId));
+        assertThat(result.getHearingDays().get(0).getHearingDate(), is(session.getSessionDate()));
+        assertThat(listedDays.getValue().size(), is(1));
+        assertThat(listedDays.getValue().get(0).getCourtScheduleId(), is(courtScheduleId));
+        assertThat(listedDays.getValue().get(0).getDurationMinutes(), is(minutes));
+        verify(hearingSlotsService).getCourtSchedulesById(anyMap());
+        verify(hearingSlotsService).listHearingInCourtSessions(any(JsonObject.class));
+        verify(hearingSlotsService, never()).multiDaySearchAndBook(anyMap());
+    }
+
+    private UpdateHearingForListing hearingDaySessionUpdate(final UUID hearingId, final UUID courtScheduleId, final UUID courtCentreId,
+                                                            final LocalDate sessionDate, final int duration) {
+        return UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(hearingId)
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withCourtCentreId(courtCentreId)
+                .withStartDate(sessionDate)
+                .withEndDate(sessionDate)
+                .withHearingDays(Collections.singletonList(
+                        HearingDay.hearingDay().withCourtScheduleId(courtScheduleId).withHearingDate(sessionDate).withDurationMinutes(duration).build()))
+                .build();
+    }
+
+    private HearingListingNeeds crownHearingWithBookedSlot(final UUID courtScheduleId, final UUID courtHouseId, final LocalDate sessionDate, final int duration) {
+        return HearingListingNeeds.hearingListingNeeds()
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withId(UUID.randomUUID())
+                .withCourtCentre(CourtCentre.courtCentre().withId(courtHouseId).build())
+                .withBookedSlots(Collections.singletonList(RotaSlot.rotaSlot()
+                        .withCourtScheduleId(courtScheduleId.toString())
+                        .withCourtCentreId(courtHouseId.toString())
+                        .withStartTime(ZonedDateTime.of(sessionDate.atTime(10, 0), ZoneOffset.UTC))
+                        .withDuration(duration)
+                        .build()))
+                .build();
+    }
+
+    private void mockSessionLookup(final CourtSchedule first, final CourtSchedule... others) {
+        final JsonArrayBuilder found = JsonObjects.createArrayBuilder()
+                .add(JsonObjects.createObjectBuilder().add("courtScheduleId", first.getCourtScheduleId()));
+        for (final CourtSchedule other : others) {
+            found.add(JsonObjects.createObjectBuilder().add("courtScheduleId", other.getCourtScheduleId()));
+        }
+        final Response csResponse = mock(Response.class);
+        when(csResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
+        when(hearingSlotsService.getCourtSchedulesById(anyMap())).thenReturn(csResponse);
+        when(objectToJsonObjectConverter.convert(csResponse.getEntity())).thenReturn(JsonObjects.createObjectBuilder().add("courtSchedules", found).build());
+        when(jsonObjectConverter.convert(any(JsonObject.class), eq(CourtSchedule.class))).thenReturn(first, others);
+    }
+
+    private ArgumentCaptor<List<HearingDay>> mockSessionLookupAndListing(final UUID courtScheduleId, final CourtSchedule session, final int listedMinutes) {
+        mockSessionLookup(session);
+        final JsonObject listJson = JsonObjects.createObjectBuilder()
+                .add("hearings", JsonObjects.createArrayBuilder().add(buildListHearingJson(courtScheduleId, session.getHearingStartTime(), listedMinutes)))
+                .build();
+        final Response listResponse = mock(Response.class);
+        when(listResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
+        when(listResponse.getEntity()).thenReturn(listJson);
+        when(hearingSlotsService.listHearingInCourtSessions(any(JsonObject.class))).thenReturn(listResponse);
+        when(objectToJsonObjectConverter.convert(listJson)).thenReturn(listJson);
+        when(jsonObjectConverter.convert(any(JsonObject.class), eq(ListUpdateHearing.class)))
+                .thenAnswer(inv -> {
+                    final JsonObject jo = inv.getArgument(0);
+                    final ListUpdateHearing luh = new ListUpdateHearing();
+                    luh.setCourtScheduleId(jo.getString("courtScheduleId"));
+                    luh.setHearingStartTime(jo.getString("hearingStartTime"));
+                    luh.setDuration(jo.getInt("duration"));
+                    return luh;
+                });
+        final ArgumentCaptor<List<HearingDay>> listedDays = ArgumentCaptor.forClass(List.class);
+        when(slotsToJsonStringConverter.convertHearingDaysToCourtScheduleIdsJson(listedDays.capture()))
+                .thenReturn(JsonObjects.createArrayBuilder().add(courtScheduleId.toString()).build());
+        return listedDays;
     }
 }

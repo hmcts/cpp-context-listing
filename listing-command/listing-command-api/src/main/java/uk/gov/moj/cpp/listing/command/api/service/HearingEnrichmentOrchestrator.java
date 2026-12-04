@@ -126,7 +126,6 @@ public class HearingEnrichmentOrchestrator {
                 // resolve them via enrichCrownCourtScheduleFirst — the pre-d62d3446 behaviour — rather than
                 // asking courtscheduler to find/extend slots via extend-multiday-hearing.
                 // WeekCommencing payloads skip this branch — they have their own enrichment rules.
-                rejectWeekCommencingSessionInMultiDayRequest(hearing);
                 UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing, envelope);
                 UpdateHearingForListing withHearingDays = hearingDaysEnrichmentService.enrichHearing(withCourtSchedules, envelope);
                 enrichedHearing = hearingDurationEnrichmentService.enrichWithDurationForUpdate(withHearingDays, envelope);
@@ -173,7 +172,6 @@ public class HearingEnrichmentOrchestrator {
             } else if (!isWeekCommencingHearing(hearing) && hasCourtScheduleId(hearing)) {
                 // courtScheduleId submitted → CourtSchedule-first flow (pre-d62d3446 behaviour).
                 // See enrichUpdateHearingForListing(hearing, envelope) for rationale.
-                rejectWeekCommencingSessionInMultiDayRequest(hearing);
                 UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing, envelope);
                 UpdateHearingForListing withHearingDays = hearingDaysEnrichmentService.enrichHearing(withCourtSchedules, envelope, courtCentreDetails);
                 enrichedHearing = hearingDurationEnrichmentService.enrichWithDurationForUpdate(withHearingDays, envelope);
@@ -293,12 +291,6 @@ public class HearingEnrichmentOrchestrator {
     public void rejectWeekCommencingSessionMisuse(final UpdateHearingForListing submittedHearing) {
         if (JurisdictionType.CROWN.equals(submittedHearing.getJurisdictionType())) {
             courtScheduleEnrichmentService.rejectWeekCommencingSessionMisuse(decidedBySessionWhenCrown(submittedHearing));
-        }
-    }
-
-    private void rejectWeekCommencingSessionInMultiDayRequest(final UpdateHearingForListing hearing) {
-        if (courtScheduleEnrichmentService.isMultiDayCrownUpdate(hearing)) {
-            courtScheduleEnrichmentService.rejectWeekCommencingSessionMisuse(hearing);
         }
     }
 

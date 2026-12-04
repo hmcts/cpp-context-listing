@@ -8,11 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import uk.gov.justice.core.courts.JurisdictionType;
@@ -23,7 +23,6 @@ import uk.gov.justice.listing.commands.HearingDay;
 import uk.gov.justice.listing.commands.HearingListingNeeds;
 import uk.gov.justice.listing.commands.NonDefaultDay;
 import uk.gov.justice.listing.commands.UpdateHearingForListing;
-import uk.gov.justice.services.adapter.rest.exception.BadRequestException;
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.moj.cpp.listing.common.crownfallback.CrownFallbackSource;
 
@@ -1252,21 +1251,37 @@ public class HearingEnrichmentOrchestratorTest {
     }
 
     @Test
-    public void shouldCheckAMultiDayCrownUpdateForAWeekCommencingSessionBeforeItIsBooked() {
-        final UpdateHearingForListing multiDay = crownUpdateWithSession(720);
-        when(courtScheduleEnrichmentService.isMultiDayCrownUpdate(multiDay)).thenReturn(true);
-        doThrow(new BadRequestException("a week commencing session cannot take more than one court day"))
-                .when(courtScheduleEnrichmentService).rejectWeekCommencingSessionMisuse(multiDay);
+    public void shouldLeaveTheSessionLookupOfACrownUpdateOverOneCourtDayToTheSessionRoute() {
+        final UpdateHearingForListing overOneCourtDay = crownUpdateWithSession(720);
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(overOneCourtDay, envelope)).thenReturn(overOneCourtDay);
+        when(hearingDaysEnrichmentService.enrichHearing(overOneCourtDay, envelope)).thenReturn(overOneCourtDay);
+        when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(overOneCourtDay, envelope)).thenReturn(overOneCourtDay);
 
-        assertThrows(BadRequestException.class, () -> orchestrator.enrichUpdateHearingForListing(multiDay, envelope));
+        final UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(overOneCourtDay, envelope);
 
-        verify(courtScheduleEnrichmentService, never()).enrichCrownCourtScheduleFirst(any(UpdateHearingForListing.class), any(JsonEnvelope.class));
+        assertThat(result, is(sameInstance(overOneCourtDay)));
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(overOneCourtDay, envelope);
+        verifyNoMoreInteractions(courtScheduleEnrichmentService);
+    }
+
+    @Test
+    public void shouldLeaveTheSessionLookupOfACrownUpdateOverOneCourtDayToTheSessionRouteWhenCourtCentreDetailsAreGiven() {
+        final UpdateHearingForListing overOneCourtDay = crownUpdateWithSession(720);
+        final CourtCentreDetails courtCentreDetails = CourtCentreDetails.courtCentreDetails().withDefaultDuration(30).build();
+        when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(overOneCourtDay, envelope)).thenReturn(overOneCourtDay);
+        when(hearingDaysEnrichmentService.enrichHearing(overOneCourtDay, envelope, courtCentreDetails)).thenReturn(overOneCourtDay);
+        when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(overOneCourtDay, envelope)).thenReturn(overOneCourtDay);
+
+        final UpdateHearingForListing result = orchestrator.enrichUpdateHearingForListing(overOneCourtDay, envelope, courtCentreDetails);
+
+        assertThat(result, is(sameInstance(overOneCourtDay)));
+        verify(courtScheduleEnrichmentService).enrichCrownCourtScheduleFirst(overOneCourtDay, envelope);
+        verifyNoMoreInteractions(courtScheduleEnrichmentService);
     }
 
     @Test
     public void shouldNotLookUpSessionsTwiceForASingleDayCrownUpdate() {
         final UpdateHearingForListing singleDay = crownUpdateWithSession(25);
-        when(courtScheduleEnrichmentService.isMultiDayCrownUpdate(singleDay)).thenReturn(false);
         when(courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(singleDay, envelope)).thenReturn(singleDay);
         when(hearingDaysEnrichmentService.enrichHearing(singleDay, envelope)).thenReturn(singleDay);
         when(hearingDurationEnrichmentService.enrichWithDurationForUpdate(singleDay, envelope)).thenReturn(singleDay);

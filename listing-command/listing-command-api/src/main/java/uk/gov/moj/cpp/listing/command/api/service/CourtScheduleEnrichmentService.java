@@ -170,8 +170,8 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
      * Called BEFORE HearingDays and Duration enrichment for CROWN hearings.
      *
      * Case 1: No courtScheduleId anywhere -> return unchanged
-     * Case 2: Has courtScheduleId + aggregated duration > 360 -> multiDaySearchAndBook
-     * Case 3: Has courtScheduleId + aggregated duration <= 360 -> listHearingInCourtSessions
+     * Case 2: Has courtScheduleId + aggregated duration > 360 on a session that is not week commencing -> multiDaySearchAndBook
+     * Case 3: Has courtScheduleId + aggregated duration <= 360, or a week commencing hearing of any duration -> listHearingInCourtSessions
      */
     public HearingListingNeeds enrichCrownCourtScheduleFirst(final HearingListingNeeds hearing) {
         return enrichCrownCourtScheduleFirst(hearing, CrownFallbackSource.LIST_COURT_HEARING);
@@ -195,7 +195,11 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         // resolution prefers hearingDays but falls through to bookedSlots where present.
 
         final int aggregatedDuration = calculateAggregatedDuration(hearing);
-        final boolean isMultiDay = aggregatedDuration > HearingDurationEnrichmentService.MINUTES_IN_DAY;
+        final boolean overOneCourtDay = aggregatedDuration > HearingDurationEnrichmentService.MINUTES_IN_DAY;
+        final List<CourtSchedule> sessionsOfLongRequest = overOneCourtDay && isNull(hearing.getWeekCommencingDate())
+                ? fetchCourtSchedulesByIds(collectSingleDayCourtScheduleIds(hearing))
+                : Collections.emptyList();
+        final boolean isMultiDay = overOneCourtDay && isNull(hearing.getWeekCommencingDate()) && !isOneWeekCommencingSession(sessionsOfLongRequest);
 
         LOGGER.info("[CROWN-ENRICH][CourtSchedule-First] hearingId: {}, aggregatedDuration={}, isMultiDay={} (threshold={})",
                 hearing.getId(), aggregatedDuration, isMultiDay, HearingDurationEnrichmentService.MINUTES_IN_DAY);
@@ -204,9 +208,12 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         if (isMultiDay) {
             LOGGER.info("[CROWN-ENRICH][CourtSchedule-First] Case 2: Multi-day -> multiDaySearchAndBook for hearingId: {}", hearing.getId());
             enrichmentResult = handleCrownMultiDayEnrichment(hearing, aggregatedDuration);
-        } else {
+        } else if (sessionsOfLongRequest.isEmpty()) {
             LOGGER.info("[CROWN-ENRICH][CourtSchedule-First] Case 3: Single-day -> listHearingInCourtSessions for hearingId: {}", hearing.getId());
             enrichmentResult = handleCrownSingleDayEnrichment(hearing);
+        } else {
+            LOGGER.info("[CROWN-ENRICH][CourtSchedule-First] Case 3: Week commencing session -> listHearingInCourtSessions for hearingId: {}", hearing.getId());
+            enrichmentResult = listCrownSingleDaySessions(hearing, sessionsOfLongRequest);
         }
 
         final List<HearingDay> enrichedHearingDays = enrichmentResult.getHearingDays();
@@ -270,7 +277,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         }
 
         final int aggregatedDuration = calculateAggregatedDuration(hearing);
-        LOGGER.info("[CROWN-ENRICH][CourtSchedule-First] Update hearingId: {}, aggregatedDuration={}, isMultiDay={}",
+        LOGGER.info("[CROWN-ENRICH][CourtSchedule-First] Update hearingId: {}, aggregatedDuration={}, overOneCourtDay={}",
                 hearing.getHearingId(), aggregatedDuration, aggregatedDuration > HearingDurationEnrichmentService.MINUTES_IN_DAY);
 
         // Delegate to existing enrichCrownUpdateHearing which already handles multi-day vs single-day
@@ -284,10 +291,8 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         }
     }
 
-    public boolean isMultiDayCrownUpdate(final UpdateHearingForListing rawHearing) {
-        final UpdateHearingForListing hearing = mergeCourtScheduleIdsFromNonDefaultDays(seedHearingDaysFromNonDefaultDaysIfEmpty(rawHearing));
-        return totalRequestedMinutes(hearing) > HearingDurationEnrichmentService.MINUTES_IN_DAY
-                && isNull(hearing.getWeekCommencingStartDate());
+    private static boolean isOneWeekCommencingSession(final List<CourtSchedule> sessions) {
+        return sessions.size() == 1 && sessions.get(0).isWeekCommencing();
     }
 
     private static int totalRequestedMinutes(final UpdateHearingForListing hearing) {
@@ -320,8 +325,14 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
                 ? clampToRequestedWindow(totalDuration, hearing.getStartDate(), hearing.getEndDate())
                 : totalDuration;
 
-        final boolean isMultiDay = totalDuration > HearingDurationEnrichmentService.MINUTES_IN_DAY
+        final boolean overOneCourtDay = totalDuration > HearingDurationEnrichmentService.MINUTES_IN_DAY
                 && isNull(hearing.getWeekCommencingStartDate());
+        final List<String> requestedCourtScheduleIds = CrownWeekCommencingUpdateRules.requestedCourtScheduleIds(rawHearing);
+        final List<CourtSchedule> sessionsOfLongRequest = overOneCourtDay && !requestedCourtScheduleIds.isEmpty()
+                ? fetchCourtSchedulesByIds(requestedCourtScheduleIds)
+                : Collections.emptyList();
+        final boolean isMultiDay = overOneCourtDay
+                && CrownWeekCommencingUpdateRules.singleWeekCommencingSession(rawHearing, sessionsOfLongRequest).isEmpty();
 
         // SPRDT-1273: a BLOCK-shaped multi-day update no longer needs a courtScheduleId anchor —
         // crown.search.and.book decides fresh-book / extend / shrink / move from the hearing's own
@@ -465,7 +476,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
             // getUpdateSlotsPayload call site above.
             enrichmentResult = listHearingSessionsAndExtractData(hearing.getHearingId(), expandedDays, null);
         } else {
-            final List<CourtSchedule> sessions = fetchCourtSchedulesByIds(CrownWeekCommencingUpdateRules.requestedCourtScheduleIds(rawHearing));
+            final List<CourtSchedule> sessions = overOneCourtDay ? sessionsOfLongRequest : fetchCourtSchedulesByIds(requestedCourtScheduleIds);
 
             if (isEmpty(sessions)) {
                 if (CrownWeekCommencingUpdateRules.isStoredAsWeekCommencing(storedHearing(hearing.getHearingId(), envelope))) {
@@ -1232,8 +1243,10 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
             return new EnrichmentResult(hearing.getHearingDays(), new ArrayList<>());
         }
 
-        final List<CourtSchedule> sessions = fetchCourtSchedulesByIds(courtScheduleIds);
+        return listCrownSingleDaySessions(hearing, fetchCourtSchedulesByIds(courtScheduleIds));
+    }
 
+    private EnrichmentResult listCrownSingleDaySessions(final HearingListingNeeds hearing, final List<CourtSchedule> sessions) {
         if (isEmpty(sessions)) {
             LOGGER.warn("CROWN single-day: failed to fetch court schedules for hearingId {}. Returning unchanged.", hearing.getId());
             return new EnrichmentResult(hearing.getHearingDays(), new ArrayList<>());

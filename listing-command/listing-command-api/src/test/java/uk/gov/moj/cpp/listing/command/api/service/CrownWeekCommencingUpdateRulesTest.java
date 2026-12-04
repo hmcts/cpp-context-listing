@@ -137,15 +137,34 @@ class CrownWeekCommencingUpdateRulesTest {
     }
 
     @Test
-    void shouldRejectAWeekCommencingSessionAskedForMoreThanOneCourtDay() {
-        final UpdateHearingForListing longNonDefaultDay = request().withNonDefaultDays(List.of(sessionDay(SESSION_ID, MONDAY, 361))).build();
-        final UpdateHearingForListing longHearingDay = request().withHearingDays(List.of(hearingDay(SESSION_ID, MONDAY, 720))).build();
-        final List<CourtSchedule> sessions = List.of(session(SESSION_ID, MONDAY, true));
+    void shouldAcceptAWeekCommencingSessionAskedForMoreThanOneCourtDay() {
+        final CourtSchedule session = session(SESSION_ID, MONDAY, true);
 
-        final BadRequestException rejected = assertThrows(BadRequestException.class,
-                () -> CrownWeekCommencingUpdateRules.singleWeekCommencingSession(longNonDefaultDay, sessions));
-        assertThat(rejected.getMessage(), containsString("a week commencing session cannot take more than one court day"));
-        assertThrows(BadRequestException.class, () -> CrownWeekCommencingUpdateRules.singleWeekCommencingSession(longHearingDay, sessions));
+        for (final int minutes : new int[]{360, 361, 600, 1800}) {
+            final UpdateHearingForListing longNonDefaultDay = request().withNonDefaultDays(List.of(sessionDay(SESSION_ID, MONDAY, minutes))).build();
+            final UpdateHearingForListing longHearingDay = request().withHearingDays(List.of(hearingDay(SESSION_ID, MONDAY, minutes))).build();
+
+            assertThat(CrownWeekCommencingUpdateRules.singleWeekCommencingSession(longNonDefaultDay, List.of(session)), is(Optional.of(session)));
+            assertThat(CrownWeekCommencingUpdateRules.singleWeekCommencingSession(longHearingDay, List.of(session)), is(Optional.of(session)));
+        }
+    }
+
+    @Test
+    void shouldStillRejectALongWeekCommencingSessionThatIsNotTheOnlySessionOrTheOnlyDay() {
+        final UpdateHearingForListing withAnotherSession = request()
+                .withNonDefaultDays(Arrays.asList(sessionDay(SESSION_ID, MONDAY, 600), sessionDay(OTHER_SESSION_ID, MONDAY.plusDays(1), 25)))
+                .build();
+        final UpdateHearingForListing onTwoDays = request()
+                .withHearingDays(Arrays.asList(hearingDay(SESSION_ID, MONDAY, 600), hearingDay(SESSION_ID, MONDAY.plusDays(1), 600)))
+                .build();
+
+        final BadRequestException combined = assertThrows(BadRequestException.class, () -> CrownWeekCommencingUpdateRules.singleWeekCommencingSession(withAnotherSession,
+                Arrays.asList(session(SESSION_ID, MONDAY, true), session(OTHER_SESSION_ID, MONDAY.plusDays(1), false))));
+        final BadRequestException twoDays = assertThrows(BadRequestException.class,
+                () -> CrownWeekCommencingUpdateRules.singleWeekCommencingSession(onTwoDays, List.of(session(SESSION_ID, MONDAY, true))));
+
+        assertThat(combined.getMessage(), containsString("a week commencing session cannot be combined with another session"));
+        assertThat(twoDays.getMessage(), containsString("a week commencing hearing has exactly one session day"));
     }
 
     @Test
