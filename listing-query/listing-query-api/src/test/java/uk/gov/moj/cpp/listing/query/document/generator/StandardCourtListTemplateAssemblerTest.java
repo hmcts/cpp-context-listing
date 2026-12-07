@@ -237,6 +237,8 @@ public class StandardCourtListTemplateAssemblerTest {
                 .thenReturn(buildCourtCentreDetailsForBailVariationPayload(courtCentreId, courtRoomId));
         when(referenceDataService.getHearingTypesIdWelshDescriptionMap(any(JsonEnvelope.class)))
                 .thenReturn(ImmutableMap.of("3b5fdf13-7033-4ce0-857d-b7ea463da91d", "Bail Variation Application"));
+        when(referenceDataService.getBookingTypesByCode(any(JsonEnvelope.class)))
+                .thenReturn(ImmutableMap.of("VIDCVP", "Video - CVP"));
 
         final JsonArray hearingData = loadBailVariationWithListedCaseAndApplicationPayload();
         final JsonEnvelope envelope = buildRequestEnvelope(hearingData);
@@ -269,6 +271,8 @@ public class StandardCourtListTemplateAssemblerTest {
         assertThat(listedCaseHearing.getDefendants().get(0).getOffences().size(), is(2));
 
         final Hearing courtApplicationHearing = hearings.get(1);
+        assertThat(listedCaseHearing.getBookingType(), is("Video - CVP"));
+        assertThat(courtApplicationHearing.getBookingType(), is("Video - CVP"));
         assertThat(courtApplicationHearing.getCaseNumber(), is("95GD5309226"));
         assertThat(courtApplicationHearing.getHearingType(), is("Bail Variation Application"));
         assertThat(courtApplicationHearing.getProsecutorType(), is("DERPF"));
@@ -318,6 +322,8 @@ public class StandardCourtListTemplateAssemblerTest {
         Timeslot actualTimeslot = actualCourtRoom.getTimeslots().get(0);
         assertThat(actualTimeslot.getHearings().size(), is(2));
         Hearing actualHearing = actualTimeslot.getHearings().get(0);
+        assertThat(actualHearing.getBookingType(), is(nullValue()));
+        verify(referenceDataService, never()).getBookingTypesByCode(any(JsonEnvelope.class));
         assertHearing(actualHearing);
 
         Defendant actualDefendant = actualHearing.getDefendants().get(0);
@@ -551,6 +557,8 @@ public class StandardCourtListTemplateAssemblerTest {
         StandardCourtList courtList = jsonObjectToObjectConverter.convert(result.get(), StandardCourtList.class);
         assertThat(courtList.getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().get(0).getHearings().size(), is(1));
         assertThat(courtList.getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().get(0).getHearings().get(0).getCourtApplicationId(), is(nullValue()));
+        // booking type not in reference data: no label
+        assertThat(courtList.getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().get(0).getHearings().get(0).getBookingType(), is(nullValue()));
     }
 
     @Test
@@ -1455,122 +1463,52 @@ public class StandardCourtListTemplateAssemblerTest {
                 .build();
     }
 
-    // CVP booking type on Standard and Bench lists
+    @Test
+    public void shouldNotAddBookingTypeToPublicList() {
+        final UUID courtCentreId = fromString("f8254db1-1683-483e-afb3-b87fde5a0a26");
+        final UUID courtRoomId = fromString("9e4932f7-97b2-3010-b942-ddd2624e4dd8");
+        when(courtCentreFactory.getCourtCentre(eq(courtCentreId), any(JsonEnvelope.class)))
+                .thenReturn(buildCourtCentreDetailsForBailVariationPayload(courtCentreId, courtRoomId));
 
-    private static final UUID CVP_COURT_CENTRE_ID = fromString("f8254db1-1683-483e-afb3-b87fde5a0a26");
-    private static final UUID CVP_COURT_ROOM_ID = fromString("9e4932f7-97b2-3010-b942-ddd2624e4dd8");
+        final Optional<JsonObject> result = assembler.assemble(buildRequestEnvelope(loadBailVariationWithListedCaseAndApplicationPayload()),
+                courtCentreId.toString(), null, PUBLIC, false, true);
 
-    /** Booking types as returned by reference data. */
-    private static Map<String, JsonObject> bookingTypesByCode() {
-        return ImmutableMap.of(
-                "VID", createObjectBuilder().add("typeCode", "VID").add("typeValue", "Video").build(),
-                "VIDCVP", createObjectBuilder().add("typeCode", "VIDCVP").add("typeValue", "Video - CVP").build(),
-                "TEL", createObjectBuilder().add("typeCode", "TEL").add("typeValue", "Telephone").build(),
-                "TELCVP", createObjectBuilder().add("typeCode", "TELCVP").add("typeValue", "Telephone - CVP").build());
-    }
-
-    private JsonArray bailVariationHearingWithBookingType(final String bookingType) {
-        try {
-            final ObjectMapper mapper = new ObjectMapper();
-            final com.fasterxml.jackson.databind.JsonNode root = mapper.readTree(FileUtil.getPayload("stubbed.hearingRepository.bailVariationWithListedCaseAndApplication.json"));
-            final com.fasterxml.jackson.databind.node.ObjectNode hearing = (com.fasterxml.jackson.databind.node.ObjectNode)
-                    root.get(0).get("hearingsByCourtCentreId").get(0).get("hearingsByHearingDate").get(0).get("hearing");
-            if (bookingType != null) {
-                hearing.put("bookingType", bookingType);
-            }
-            try (JsonReader jsonReader = createReader(new StringReader(mapper.writeValueAsString(root)))) {
-                return jsonReader.readArray();
-            }
-        } catch (final java.io.IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private Optional<JsonObject> assembleCvpList(final CourtListType courtListType, final String bookingType) {
-        when(courtCentreFactory.getCourtCentre(eq(CVP_COURT_CENTRE_ID), any(JsonEnvelope.class)))
-                .thenReturn(buildCourtCentreDetailsForBailVariationPayload(CVP_COURT_CENTRE_ID, CVP_COURT_ROOM_ID));
-        return assembler.assemble(buildRequestEnvelope(bailVariationHearingWithBookingType(bookingType)),
-                CVP_COURT_CENTRE_ID.toString(), null, courtListType, false, true);
-    }
-
-    private List<Hearing> hearingsOf(final Optional<JsonObject> result) {
-        final StandardCourtList courtList = jsonObjectToObjectConverter.convert(result.get(), StandardCourtList.class);
-        return courtList.getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().get(0).getHearings();
+        assertThat(result.get().toString(), not(containsString("bookingType")));
+        verify(referenceDataService, never()).getBookingTypesByCode(any(JsonEnvelope.class));
     }
 
     @Test
-    public void shouldPrintVideoCvpBookingTypeLabelOnStandardList() {
-        when(referenceDataService.getBookingTypesByCode(any(JsonEnvelope.class))).thenReturn(bookingTypesByCode());
-
-        final Optional<JsonObject> result = assembleCvpList(STANDARD, "VIDCVP");
-
-        final List<Hearing> hearings = hearingsOf(result);
-        assertThat(hearings, hasSize(2));
-        hearings.forEach(hearing -> {
-            assertThat(hearing.getBookingType(), is("Video - CVP"));
-            assertThat(hearing.getWelshBookingType(), is("Video - CVP"));
-        });
-    }
-
-    @Test
-    public void shouldPrintTelephoneCvpBookingTypeLabelOnBenchList() {
-        when(referenceDataService.getBookingTypesByCode(any(JsonEnvelope.class))).thenReturn(bookingTypesByCode());
-
-        final Optional<JsonObject> result = assembleCvpList(BENCH, "TELCVP");
-
-        final List<Hearing> hearings = hearingsOf(result);
-        assertThat(hearings, hasSize(2));
-        hearings.forEach(hearing -> {
-            assertThat(hearing.getBookingType(), is("Telephone - CVP"));
-            assertThat(hearing.getWelshBookingType(), is("Telephone - CVP"));
-        });
-    }
-
-    @Test
-    public void shouldPrintTheWelshBookingTypeLabelWhenReferenceDataHasOne() {
+    public void shouldNotAddBookingTypeForOtherBookingTypes() throws Exception {
+        final UUID courtCentreId = fromString("f8254db1-1683-483e-afb3-b87fde5a0a26");
+        final UUID courtRoomId = fromString("9e4932f7-97b2-3010-b942-ddd2624e4dd8");
+        when(courtCentreFactory.getCourtCentre(eq(courtCentreId), any(JsonEnvelope.class)))
+                .thenReturn(buildCourtCentreDetailsForBailVariationPayload(courtCentreId, courtRoomId));
         when(referenceDataService.getBookingTypesByCode(any(JsonEnvelope.class))).thenReturn(ImmutableMap.of(
-                "VIDCVP", createObjectBuilder().add("typeCode", "VIDCVP").add("typeValue", "Video - CVP").add("typeValueWelsh", "Fideo - CVP").build()));
+                "VIDCVP", "Video - CVP",
+                "VID", "Video"));
 
-        final List<Hearing> hearings = hearingsOf(assembleCvpList(STANDARD, "VIDCVP"));
+        // same list: the fixture hearing (VIDCVP) plus a copy with booking type VID
+        final UUID otherHearingId = UUID.randomUUID();
+        final ObjectMapper mapper = new ObjectMapper();
+        final com.fasterxml.jackson.databind.node.ArrayNode root = (com.fasterxml.jackson.databind.node.ArrayNode)
+                mapper.readTree(FileUtil.getPayload("stubbed.hearingRepository.bailVariationWithListedCaseAndApplication.json"));
+        final com.fasterxml.jackson.databind.node.ArrayNode hearingsByDate = (com.fasterxml.jackson.databind.node.ArrayNode)
+                root.get(0).get("hearingsByCourtCentreId").get(0).get("hearingsByHearingDate");
+        final com.fasterxml.jackson.databind.node.ObjectNode otherHearing = hearingsByDate.get(0).deepCopy();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) otherHearing.get("hearing")).put("id", otherHearingId.toString()).put("bookingType", "VID");
+        hearingsByDate.add(otherHearing);
 
-        hearings.forEach(hearing -> assertThat(hearing.getWelshBookingType(), is("Fideo - CVP")));
-    }
+        final Optional<JsonObject> result;
+        try (JsonReader jsonReader = createReader(new StringReader(mapper.writeValueAsString(root)))) {
+            result = assembler.assemble(buildRequestEnvelope(jsonReader.readArray()), courtCentreId.toString(), null, STANDARD, false, true);
+        }
 
-    /** Reference data is called only when a CVP hearing is on the list. */
-    @Test
-    public void shouldNotPrintBookingTypeLineForNonCvpBookingType() {
-        final List<Hearing> hearings = hearingsOf(assembleCvpList(STANDARD, "VID"));
-
-        hearings.forEach(hearing -> {
-            assertThat(hearing.getBookingType(), is(nullValue()));
-            assertThat(hearing.getWelshBookingType(), is(nullValue()));
-        });
-        verify(referenceDataService, never()).getBookingTypesByCode(any(JsonEnvelope.class));
-    }
-
-    @Test
-    public void shouldNotPrintBookingTypeLineWhenHearingHasNoBookingType() {
-        final Optional<JsonObject> result = assembleCvpList(BENCH, null);
-
-        hearingsOf(result).forEach(hearing -> assertThat(hearing.getBookingType(), is(nullValue())));
-        assertThat(result.get().toString(), not(containsString("bookingType")));
-        verify(referenceDataService, never()).getBookingTypesByCode(any(JsonEnvelope.class));
-    }
-
-    @Test
-    public void shouldNotPrintBookingTypeLineWhenCodeIsMissingFromReferenceData() {
-        when(referenceDataService.getBookingTypesByCode(any(JsonEnvelope.class))).thenReturn(ImmutableMap.of());
-
-        final List<Hearing> hearings = hearingsOf(assembleCvpList(STANDARD, "VIDCVP"));
-
-        hearings.forEach(hearing -> assertThat(hearing.getBookingType(), is(nullValue())));
-    }
-
-    @Test
-    public void shouldLeavePublicListUnchangedForCvpHearing() {
-        final Optional<JsonObject> result = assembleCvpList(PUBLIC, "VIDCVP");
-
-        assertThat(result.get().toString(), not(containsString("bookingType")));
-        verify(referenceDataService, never()).getBookingTypesByCode(any(JsonEnvelope.class));
+        final List<Hearing> hearings = jsonObjectToObjectConverter.convert(result.get(), StandardCourtList.class)
+                .getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().stream()
+                .flatMap(timeslot -> timeslot.getHearings().stream())
+                .collect(Collectors.toList());
+        assertThat(hearings, hasSize(4));
+        hearings.forEach(hearing -> assertThat(hearing.getBookingType(),
+                otherHearingId.equals(hearing.getId()) ? is(nullValue()) : is("Video - CVP")));
     }
 }

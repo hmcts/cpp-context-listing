@@ -279,34 +279,9 @@ public class ListCourtHearingSteps extends AbstractIT {
         return com.jayway.jsonpath.JsonPath.compile("$.hearings[?].listedCases[?].caseIdentifier.[?]", hearingFilter, listingCaseFilter, caseReferenceFilter);
     }
 
-    // CVP booking type
-
-    /** Stubs the scheduler so the hearing is allocated on listing. */
-    public static ListCourtHearingSteps allocatableAtListingSteps() {
-        final HearingsData hearingsData = uk.gov.moj.cpp.listing.steps.data.HearingsData.singleHearingsDataWithAllocationDataAndJudiciary();
-        final ListCourtHearingSteps listCourtHearingSteps = new ListCourtHearingSteps(hearingsData);
-        final java.time.ZonedDateTime hearingStartTime = hearingsData.getHearingData().get(0).getHearingStartTime();
-
-        final java.util.Map<String, String> stubParams = new java.util.HashMap<>();
-        stubParams.put("SESSION_DATE", hearingStartTime.toLocalDate().toString());
-        stubParams.put("COURT_CENTRE_ID", hearingsData.getHearingData().get(0).getCourtCentreId().toString());
-        stubParams.put("COURT_SCHEDULE_ID", "8e837de0-743a-4a2c-9db3-b2e678c48729");
-        stubParams.put("COURT_ROOM_ID", hearingsData.getHearingData().get(0).getCourtRoomId().toString());
-        stubParams.put("BOOKING_ID", randomUUID().toString());
-        stubParams.put("HEARING_START_TIME", hearingStartTime.toString());
-        uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubProvisionalBookingWithCustomParams(stubParams);
-        uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessions(hearingsData.getHearingData().get(0).getId().toString(), "8e837de0-743a-4a2c-9db3-b2e678c48729", hearingStartTime);
-        return listCourtHearingSteps;
-    }
-
-
-    /** Posts list-court-hearing with bookingType set on every hearing. */
-    public Response postListCourtHearingWithBookingType(final String bookingType) {
-        return postListCourtHearingWithHearingFields(hearing -> hearing.put("bookingType", bookingType));
-    }
-
+    /** Lists the case with bookingType set on every hearing. */
     public void whenCaseIsSubmittedForListingWithBookingType(final String bookingType) {
-        final Response response = postListCourtHearingWithBookingType(bookingType);
+        final Response response = postListCourtHearingWithHearingFields(hearing -> hearing.put("bookingType", bookingType));
         // response is already closed; only status is readable
         assertThat("list-court-hearing with bookingType " + bookingType + " must be accepted",
                 response.getStatus(), equalTo(SC_ACCEPTED));

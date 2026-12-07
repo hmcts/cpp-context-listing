@@ -65,6 +65,8 @@ public class CourtListIT extends AbstractIT {
     private static final String[] PUBLISH_LIST_TYPES_SHARING_EX_PARTE_FILTERING = {PUBLIC, ONLINE_PUBLIC, STANDARD, BENCH};
     private static final UUID COURT_CENTRE_ID = getRandomCourtCenterId();
     private static final UUID HEARING_TYPE_ID = fromString("52edf232-3c09-4c74-a6ad-737985c2e662");
+    private static final String BOOKING_TYPE_CODE = "VIDCVP";
+    private static final String BOOKING_TYPE_LABEL = "Video - CVP";
 
     private CourtListSteps courtListSteps;
     private HearingsData firstHearing;
@@ -75,7 +77,8 @@ public class CourtListIT extends AbstractIT {
         firstHearing = HearingsData.hearingsData();
         final ListCourtHearingSteps listCourtHearingSteps = new ListCourtHearingSteps(firstHearing);
         firstHearingListCourtHearingSteps = listCourtHearingSteps;
-        listCourtHearingSteps.whenCaseIsSubmittedForListing();
+        stubGetReferenceDataBookingTypes();
+        listCourtHearingSteps.whenCaseIsSubmittedForListingWithBookingType(BOOKING_TYPE_CODE);
         listCourtHearingSteps.verifyHearingListedFromAPIWithJmsDelay(UNALLOCATED);
 
         UpdatedHearingData updatedHearingDataForAllocation = updatedHearingDataForAllocation(firstHearing.getHearingData().get(0).getId());
@@ -402,7 +405,7 @@ public class CourtListIT extends AbstractIT {
 
     @Test
     public void generateStandardCourtList() {
-        courtListSteps.verifyCourtListRequestedAndIsCorrectJsonWithJmsDelay(STANDARD, "BenchAndStandardCourtList", new Matcher[0]);
+        courtListSteps.verifyCourtListRequestedAndIsCorrectJsonWithJmsDelay(STANDARD, "BenchAndStandardCourtList", bookingTypeMatchers());
     }
 
     @Test
@@ -425,62 +428,10 @@ public class CourtListIT extends AbstractIT {
     @Test
 
     public void generateBenchList() {
-        courtListSteps.verifyCourtListRequestedAndIsCorrectJsonWithJmsDelay(BENCH, "BenchAndStandardCourtList", new Matcher[0]);
+        courtListSteps.verifyCourtListRequestedAndIsCorrectJsonWithJmsDelay(BENCH, "BenchAndStandardCourtList", bookingTypeMatchers());
     }
 
-    // CVP booking type on Standard and Bench lists
-
-    private ListCourtHearingSteps listAllocatedHearingWithBookingType(final String bookingType) {
-        stubGetReferenceDataBookingTypes();
-        final ListCourtHearingSteps steps = ListCourtHearingSteps.allocatableAtListingSteps();
-        steps.whenCaseIsSubmittedForListingWithBookingType(bookingType);
-        steps.verifyHearingListedFromAPIWithJmsDelay(ALLOCATED);
-        return steps;
-    }
-
-    private void verifyCourtListPayload(final String listId, final HearingData hearingData, final Matcher... matchers) {
-        courtListSteps.verifyCourtListRequestedAndIsCorrectJsonWithExParte(listId, matchers,
-                hearingData.getCourtCentreId(), hearingData.getCourtRoomId(),
-                hearingData.getHearingStartDate().format(DATE_TIME_FORMATTER), hearingData.getHearingEndDate().format(DATE_TIME_FORMATTER));
-    }
-
-    private static String hearingPath(final HearingData hearingData) {
-        return "$.hearingDates[0].courtRooms[0].timeslots[0].hearings[?(@.id=='" + hearingData.getId() + "')]";
-    }
-
-    /** No Welsh label in reference data, so falls back to English. */
-    @Test
-    public void generateStandardAndBenchListsWithVideoCvpBookingTypeLineAndPublicListUnchanged() {
-        final HearingData hearingData = listAllocatedHearingWithBookingType("VIDCVP").getHearingsData().getHearingData().get(0);
-
-        for (final String listId : new String[]{STANDARD, BENCH}) {
-            verifyCourtListPayload(listId, hearingData,
-                    withJsonPath(hearingPath(hearingData) + ".bookingType", contains("Video - CVP")),
-                    withJsonPath(hearingPath(hearingData) + ".welshBookingType", contains("Video - CVP")));
-        }
-        // absent indefinite path reads as empty list
-        verifyCourtListPayload(PUBLIC, hearingData,
-                withJsonPath(hearingPath(hearingData) + ".id", contains(hearingData.getId().toString())),
-                withJsonPath("$..bookingType", org.hamcrest.Matchers.empty()),
-                withJsonPath("$..welshBookingType", org.hamcrest.Matchers.empty()));
-    }
-
-    @Test
-    public void generateBenchListWithTelephoneCvpBookingTypeLine() {
-        final HearingData hearingData = listAllocatedHearingWithBookingType("TELCVP").getHearingsData().getHearingData().get(0);
-
-        verifyCourtListPayload(BENCH, hearingData,
-                withJsonPath(hearingPath(hearingData) + ".bookingType", contains("Telephone - CVP")),
-                withJsonPath(hearingPath(hearingData) + ".welshBookingType", contains("Telephone - CVP")));
-    }
-
-    /** Non-CVP booking type: no line. */
-    @Test
-    public void generateStandardListWithoutBookingTypeLineForNonCvpBookingType() {
-        final HearingData hearingData = listAllocatedHearingWithBookingType("VID").getHearingsData().getHearingData().get(0);
-
-        verifyCourtListPayload(STANDARD, hearingData,
-                withJsonPath(hearingPath(hearingData) + ".id", contains(hearingData.getId().toString())),
-                withJsonPath(hearingPath(hearingData) + ".bookingType", org.hamcrest.Matchers.empty()));
+    private static Matcher[] bookingTypeMatchers() {
+        return new Matcher[]{withJsonPath("$.hearingDates[0].courtRooms[0].timeslots[0].hearings[0].bookingType", equalTo(BOOKING_TYPE_LABEL))};
     }
 }

@@ -39,6 +39,7 @@ public class ReferenceDataService {
     private static final String REFERENCEDATA_QUERY_BOOKING_TYPES = "referencedata.query.booking-types";
     private static final String BOOKING_TYPES_ARRAY = "bookingTypes";
     private static final String BOOKING_TYPE_CODE = "typeCode";
+    private static final String BOOKING_TYPE_VALUE = "typeValue";
     private static final String REFERENCEDATA_QUERY_PROSECUTOR = "referencedata.query.prosecutor";
 
     @Inject
@@ -107,8 +108,8 @@ public class ReferenceDataService {
         return hearingTypesMap;
     }
 
-    /** Booking types keyed by typeCode. */
-    public Map<String, JsonObject> getBookingTypesByCode(final JsonEnvelope envelope) {
+    /** Booking type labels (typeValue) keyed by typeCode. */
+    public Map<String, String> getBookingTypesByCode(final JsonEnvelope envelope) {
         LOGGER.info("'{}' request", REFERENCEDATA_QUERY_BOOKING_TYPES);
 
         final Envelope<JsonObject> requestEnvelope = Enveloper.envelop(createObjectBuilder().build())
@@ -117,11 +118,11 @@ public class ReferenceDataService {
 
         final JsonEnvelope bookingTypesEnvelope = requester.requestAsAdmin(envelopeFrom(requestEnvelope.metadata(), requestEnvelope.payload()));
         final JsonArray bookingTypes = bookingTypesEnvelope.payloadAsJsonObject().getJsonArray(BOOKING_TYPES_ARRAY);
-        final Map<String, JsonObject> bookingTypesByCode = new HashMap<>();
+        final Map<String, String> bookingTypesByCode = new HashMap<>();
         if (bookingTypes != null) {
             bookingTypes.getValuesAs(JsonObject.class).stream()
-                    .filter(bookingType -> bookingType.containsKey(BOOKING_TYPE_CODE))
-                    .forEach(bookingType -> bookingTypesByCode.putIfAbsent(bookingType.getString(BOOKING_TYPE_CODE), bookingType));
+                    .filter(bookingType -> bookingType.containsKey(BOOKING_TYPE_CODE) && bookingType.containsKey(BOOKING_TYPE_VALUE))
+                    .forEach(bookingType -> bookingTypesByCode.putIfAbsent(bookingType.getString(BOOKING_TYPE_CODE), bookingType.getString(BOOKING_TYPE_VALUE)));
         }
         return bookingTypesByCode;
     }

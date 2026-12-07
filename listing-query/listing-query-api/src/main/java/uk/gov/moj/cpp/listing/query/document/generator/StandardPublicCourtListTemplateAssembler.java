@@ -6,6 +6,7 @@ import static java.lang.String.format;
 import static java.lang.String.valueOf;
 import static java.time.LocalDate.parse;
 import static java.util.Collections.emptyList;
+import static java.util.Collections.emptyMap;
 import static java.util.Comparator.comparing;
 import static java.util.Objects.nonNull;
 import static java.util.Optional.empty;
@@ -62,7 +63,6 @@ import java.time.Period;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -74,7 +74,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
@@ -85,9 +84,8 @@ import javax.json.JsonString;
 import javax.json.JsonValue;
 import javax.validation.constraints.NotNull;
 
-import com.google.common.base.Suppliers;
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.ImmutableList;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -149,8 +147,6 @@ public class StandardPublicCourtListTemplateAssembler {
     private static final String WELSH_DEFENDANT = "Diffynnydd";
     private static final String HEARING_STRING = "Hearing";
     private static final String BOOKING_TYPE = "bookingType";
-    private static final String TYPE_VALUE = "typeValue";
-    private static final String TYPE_VALUE_WELSH = "typeValueWelsh";
     private static final Set<String> CVP_BOOKING_TYPES = ImmutableSet.of("VIDCVP", "TELCVP");
     private static final String ADJOURNED_HEARING_DATE = "adjournedFromDate";
     private static final String ADDRESS = "address";
@@ -200,9 +196,9 @@ public class StandardPublicCourtListTemplateAssembler {
             final boolean restrictedListRequired = STANDARD.equals(courtListType) || BENCH.equals(courtListType) || USHERS_MAGISTRATE.equals(courtListType) || USHERS_CROWN.equals(courtListType) ? restricted : TRUE;
             final String listType = courtListType.toString().toLowerCase();
             final Map<String, String> hearingTypesIdWelshDescriptionMap = referenceDataService.getHearingTypesIdWelshDescriptionMap(envelope);
-            final Supplier<Map<String, JsonObject>> cvpBookingTypesByCode = STANDARD.equals(courtListType) || BENCH.equals(courtListType)
-                    ? Suppliers.memoize(() -> referenceDataService.getBookingTypesByCode(envelope))
-                    : Collections::emptyMap;
+            final Map<String, String> bookingTypesByCode = (STANDARD.equals(courtListType) || BENCH.equals(courtListType)) && hasCvpBookingType(payload)
+                    ? referenceDataService.getBookingTypesByCode(envelope)
+                    : emptyMap();
             final Comparator<HearingDate> hearingDateComparator = comparing(h -> parse(h.getHearingDate()));
 
             final Optional<JsonObject> courtListTemplateData = payload.getJsonArray(HEARINGS).getValuesAs(JsonObject.class).stream()
@@ -212,7 +208,7 @@ public class StandardPublicCourtListTemplateAssembler {
                                 final LocalDate hearingDate = LocalDates.from(hearingByCourtCentreId.getString(HEARING_DATE));
                                 final Optional<JsonObject> referenceDataJudiciariesJsonObject = retrieveReferenceDataForJudiciary(hearingsByCourtCentre, envelope);
 
-                                final List<CourtRoom> courtRooms = createCourtRoomsList(courtCentreDetails, courtRoomId, hearingByCourtCentreId, referenceDataJudiciariesJsonObject.orElse(null), restrictedListRequired, courtListType, hearingTypesIdWelshDescriptionMap, cvpBookingTypesByCode, includeApplications);
+                                final List<CourtRoom> courtRooms = createCourtRoomsList(courtCentreDetails, courtRoomId, hearingByCourtCentreId, referenceDataJudiciariesJsonObject.orElse(null), restrictedListRequired, courtListType, hearingTypesIdWelshDescriptionMap, bookingTypesByCode, includeApplications);
                                 return courtRooms.isEmpty() ? null : HearingDate.hearingDate()
                                         .withHearingDate(hearingDate.toString())
                                         .withHearingDateWelsh(createWelshHearingDate(hearingDate))
@@ -258,7 +254,7 @@ public class StandardPublicCourtListTemplateAssembler {
 
 
     private List<CourtRoom> createCourtRoomsList(final CourtCentreDetails courtCentre, final String selectedCourtRoomId, final JsonObject hearingByCourtCentreId,
-                                                 @Nullable final JsonObject referenceDataJudiciariesJo, final boolean restrictedListRequired, final CourtListType courtListType, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Supplier<Map<String, JsonObject>> cvpBookingTypesByCode, final boolean includeApplications) {
+                                                 @Nullable final JsonObject referenceDataJudiciariesJo, final boolean restrictedListRequired, final CourtListType courtListType, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Map<String, String> bookingTypesByCode, final boolean includeApplications) {
 
         final LocalDate hearingDate = LocalDates.from(hearingByCourtCentreId.getString(HEARING_DATE));
 
@@ -284,13 +280,13 @@ public class StandardPublicCourtListTemplateAssembler {
 
         return hearingsByCourtRoomIdMap.keySet().stream()
                 .filter(courtRoomId -> selectedCourtRoomId == null || selectedCourtRoomId.equals(courtRoomId))
-                .map(courtRoomId -> createCourtRoom(hearingsByCourtRoomIdMap.get(courtRoomId), courtCentre.getCourtRooms().get(fromString(courtRoomId)), referenceDataJudiciariesJo, hearingDate, restrictedListRequired, courtListType, hearingTypesIdWelshDescriptionMap, cvpBookingTypesByCode, includeApplications))
+                .map(courtRoomId -> createCourtRoom(hearingsByCourtRoomIdMap.get(courtRoomId), courtCentre.getCourtRooms().get(fromString(courtRoomId)), referenceDataJudiciariesJo, hearingDate, restrictedListRequired, courtListType, hearingTypesIdWelshDescriptionMap, bookingTypesByCode, includeApplications))
                 .sorted(comparing(CourtRoom::getCourtRoomName))
                 .collect(toList());
     }
 
     private CourtRoom createCourtRoom(final List<JsonObject> hearingsByCourtRoom, final CourtRoomDetails courtRoomDetails, @Nullable final JsonObject referenceDataJudiciariesJo,
-                                      final LocalDate hearingDate, final boolean restrictedListRequired, final CourtListType courtListType, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Supplier<Map<String, JsonObject>> cvpBookingTypesByCode, final boolean includeApplications) {
+                                      final LocalDate hearingDate, final boolean restrictedListRequired, final CourtListType courtListType, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Map<String, String> bookingTypesByCode, final boolean includeApplications) {
         final Map<LocalDateTime, List<Hearing>> unsortedListMultimap = new HashMap<>();
 
         final String judiciaryNamesWithCommas = nonNull(referenceDataJudiciariesJo) ? createJudiciaryNames(hearingsByCourtRoom, referenceDataJudiciariesJo) : BLANK_STRING;
@@ -309,7 +305,7 @@ public class StandardPublicCourtListTemplateAssembler {
 
                 final String hearingStartTime = START_TIME_FORMAT.format(startTimestamp.getHour()) + COLON + START_TIME_FORMAT.format(startTimestamp.getMinute());
 
-                arrangeHearingsByStartTime(unsortedListMultimap, hearingJson, startTimestamp, hearingStartTime, sequence, restrictedListRequired, courtListType, hearingTypesIdWelshDescriptionMap, cvpBookingTypesByCode, includeApplications);
+                arrangeHearingsByStartTime(unsortedListMultimap, hearingJson, startTimestamp, hearingStartTime, sequence, restrictedListRequired, courtListType, hearingTypesIdWelshDescriptionMap, bookingTypesByCode, includeApplications);
             });
         });
 
@@ -337,20 +333,20 @@ public class StandardPublicCourtListTemplateAssembler {
                 .build();
     }
 
-    private void arrangeHearingsByStartTime(final Map<LocalDateTime, List<Hearing>> unsortedListMultimap, final JsonObject hearingJson, final ZonedDateTime startTimestamp, final String hearingStartTime, final Integer sequence, final boolean restrictedListRequired, final CourtListType courtListType, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Supplier<Map<String, JsonObject>> cvpBookingTypesByCode, final boolean includeApplications) {
+    private void arrangeHearingsByStartTime(final Map<LocalDateTime, List<Hearing>> unsortedListMultimap, final JsonObject hearingJson, final ZonedDateTime startTimestamp, final String hearingStartTime, final Integer sequence, final boolean restrictedListRequired, final CourtListType courtListType, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Map<String, String> bookingTypesByCode, final boolean includeApplications) {
         final boolean hasListedCases = hearingJson.containsKey(LISTED_CASES) && !hearingJson.getJsonArray(LISTED_CASES).isEmpty();
         final boolean hasCourtApplications = hearingJson.containsKey(COURT_APPLICATIONS) && !hearingJson.getJsonArray(COURT_APPLICATIONS).isEmpty();
 
         if (hasListedCases) {
             final List<Hearing> hearings = hearingJson.getJsonArray(LISTED_CASES).getValuesAs(JsonObject.class).stream()
-                    .map(listedCase -> createHearingFromListedCase(hearingJson, hearingStartTime, sequence, listedCase, restrictedListRequired, courtListType, hearingTypesIdWelshDescriptionMap, cvpBookingTypesByCode))
+                    .map(listedCase -> createHearingFromListedCase(hearingJson, hearingStartTime, sequence, listedCase, restrictedListRequired, courtListType, hearingTypesIdWelshDescriptionMap, bookingTypesByCode))
                     .filter(hearing -> isNotEmpty(hearing.getDefendants()))
                     .collect(toList());
             unsortedListMultimap.computeIfAbsent(startTimestamp.toLocalDateTime(), k -> new ArrayList<>()).addAll(hearings);
         }
         if (hasCourtApplications && (includeApplications || !hasListedCases)) {
             final List<Hearing> hearings = hearingJson.getJsonArray(COURT_APPLICATIONS).getValuesAs(JsonObject.class).stream()
-                    .map(courtApplication -> createHearingFromCourtApplication(hearingJson, hearingStartTime, sequence, courtApplication, restrictedListRequired, hearingTypesIdWelshDescriptionMap, cvpBookingTypesByCode, includeApplications))
+                    .map(courtApplication -> createHearingFromCourtApplication(hearingJson, hearingStartTime, sequence, courtApplication, restrictedListRequired, hearingTypesIdWelshDescriptionMap, bookingTypesByCode, includeApplications))
                     .filter(hearing -> isNotEmpty(hearing.getDefendants()))
                     .collect(toList());
             unsortedListMultimap.computeIfAbsent(startTimestamp.toLocalDateTime(), k -> new ArrayList<>()).addAll(hearings);
@@ -406,11 +402,11 @@ public class StandardPublicCourtListTemplateAssembler {
     }
 
     private Hearing createHearingFromListedCase(final JsonObject hearingJson, final String hearingStartTime, final Integer sequence,
-                                                final JsonObject listedCase, final boolean restrictedListRequired, final CourtListType courtListType, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Supplier<Map<String, JsonObject>> cvpBookingTypesByCode) {
+                                                final JsonObject listedCase, final boolean restrictedListRequired, final CourtListType courtListType, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Map<String, String> bookingTypesByCode) {
         final String hearingType = hearingJson.getJsonObject(TYPE).getString(DESCRIPTION);
         final String hearingPublicListNote = hearingJson.getString(HEARING_PUBLIC_LIST_NOTE, "");
         final String hearingWelshType = hearingTypesIdWelshDescriptionMap.get(hearingJson.getJsonObject(TYPE).getString(ID));
-        final Optional<JsonObject> cvpBookingType = findCvpBookingType(hearingJson, cvpBookingTypesByCode);
+        final String bookingType = findBookingType(hearingJson, bookingTypesByCode);
         final String reportingRestrictionReason = hearingJson.getString(REPORTING_RESTRICTION_REASON, BLANK_STRING);
         final String welshReportingRestrictionReason = hearingJson.getString(WELSH_REPORTING_RESTRICTION_REASON, BLANK_STRING);
         final boolean restrictedByCase = listedCase.getBoolean(RESTRICT_FROM_COURT_LIST, FALSE);
@@ -423,8 +419,7 @@ public class StandardPublicCourtListTemplateAssembler {
                 .withCaseId(caseRestricted ? null : fromString(listedCase.getString(ID)))
                 .withHearingType(caseRestricted ? HEARING_STRING : hearingType)
                 .withWelshHearingType(caseRestricted ? HEARING_STRING : (StringUtils.isEmpty(hearingWelshType) ? hearingType : hearingWelshType))
-                .withBookingType(cvpBookingType.map(bookingType -> bookingType.getString(TYPE_VALUE)).orElse(null))
-                .withWelshBookingType(cvpBookingType.map(bookingType -> bookingType.getString(TYPE_VALUE_WELSH, bookingType.getString(TYPE_VALUE))).orElse(null))
+                .withBookingType(bookingType)
                 .withProsecutorType(caseRestricted ? EMPTY : getProsecutorType(listedCase))
                 .withSequence(sequence)
                 .withReportingRestrictionReason(caseRestricted ? EMPTY : reportingRestrictionReason)
@@ -437,14 +432,26 @@ public class StandardPublicCourtListTemplateAssembler {
                 .build();
     }
 
-    /** Booking type for a VIDCVP/TELCVP hearing; empty otherwise. */
-    private Optional<JsonObject> findCvpBookingType(final JsonObject hearingJson, final Supplier<Map<String, JsonObject>> cvpBookingTypesByCode) {
+    private boolean hasCvpBookingType(final JsonObject payload) {
+        return payload.getJsonArray(HEARINGS).getValuesAs(JsonObject.class).stream()
+                .map(hearingsByCourtCentre -> hearingsByCourtCentre.getJsonArray(HEARINGS_BY_COURT_CENTRE_ID))
+                .filter(Objects::nonNull)
+                .flatMap(hearingsByCourtCentreId -> hearingsByCourtCentreId.getValuesAs(JsonObject.class).stream())
+                .map(hearingByCourtCentreId -> hearingByCourtCentreId.getJsonArray(HEARINGS_BY_HEARING_DATE))
+                .filter(Objects::nonNull)
+                .flatMap(hearingsByDate -> hearingsByDate.getValuesAs(JsonObject.class).stream())
+                .map(hearingByDate -> hearingByDate.getJsonObject(HEARING))
+                .filter(Objects::nonNull)
+                .anyMatch(hearing -> CVP_BOOKING_TYPES.contains(hearing.getString(BOOKING_TYPE, null)));
+    }
+
+    /** Reference-data label for a VIDCVP/TELCVP hearing, or null. */
+    private String findBookingType(final JsonObject hearingJson, final Map<String, String> bookingTypesByCode) {
         final String bookingTypeCode = hearingJson.getString(BOOKING_TYPE, null);
         if (!CVP_BOOKING_TYPES.contains(bookingTypeCode)) {
-            return empty();
+            return null;
         }
-        return ofNullable(cvpBookingTypesByCode.get().get(bookingTypeCode))
-                .filter(bookingType -> bookingType.containsKey(TYPE_VALUE));
+        return bookingTypesByCode.get(bookingTypeCode);
     }
 
     private String getProsecutorType(final JsonObject listedCase) {
@@ -455,11 +462,11 @@ public class StandardPublicCourtListTemplateAssembler {
     }
 
     private Hearing createHearingFromCourtApplication(final JsonObject hearingJson, final String hearingStartTime, final Integer sequence,
-                                                      final JsonObject courtApplication, final boolean restrictedListRequired, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Supplier<Map<String, JsonObject>> cvpBookingTypesByCode, final boolean includeApplications) {
+                                                      final JsonObject courtApplication, final boolean restrictedListRequired, final Map<String, String> hearingTypesIdWelshDescriptionMap, final Map<String, String> bookingTypesByCode, final boolean includeApplications) {
         final String hearingType = hearingJson.getJsonObject(TYPE).getString(DESCRIPTION);
         final String hearingPublicListNote = hearingJson.getString(HEARING_PUBLIC_LIST_NOTE, "");
         final String hearingWelshType = hearingTypesIdWelshDescriptionMap.get(hearingJson.getJsonObject(TYPE).getString(ID));
-        final Optional<JsonObject> cvpBookingType = findCvpBookingType(hearingJson, cvpBookingTypesByCode);
+        final String bookingType = findBookingType(hearingJson, bookingTypesByCode);
         final String reportingRestrictionReason = hearingJson.getString(REPORTING_RESTRICTION_REASON, BLANK_STRING);
         final String welshReportingRestrictionReason = hearingJson.getString(WELSH_REPORTING_RESTRICTION_REASON, BLANK_STRING);
         final boolean restrictedByCase = courtApplication.getBoolean(RESTRICT_FROM_COURT_LIST, FALSE);
@@ -476,8 +483,7 @@ public class StandardPublicCourtListTemplateAssembler {
                 .withCaseNumber(caseRestricted ? EMPTY : courtApplication.getString(APPLICATION_REFERENCE))
                 .withHearingType(caseRestricted ? HEARING_STRING : hearingType)
                 .withWelshHearingType(caseRestricted ? HEARING_STRING : (StringUtils.isEmpty(hearingWelshType) ? hearingType : hearingWelshType))
-                .withBookingType(cvpBookingType.map(bookingType -> bookingType.getString(TYPE_VALUE)).orElse(null))
-                .withWelshBookingType(cvpBookingType.map(bookingType -> bookingType.getString(TYPE_VALUE_WELSH, bookingType.getString(TYPE_VALUE))).orElse(null))
+                .withBookingType(bookingType)
                 .withProsecutorType(caseRestricted ? EMPTY : createProsecutorNameFromCourtApplication(courtApplication))
                 .withSequence(sequence)
                 .withReportingRestrictionReason(caseRestricted ? EMPTY : reportingRestrictionReason)
