@@ -21,7 +21,6 @@ import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearin
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForAllocation;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForAllocationWithMagistratesSearch;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForAllocationWithDefendant;
-import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForCrownAllocation;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForAllocationWithJurisdictionType;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForAllocationWithNonDefaultDays;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForAllocationWithNonDefaultDaysWithAdditionalFields;
@@ -38,9 +37,7 @@ import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetAvai
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetAvailableHearingSlotsWithQueryParams;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyHearingSlotsSearchCalledWithJurisdiction;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithDraftStatus;
-import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithSessions;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessions;
-import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsWithJudiciariesPerSchedule;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsWithJudiciary;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsWithMultipleSchedules;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsWithMultipleSchedulesWithJudiciaries;
@@ -62,7 +59,6 @@ import uk.gov.moj.cpp.listing.steps.data.JudicialRoleData;
 import uk.gov.moj.cpp.listing.steps.data.JudicialRoleTypeData;
 import uk.gov.moj.cpp.listing.steps.data.SequenceHearingData;
 import uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData;
-import uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.CourtScheduleStubSession;
 import uk.gov.moj.cpp.listing.it.util.ItClock;
 
 import java.io.IOException;
@@ -432,52 +428,6 @@ class HearingIT extends AbstractIT {
         stubListHearingInCourtSessionsWithMultipleSchedulesWithJudiciaries(clearJudiciarySteps.getUpdatedHearingData(), courtSchedulerJudiciary);
         updateHearing.accept(clearJudiciarySteps);
         clearJudiciarySteps.verifyJudiciaryAssignedWithSourceWhenQueryingFromAPI(courtSchedulerJudiciary, "AUTO");
-    }
-
-    @Test
-    void shouldAssignCourtSessionJudiciaryToCrownHearingWhenEveryCourtSessionHasTheSameJudiciary() {
-        final List<JudicialRoleData> courtSessionJudiciary = List.of(circuitJudge());
-
-        final UpdateHearingSteps updateHearingSteps = whenCrownHearingIsAllocatedToCourtSessionsWithJudiciary(courtSessionJudiciary, courtSessionJudiciary);
-
-        updateHearingSteps.verifyJudiciaryAssignedWithSourceWhenQueryingFromAPI(courtSessionJudiciary, "AUTO");
-    }
-
-    @Test
-    void shouldNotAssignCourtSessionJudiciaryToCrownHearingWhenCourtSessionsHaveDifferentJudiciary() {
-        final UpdateHearingSteps updateHearingSteps = whenCrownHearingIsAllocatedToCourtSessionsWithJudiciary(List.of(circuitJudge()), List.of(circuitJudge()));
-
-        updateHearingSteps.verifyNoJudiciaryAssignedWithSourceWhenQueryingFromAPI("AUTO");
-    }
-
-    private UpdateHearingSteps whenCrownHearingIsAllocatedToCourtSessionsWithJudiciary(final List<JudicialRoleData> firstCourtSessionJudiciary,
-                                                                                      final List<JudicialRoleData> secondCourtSessionJudiciary) {
-        final HearingsData hearingsData = hearingsData();
-        final ListCourtHearingSteps listCourtHearingSteps = new ListCourtHearingSteps(hearingsData);
-        listCourtHearingSteps.whenCaseIsSubmittedForListing();
-        listCourtHearingSteps.verifyHearingListedFromAPI(UNALLOCATED);
-
-        final UpdatedHearingData allocation = updatedHearingDataWithEmptyJudiciary(
-                updatedHearingDataForCrownAllocation(hearingsData.getHearingData().get(0).getId()), null);
-        stubGetCourtSchedulesByIdWithSessions(allocation.getNonDefaultDays().stream()
-                .map(nonDefaultDay -> new CourtScheduleStubSession(
-                        nonDefaultDay.getCourtScheduleId().orElseThrow(),
-                        ZonedDateTime.parse(nonDefaultDay.getStartTime()).toLocalDate(),
-                        allocation.getCourtCentreId(),
-                        allocation.getCourtRoomId(),
-                        ZonedDateTime.parse(nonDefaultDay.getStartTime()),
-                        false))
-                .toList());
-        stubListHearingInCourtSessionsWithJudiciariesPerSchedule(allocation, List.of(firstCourtSessionJudiciary, secondCourtSessionJudiciary));
-
-        final UpdateHearingSteps updateHearingSteps = new UpdateHearingSteps(hearingsData, allocation);
-        updateHearingSteps.whenHearingIsUpdatedForListing();
-        return updateHearingSteps;
-    }
-
-    private JudicialRoleData circuitJudge() {
-        return new JudicialRoleData(Optional.of(false), Optional.of(false), randomUUID(), randomUUID(),
-                new JudicialRoleTypeData(Optional.of(randomUUID()), "CIRCUIT_JUDGE"));
     }
 
     @Test

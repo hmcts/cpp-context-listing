@@ -1544,47 +1544,25 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
     }
 
     private List<JudicialRole> populateJudiciaryInfoFromSlots(final Response response) {
-        if (!isSuccess(response)) {
-            return new ArrayList<>();
-        }
-        final JsonObject responseJson = objectToJsonObjectConverter.convert(response.getEntity());
-        if (responseJson == null || responseJson.isEmpty()) {
-            return new ArrayList<>();
-        }
-        final List<List<JudicialRole>> judiciariesByCourtSession = responseJson.getJsonArray("hearings").stream()
-                .map(JsonObject.class::cast)
-                .map(this::judiciariesOfCourtSession)
-                .toList();
-        final Set<Set<List<Object>>> distinctJudiciarySets = judiciariesByCourtSession.stream()
-                .map(CourtScheduleEnrichmentService::toJudiciarySet)
-                .collect(Collectors.toSet());
-        if (distinctJudiciarySets.size() != 1) {
-            LOGGER.info("The {} court sessions of the hearing do not all have the same judiciary - judiciary is not taken from the court sessions",
-                    judiciariesByCourtSession.size());
-            return new ArrayList<>();
-        }
-        return new ArrayList<>(judiciariesByCourtSession.get(0));
-    }
+        List<JudicialRole> judiciaryList = new ArrayList<>();
+        if (isSuccess(response)) {
+            final JsonObject responseJson = objectToJsonObjectConverter.convert(response.getEntity());
 
-    private List<JudicialRole> judiciariesOfCourtSession(final JsonObject courtSessionHearing) {
-        final JsonArray judiciariesArray = courtSessionHearing.containsKey(JUDICIARIES) ? courtSessionHearing.getJsonArray(JUDICIARIES) : null;
-        if (judiciariesArray == null) {
-            return Collections.emptyList();
+            if (responseJson != null && !responseJson.isEmpty()) {
+                final JsonObject hearingObject = (JsonObject) responseJson.getJsonArray("hearings").get(0);
+                if (hearingObject.containsKey(JUDICIARIES)) {
+                    final JsonArray judiciariesArray = hearingObject.getJsonArray(JUDICIARIES);
+                    if (judiciariesArray != null && !judiciariesArray.isEmpty()) {
+                        for (int i = 0; i < judiciariesArray.size(); i++) {
+                            JsonObject judicialRoleJson = judiciariesArray.getJsonObject(i);
+                            JudicialRole judicialRole = buildJudicialRoleFromJson(judicialRoleJson);
+                            judiciaryList.add(judicialRole);
+                        }
+                    }
+                }
+            }
         }
-        return judiciariesArray.stream()
-                .map(JsonObject.class::cast)
-                .map(this::buildJudicialRoleFromJson)
-                .toList();
-    }
-
-    private static Set<List<Object>> toJudiciarySet(final List<JudicialRole> judiciaries) {
-        return judiciaries.stream()
-                .map(judicialRole -> List.<Object>of(
-                        judicialRole.getJudicialId(),
-                        judicialRole.getJudicialRoleType().getJudiciaryType(),
-                        judicialRole.getIsBenchChairman().orElse(false),
-                        judicialRole.getIsDeputy().orElse(false)))
-                .collect(Collectors.toSet());
+        return judiciaryList;
     }
 
     private static JsonObject getUpdateSlotsPayload(final UUID hearingId, final JsonArray courtScheduleIds, final UUID bookingReference) {
@@ -2833,7 +2811,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
 
     private JudicialRole buildJudicialRoleFromJson(final JsonObject judicialRoleJson) {
         // Extract fields from JSON and map to domain model
-        UUID judicialId = UUID.fromString(judicialRoleJson.getString("id"));
+        UUID judicialId = UUID.fromString(judicialRoleJson.getString("judiciaryId"));
         String judiciaryType = judicialRoleJson.getString("judiciaryType");
         boolean benchChairman = judicialRoleJson.getBoolean("isBenchChairman", false);
         boolean deputy = judicialRoleJson.getBoolean("isDeputy", false);

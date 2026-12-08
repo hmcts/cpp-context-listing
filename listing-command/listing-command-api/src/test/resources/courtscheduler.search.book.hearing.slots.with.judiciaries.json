@@ -9,13 +9,13 @@
       "businessType": "TRIAL",
       "judiciaries": [
         {
-          "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "judiciaryId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
           "judiciaryType": "CIRCUIT_JUDGE",
           "isBenchChairman": true,
           "isDeputy": false
         },
         {
-          "id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+          "judiciaryId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
           "judiciaryType": "RECORDER",
           "isBenchChairman": false,
           "isDeputy": true

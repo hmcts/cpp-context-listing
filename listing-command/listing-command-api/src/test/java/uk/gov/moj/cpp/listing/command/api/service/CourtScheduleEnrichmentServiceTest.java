@@ -3,7 +3,6 @@ package uk.gov.moj.cpp.listing.command.api.service;
 import uk.gov.justice.services.messaging.JsonObjects;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -68,7 +67,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Map;
@@ -76,7 +74,6 @@ import java.util.UUID;
 
 import javax.inject.Inject;
 import javax.json.JsonArray;
-import javax.json.JsonArrayBuilder;
 import javax.json.JsonObject;
 import javax.ws.rs.core.Response;
 
@@ -327,7 +324,7 @@ class CourtScheduleEnrichmentServiceTest {
         final UUID judiciaryId = UUID.randomUUID();
         givenListHearingInCourtSessionsResponse(courtScheduleId, JsonObjects.createArrayBuilder()
                 .add(JsonObjects.createObjectBuilder()
-                        .add("id", judiciaryId.toString())
+                        .add("judiciaryId", judiciaryId.toString())
                         .add("judiciaryType", "MAGISTRATE")
                         .add("isBenchChairman", true))
                 .build());
@@ -336,7 +333,6 @@ class CourtScheduleEnrichmentServiceTest {
 
         assertThat(enriched.getJudiciary(), hasSize(1));
         assertThat(enriched.getJudiciary().get(0).getJudicialId(), is(judiciaryId));
-        assertThat(enriched.getJudiciary().get(0).getIsBenchChairman(), is(true));
         assertThat(enriched.getIsJudiciaryFromCourtSchedule(), is(true));
     }
 
@@ -349,7 +345,7 @@ class CourtScheduleEnrichmentServiceTest {
                 .build();
         givenListHearingInCourtSessionsResponse(courtScheduleId, JsonObjects.createArrayBuilder()
                 .add(JsonObjects.createObjectBuilder()
-                        .add("id", UUID.randomUUID().toString())
+                        .add("judiciaryId", UUID.randomUUID().toString())
                         .add("judiciaryType", "MAGISTRATE"))
                 .build());
 
@@ -368,157 +364,6 @@ class CourtScheduleEnrichmentServiceTest {
 
         assertThat(enriched.getJudiciary(), hasSize(0));
         assertThat(enriched.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
-    }
-
-    @Test
-    void enrichUpdateShouldUseCourtScheduleJudiciaryWhenEverySessionHasTheSameJudiciary() {
-        final UUID firstCourtScheduleId = UUID.randomUUID();
-        final UUID secondCourtScheduleId = UUID.randomUUID();
-        final UUID chairmanId = UUID.randomUUID();
-        final UUID wingerId = UUID.randomUUID();
-        final JsonObject chairman = sessionJudiciary(chairmanId, "MAGISTRATE", true);
-        final JsonObject winger = sessionJudiciary(wingerId, "MAGISTRATE", false);
-        final Map<UUID, JsonArray> judiciariesByCourtScheduleId = new LinkedHashMap<>();
-        judiciariesByCourtScheduleId.put(firstCourtScheduleId, JsonObjects.createArrayBuilder().add(chairman).add(winger).build());
-        judiciariesByCourtScheduleId.put(secondCourtScheduleId, JsonObjects.createArrayBuilder().add(winger).add(chairman).build());
-        givenListHearingInCourtSessionsResponse(judiciariesByCourtScheduleId);
-
-        final UpdateHearingForListing enriched = courtScheduleEnrichmentService.enrichWithCourtSchedules(
-                updateHearingForListing(List.of(firstCourtScheduleId, secondCourtScheduleId), List.of()), null);
-
-        assertThat(enriched.getJudiciary().stream().map(JudicialRole::getJudicialId).toList(), containsInAnyOrder(chairmanId, wingerId));
-        assertThat(enriched.getIsJudiciaryFromCourtSchedule(), is(true));
-    }
-
-    @Test
-    void enrichUpdateShouldNotUseCourtScheduleJudiciaryWhenSessionsHaveDifferentJudiciary() {
-        final UUID firstCourtScheduleId = UUID.randomUUID();
-        final UUID secondCourtScheduleId = UUID.randomUUID();
-        final Map<UUID, JsonArray> judiciariesByCourtScheduleId = new LinkedHashMap<>();
-        judiciariesByCourtScheduleId.put(firstCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(UUID.randomUUID(), "MAGISTRATE", true)).build());
-        judiciariesByCourtScheduleId.put(secondCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(UUID.randomUUID(), "MAGISTRATE", true)).build());
-        givenListHearingInCourtSessionsResponse(judiciariesByCourtScheduleId);
-
-        final UpdateHearingForListing enriched = courtScheduleEnrichmentService.enrichWithCourtSchedules(
-                updateHearingForListing(List.of(firstCourtScheduleId, secondCourtScheduleId), List.of()), null);
-
-        assertThat(enriched.getJudiciary(), hasSize(0));
-        assertThat(enriched.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
-    }
-
-    @Test
-    void enrichUpdateShouldNotUseCourtScheduleJudiciaryWhenOnlySomeSessionsHaveJudiciary() {
-        final UUID firstCourtScheduleId = UUID.randomUUID();
-        final UUID secondCourtScheduleId = UUID.randomUUID();
-        final Map<UUID, JsonArray> judiciariesByCourtScheduleId = new LinkedHashMap<>();
-        judiciariesByCourtScheduleId.put(firstCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(UUID.randomUUID(), "MAGISTRATE", true)).build());
-        judiciariesByCourtScheduleId.put(secondCourtScheduleId, JsonObjects.createArrayBuilder().build());
-        givenListHearingInCourtSessionsResponse(judiciariesByCourtScheduleId);
-
-        final UpdateHearingForListing enriched = courtScheduleEnrichmentService.enrichWithCourtSchedules(
-                updateHearingForListing(List.of(firstCourtScheduleId, secondCourtScheduleId), List.of()), null);
-
-        assertThat(enriched.getJudiciary(), hasSize(0));
-        assertThat(enriched.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
-    }
-
-    @Test
-    void enrichUpdateShouldNotUseCourtScheduleJudiciaryWhenSessionsHaveTheSameJudgeAsDifferentBenchChairman() {
-        final UUID firstCourtScheduleId = UUID.randomUUID();
-        final UUID secondCourtScheduleId = UUID.randomUUID();
-        final UUID judiciaryId = UUID.randomUUID();
-        final Map<UUID, JsonArray> judiciariesByCourtScheduleId = new LinkedHashMap<>();
-        judiciariesByCourtScheduleId.put(firstCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(judiciaryId, "MAGISTRATE", true)).build());
-        judiciariesByCourtScheduleId.put(secondCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(judiciaryId, "MAGISTRATE", false)).build());
-        givenListHearingInCourtSessionsResponse(judiciariesByCourtScheduleId);
-
-        final UpdateHearingForListing enriched = courtScheduleEnrichmentService.enrichWithCourtSchedules(
-                updateHearingForListing(List.of(firstCourtScheduleId, secondCourtScheduleId), List.of()), null);
-
-        assertThat(enriched.getJudiciary(), hasSize(0));
-        assertThat(enriched.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
-    }
-
-    @Test
-    void enrichUpdateShouldNotUseCourtScheduleJudiciaryWhenSessionsHaveTheSameJudgeAsDifferentJudiciaryType() {
-        final UUID firstCourtScheduleId = UUID.randomUUID();
-        final UUID secondCourtScheduleId = UUID.randomUUID();
-        final UUID judiciaryId = UUID.randomUUID();
-        final Map<UUID, JsonArray> judiciariesByCourtScheduleId = new LinkedHashMap<>();
-        judiciariesByCourtScheduleId.put(firstCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(judiciaryId, "MAGISTRATE", false)).build());
-        judiciariesByCourtScheduleId.put(secondCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(judiciaryId, "DISTRICT_JUDGE", false)).build());
-        givenListHearingInCourtSessionsResponse(judiciariesByCourtScheduleId);
-
-        final UpdateHearingForListing enriched = courtScheduleEnrichmentService.enrichWithCourtSchedules(
-                updateHearingForListing(List.of(firstCourtScheduleId, secondCourtScheduleId), List.of()), null);
-
-        assertThat(enriched.getJudiciary(), hasSize(0));
-        assertThat(enriched.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
-    }
-
-    @Test
-    void enrichUpdateShouldNotUseCourtScheduleJudiciaryWhenSessionsHaveTheSameJudgeAsDifferentDeputy() {
-        final UUID firstCourtScheduleId = UUID.randomUUID();
-        final UUID secondCourtScheduleId = UUID.randomUUID();
-        final UUID judiciaryId = UUID.randomUUID();
-        final Map<UUID, JsonArray> judiciariesByCourtScheduleId = new LinkedHashMap<>();
-        judiciariesByCourtScheduleId.put(firstCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(judiciaryId, "MAGISTRATE", false, true)).build());
-        judiciariesByCourtScheduleId.put(secondCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(judiciaryId, "MAGISTRATE", false, false)).build());
-        givenListHearingInCourtSessionsResponse(judiciariesByCourtScheduleId);
-
-        final UpdateHearingForListing enriched = courtScheduleEnrichmentService.enrichWithCourtSchedules(
-                updateHearingForListing(List.of(firstCourtScheduleId, secondCourtScheduleId), List.of()), null);
-
-        assertThat(enriched.getJudiciary(), hasSize(0));
-        assertThat(enriched.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
-    }
-
-    private JsonObject sessionJudiciary(final UUID judiciaryId, final String judiciaryType, final boolean isBenchChairman) {
-        return sessionJudiciary(judiciaryId, judiciaryType, isBenchChairman, false);
-    }
-
-    private JsonObject sessionJudiciary(final UUID judiciaryId, final String judiciaryType, final boolean isBenchChairman, final boolean isDeputy) {
-        return JsonObjects.createObjectBuilder()
-                .add("id", judiciaryId.toString())
-                .add("judiciaryType", judiciaryType)
-                .add("isBenchChairman", isBenchChairman)
-                .add("isDeputy", isDeputy)
-                .build();
-    }
-
-    private UpdateHearingForListing updateHearingForListing(final List<UUID> courtScheduleIds, final List<JudicialRole> judiciary) {
-        return UpdateHearingForListing.updateHearingForListing()
-                .withHearingId(UUID.randomUUID())
-                .withJudiciary(judiciary)
-                .withHearingDays(courtScheduleIds.stream()
-                        .map(courtScheduleId -> HearingDay.hearingDay()
-                                .withCourtScheduleId(courtScheduleId)
-                                .withHearingDate(LocalDate.now())
-                                .build())
-                        .toList())
-                .build();
-    }
-
-    private void givenListHearingInCourtSessionsResponse(final Map<UUID, JsonArray> judiciariesByCourtScheduleId) {
-        final JsonArrayBuilder hearings = JsonObjects.createArrayBuilder();
-        judiciariesByCourtScheduleId.forEach((courtScheduleId, judiciaries) -> hearings.add(
-                JsonObjects.createObjectBuilder(buildListHearingJson(courtScheduleId, "2026-03-16T10:00:00Z", 60))
-                        .add("judiciaries", judiciaries)));
-        final JsonObject listResponse = JsonObjects.createObjectBuilder().add("hearings", hearings).build();
-
-        when(slotsToJsonStringConverter.convertHearingDaysToCourtScheduleIdsJson(any())).thenReturn(JsonObjects.createArrayBuilder().build());
-        when(hearingSlotsService.listHearingInCourtSessions(any())).thenReturn(response);
-        when(response.getStatus()).thenReturn(HttpStatus.SC_OK);
-        when(response.getEntity()).thenReturn(listResponse);
-        when(objectToJsonObjectConverter.convert(listResponse)).thenReturn(listResponse);
-        when(jsonObjectConverter.convert(any(JsonObject.class), eq(ListUpdateHearing.class))).thenAnswer(invocation -> {
-            final JsonObject hearing = invocation.getArgument(0);
-            final ListUpdateHearing listUpdateHearing = new ListUpdateHearing();
-            listUpdateHearing.setCourtScheduleId(hearing.getString("courtScheduleId"));
-            listUpdateHearing.setHearingStartTime(hearing.getString("hearingStartTime"));
-            listUpdateHearing.setDuration(hearing.getInt("duration"));
-            return listUpdateHearing;
-        });
     }
 
     private UpdateHearingForListing updateHearingForListing(final UUID courtScheduleId, final List<JudicialRole> judiciary) {
@@ -3344,104 +3189,6 @@ class CourtScheduleEnrichmentServiceTest {
         assertThat(result.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
     }
 
-    @Test
-    void crownUpdateShouldUseCourtScheduleJudiciaryWhenEverySessionHasTheSameJudiciary() {
-        final UUID firstCourtScheduleId = UUID.randomUUID();
-        final UUID secondCourtScheduleId = UUID.randomUUID();
-        final UUID judiciaryId = UUID.randomUUID();
-        final Map<UUID, JsonArray> judiciariesByCourtScheduleId = new LinkedHashMap<>();
-        judiciariesByCourtScheduleId.put(firstCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(judiciaryId, "CIRCUIT_JUDGE", false)).build());
-        judiciariesByCourtScheduleId.put(secondCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(judiciaryId, "CIRCUIT_JUDGE", false)).build());
-        givenCrownCourtSchedulesWithJudiciaries(judiciariesByCourtScheduleId);
-
-        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
-                crownTwoSessionUpdate(firstCourtScheduleId, secondCourtScheduleId));
-
-        assertThat(result.getHearingDays(), hasSize(2));
-        assertThat(result.getJudiciary(), hasSize(1));
-        assertThat(result.getJudiciary().get(0).getJudicialId(), is(judiciaryId));
-        assertThat(result.getIsJudiciaryFromCourtSchedule(), is(true));
-    }
-
-    @Test
-    void crownUpdateShouldNotUseCourtScheduleJudiciaryWhenSessionsHaveDifferentJudiciary() {
-        final UUID firstCourtScheduleId = UUID.randomUUID();
-        final UUID secondCourtScheduleId = UUID.randomUUID();
-        final Map<UUID, JsonArray> judiciariesByCourtScheduleId = new LinkedHashMap<>();
-        judiciariesByCourtScheduleId.put(firstCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(UUID.randomUUID(), "CIRCUIT_JUDGE", false)).build());
-        judiciariesByCourtScheduleId.put(secondCourtScheduleId, JsonObjects.createArrayBuilder().add(sessionJudiciary(UUID.randomUUID(), "CIRCUIT_JUDGE", false)).build());
-        givenCrownCourtSchedulesWithJudiciaries(judiciariesByCourtScheduleId);
-
-        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
-                crownTwoSessionUpdate(firstCourtScheduleId, secondCourtScheduleId));
-
-        assertThat(result.getHearingDays(), hasSize(2));
-        assertThat(result.getJudiciary(), hasSize(0));
-        assertThat(result.getIsJudiciaryFromCourtSchedule(), is(nullValue()));
-    }
-
-    private UpdateHearingForListing crownTwoSessionUpdate(final UUID firstCourtScheduleId, final UUID secondCourtScheduleId) {
-        return UpdateHearingForListing.updateHearingForListing()
-                .withHearingId(UUID.randomUUID())
-                .withJurisdictionType(JurisdictionType.CROWN)
-                .withJudiciary(Collections.emptyList())
-                .withHearingDays(List.of(
-                        HearingDay.hearingDay()
-                                .withCourtScheduleId(firstCourtScheduleId)
-                                .withHearingDate(LocalDate.now().plusDays(5))
-                                .withDurationMinutes(120)
-                                .build(),
-                        HearingDay.hearingDay()
-                                .withCourtScheduleId(secondCourtScheduleId)
-                                .withHearingDate(LocalDate.now().plusDays(6))
-                                .withDurationMinutes(120)
-                                .build()))
-                .build();
-    }
-
-    private void givenCrownCourtSchedulesWithJudiciaries(final Map<UUID, JsonArray> judiciariesByCourtScheduleId) {
-        final UUID courtRoomId = UUID.randomUUID();
-        final UUID courtHouseId = UUID.randomUUID();
-        final Map<String, CourtSchedule> courtSchedulesById = new LinkedHashMap<>();
-        final JsonArrayBuilder courtSchedules = JsonObjects.createArrayBuilder();
-        final JsonArrayBuilder hearings = JsonObjects.createArrayBuilder();
-        final JsonArrayBuilder courtScheduleIds = JsonObjects.createArrayBuilder();
-        judiciariesByCourtScheduleId.forEach((courtScheduleId, judiciaries) -> {
-            final CourtSchedule courtSchedule = buildCourtSchedule(courtScheduleId, courtRoomId, courtHouseId,
-                    LocalDate.now().plusDays(5L + courtSchedulesById.size()), false);
-            courtSchedulesById.put(courtScheduleId.toString(), courtSchedule);
-            courtSchedules.add(buildCsJson(courtSchedule));
-            hearings.add(JsonObjects.createObjectBuilder(buildListHearingJson(courtScheduleId, "2026-03-16T10:00:00Z", 120))
-                    .add("judiciaries", judiciaries));
-            courtScheduleIds.add(courtScheduleId.toString());
-        });
-
-        final JsonObject courtSchedulesJson = JsonObjects.createObjectBuilder().add("courtSchedules", courtSchedules).build();
-        final Response courtSchedulesResponse = mock(Response.class);
-        when(courtSchedulesResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
-        when(hearingSlotsService.getCourtSchedulesById(anyMap())).thenReturn(courtSchedulesResponse);
-        when(objectToJsonObjectConverter.convert(courtSchedulesResponse.getEntity())).thenReturn(courtSchedulesJson);
-        when(jsonObjectConverter.convert(any(JsonObject.class), eq(CourtSchedule.class)))
-                .thenAnswer(invocation -> courtSchedulesById.get(((JsonObject) invocation.getArgument(0)).getString("courtScheduleId")));
-
-        final JsonObject listJson = JsonObjects.createObjectBuilder().add("hearings", hearings).build();
-        final Response listResponse = mock(Response.class);
-        when(listResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
-        when(listResponse.getEntity()).thenReturn(listJson);
-        when(hearingSlotsService.listHearingInCourtSessions(any(JsonObject.class))).thenReturn(listResponse);
-        when(objectToJsonObjectConverter.convert(listJson)).thenReturn(listJson);
-        when(jsonObjectConverter.convert(any(JsonObject.class), eq(ListUpdateHearing.class)))
-                .thenAnswer(invocation -> {
-                    final JsonObject hearing = invocation.getArgument(0);
-                    final ListUpdateHearing listUpdateHearing = new ListUpdateHearing();
-                    listUpdateHearing.setCourtScheduleId(hearing.getString("courtScheduleId"));
-                    listUpdateHearing.setHearingStartTime(hearing.getString("hearingStartTime"));
-                    listUpdateHearing.setDuration(hearing.getInt("duration"));
-                    return listUpdateHearing;
-                });
-        when(slotsToJsonStringConverter.convertHearingDaysToCourtScheduleIdsJson(anyList())).thenReturn(courtScheduleIds.build());
-    }
-
     private UpdateHearingForListing crownSingleDayUpdate(final UUID courtScheduleId,
                                                          final List<uk.gov.justice.core.courts.JudicialRole> judiciary) {
         return UpdateHearingForListing.updateHearingForListing()
@@ -3473,7 +3220,7 @@ class CourtScheduleEnrichmentServiceTest {
                         .add(JsonObjects.createObjectBuilder(buildListHearingJson(courtScheduleId, "2026-03-16T10:00:00Z", 240))
                                 .add("judiciaries", JsonObjects.createArrayBuilder()
                                         .add(JsonObjects.createObjectBuilder()
-                                                .add("id", judicialId.toString())
+                                                .add("judiciaryId", judicialId.toString())
                                                 .add("judiciaryType", "CIRCUIT_JUDGE")))))
                 .build();
         final Response listResponse = mock(Response.class);
@@ -4165,7 +3912,7 @@ class CourtScheduleEnrichmentServiceTest {
                                 .add("duration", 30)
                                 .add("judiciaries", JsonObjects.createArrayBuilder()
                                         .add(JsonObjects.createObjectBuilder()
-                                                .add("id", judicialId.toString())
+                                                .add("judiciaryId", judicialId.toString())
                                                 .add("judiciaryType", "MAGISTRATE")
                                                 .add("isBenchChairman", true)
                                                 .add("isDeputy", false)))))
@@ -8336,7 +8083,7 @@ class CourtScheduleEnrichmentServiceTest {
                                 .add("draft", false)
                                 .add("judiciaries", javax.json.Json.createArrayBuilder()
                                         .add(javax.json.Json.createObjectBuilder()
-                                                .add("id", judicialId)
+                                                .add("judiciaryId", judicialId)
                                                 .add("judiciaryType", "DISTRICT_JUDGE")
                                                 .add("isDeputy", false)
                                                 .add("isBenchChairman", true)))))

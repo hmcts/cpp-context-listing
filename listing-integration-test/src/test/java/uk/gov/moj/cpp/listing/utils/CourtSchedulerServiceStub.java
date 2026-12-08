@@ -1059,8 +1059,8 @@ public class CourtSchedulerServiceStub {
                     hearingSlotsJson.append("          \"courtScheduleId\": \"").append(courtScheduleId).append("\",\n");
                     hearingSlotsJson.append("          \"courtListingProfileId\": \"CS2339681\",\n");
                     hearingSlotsJson.append("          \"judiciaryType\": \"MAGISTRATE\",\n");
-                    hearingSlotsJson.append("          \"deputy\": ").append(i > 0 ? "true" : "false").append(",\n");
-                    hearingSlotsJson.append("          \"benchChairman\": ").append(i == 0 ? "true" : "false").append("\n");
+                    hearingSlotsJson.append("          \"isDeputy\": ").append(i > 0 ? "true" : "false").append(",\n");
+                    hearingSlotsJson.append("          \"isBenchChairman\": ").append(i == 0 ? "true" : "false").append("\n");
                     hearingSlotsJson.append("        }");
                     isFirstJudiciary = false;
                 }
@@ -1241,7 +1241,7 @@ public class CourtSchedulerServiceStub {
                 }
                 JudicialRoleData judiciary = judiciaries.get(i);
                 payload.append("        {\n");
-                payload.append("          \"id\": \"").append(judiciary.getJudicialId()).append("\",\n");
+                payload.append("          \"judiciaryId\": \"").append(judiciary.getJudicialId()).append("\",\n");
                 payload.append("          \"rotaJudiciaryId\": \"MA").append(format("%04d", 2000 + i)).append("\",\n");
                 payload.append("          \"title\": \"Mr\",\n");
                 payload.append("          \"surname\": \"DefaultSurname").append(i + 1).append("\",\n");
@@ -1378,7 +1378,7 @@ public class CourtSchedulerServiceStub {
                     }
                     JudicialRoleData judiciary = judiciaries.get(i);
                     hearingsJson.append("        {\n");
-                    hearingsJson.append("          \"id\": \"").append(judiciary.getJudicialId()).append("\",\n");
+                    hearingsJson.append("          \"judiciaryId\": \"").append(judiciary.getJudicialId()).append("\",\n");
                     hearingsJson.append("          \"rotaJudiciaryId\": \"MA").append(format("%04d", 2000 + i)).append("\",\n");
                     hearingsJson.append("          \"title\": \"Mr\",\n");
                     hearingsJson.append("          \"surname\": \"DefaultSurname").append(i + 1).append("\",\n");
@@ -1429,23 +1429,16 @@ public class CourtSchedulerServiceStub {
     }
 
     public static void stubListHearingInCourtSessionsWithMultipleSchedulesWithJudiciaries(final UpdatedHearingData updatedHearingData,final List<JudicialRoleData> judiciaries) {
-        stubListHearingInCourtSessionsWithJudiciariesPerSchedule(updatedHearingData,
-                updatedHearingData.getNonDefaultDays().stream().map(nonDefaultDay -> judiciaries).toList());
-    }
-
-    public static void stubListHearingInCourtSessionsWithJudiciariesPerSchedule(final UpdatedHearingData updatedHearingData, final List<List<JudicialRoleData>> judiciariesPerSchedule) {
         final StringBuilder hearingsJson = new StringBuilder();
         hearingsJson.append("{\n");
         hearingsJson.append("  \"hearings\": [\n");
 
         boolean isFirst = true;
-        int scheduleIndex = 0;
         for (NonDefaultDayData nonDefaultDay : updatedHearingData.getNonDefaultDays()) {
             if (!isFirst) {
                 hearingsJson.append(",\n");
             }
 
-            final List<JudicialRoleData> judiciaries = judiciariesPerSchedule.get(scheduleIndex++);
             final Integer duration = nonDefaultDay.getDuration().orElse(20);
             final String courtScheduleId = nonDefaultDay.getCourtScheduleId().orElse("8e837de0-743a-4a2c-9db3-b2e678c48729");
 
@@ -1466,7 +1459,7 @@ public class CourtSchedulerServiceStub {
                     }
                     JudicialRoleData judiciary = judiciaries.get(i);
                     hearingsJson.append("        {\n");
-                    hearingsJson.append("          \"id\": \"").append(judiciary.getJudicialId()).append("\",\n");
+                    hearingsJson.append("          \"judiciaryId\": \"").append(judiciary.getJudicialId()).append("\",\n");
                     hearingsJson.append("          \"rotaJudiciaryId\": \"MA").append(format("%04d", 2000 + i)).append("\",\n");
                     hearingsJson.append("          \"title\": \"Mr\",\n");
                     hearingsJson.append("          \"surname\": \"DefaultSurname").append(i + 1).append("\",\n");
