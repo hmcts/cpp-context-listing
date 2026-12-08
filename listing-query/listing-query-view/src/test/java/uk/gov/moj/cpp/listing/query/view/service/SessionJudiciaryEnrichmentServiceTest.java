@@ -59,13 +59,14 @@ class SessionJudiciaryEnrichmentServiceTest {
     }
 
     @Test
-    void shouldSetJudiciarySourceHearingAndNotCallCourtSchedulerWhenJudiciaryAlreadyPresent() throws Exception {
+    void shouldLeaveExistingJudiciaryUnchangedAndNotCallCourtSchedulerWhenJudiciaryAlreadyPresent() throws Exception {
         final Hearing hearing = hearingWithJudiciary(COURT_SCHEDULE_ID_1);
 
         service.enrichWithSessionJudiciary(List.of(hearing));
 
-        assertThat(hearing.getProperties().get("judiciarySource").asText(),
-                is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_HEARING));
+        assertThat(hearing.getProperties().get("judiciary").size(), is(1));
+        assertThat(hearing.getProperties().get("judiciary").get(0).get("judicialId").asText(), is(JUDICIARY_ID_1));
+        assertNoJudiciarySource(hearing);
         verify(hearingSlotsService, never()).getCourtSchedulesById(argThat(m -> true));
     }
 
@@ -81,7 +82,7 @@ class SessionJudiciaryEnrichmentServiceTest {
         service.enrichWithSessionJudiciary(List.of(hearing));
 
         final JsonNode props = hearing.getProperties();
-        assertThat(props.get("judiciarySource").asText(), is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_SESSION));
+        assertNoJudiciarySource(hearing);
 
         final JsonNode judiciary = props.get("judiciary");
         assertThat(judiciary.isArray(), is(true));
@@ -105,13 +106,13 @@ class SessionJudiciaryEnrichmentServiceTest {
         service.enrichWithSessionJudiciary(List.of(hearing));
 
         final JsonNode props = hearing.getProperties();
-        assertThat(props.get("judiciarySource").asText(), is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_SESSION));
+        assertNoJudiciarySource(hearing);
         assertThat(props.get("judiciary").size(), is(1));
         assertThat(props.get("judiciary").get(0).get("judicialId").asText(), is(JUDICIARY_ID_1));
     }
 
     @Test
-    void shouldSetSessionSourceButLeaveJudiciaryEmptyWhenNoMatchingScheduleIdInResponse() throws Exception {
+    void shouldLeaveJudiciaryEmptyWhenNoMatchingScheduleIdInResponse() throws Exception {
         final Hearing hearing = hearingWithoutJudiciary(COURT_SCHEDULE_ID_1);
 
         when(hearingSlotsService.getCourtSchedulesById(argThat(m -> true)))
@@ -121,36 +122,36 @@ class SessionJudiciaryEnrichmentServiceTest {
         service.enrichWithSessionJudiciary(List.of(hearing));
 
         final JsonNode props = hearing.getProperties();
-        assertThat(props.get("judiciarySource").asText(), is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_SESSION));
+        assertNoJudiciarySource(hearing);
         assertThat(props.get("judiciary").size(), is(0));
     }
 
     @Test
-    void shouldSetSessionSourceAndSkipCourtSchedulerCallWhenHearingDaysFieldIsAbsent() throws Exception {
+    void shouldSkipCourtSchedulerCallAndLeaveJudiciaryEmptyWhenHearingDaysFieldIsAbsent() throws Exception {
         final Hearing hearing = hearingFromJson("""
                 { "judiciary": [] }
                 """);
 
         service.enrichWithSessionJudiciary(List.of(hearing));
 
-        assertThat(hearing.getProperties().get("judiciarySource").asText(),
-                is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_SESSION));
+        assertThat(hearing.getProperties().get("judiciary").size(), is(0));
+        assertNoJudiciarySource(hearing);
         verify(hearingSlotsService, never()).getCourtSchedulesById(argThat(m -> true));
     }
 
     @Test
-    void shouldSetSessionSourceAndSkipCourtSchedulerCallWhenNoCourtScheduleIdsInHearingDays() throws Exception {
+    void shouldSkipCourtSchedulerCallAndLeaveJudiciaryEmptyWhenNoCourtScheduleIdsInHearingDays() throws Exception {
         final Hearing hearing = hearingWithoutJudiciaryAndNoCourtScheduleId();
 
         service.enrichWithSessionJudiciary(List.of(hearing));
 
-        assertThat(hearing.getProperties().get("judiciarySource").asText(),
-                is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_SESSION));
+        assertThat(hearing.getProperties().get("judiciary").size(), is(0));
+        assertNoJudiciarySource(hearing);
         verify(hearingSlotsService, never()).getCourtSchedulesById(argThat(m -> true));
     }
 
     @Test
-    void shouldSetSessionSourceAndLeaveJudiciaryEmptyWhenCourtSchedulerReturnsNonOkStatus() throws Exception {
+    void shouldLeaveJudiciaryEmptyWhenCourtSchedulerReturnsNonOkStatus() throws Exception {
         final Hearing hearing = hearingWithoutJudiciary(COURT_SCHEDULE_ID_1);
 
         when(hearingSlotsService.getCourtSchedulesById(argThat(m -> true)))
@@ -158,8 +159,7 @@ class SessionJudiciaryEnrichmentServiceTest {
 
         service.enrichWithSessionJudiciary(List.of(hearing));
 
-        assertThat(hearing.getProperties().get("judiciarySource").asText(),
-                is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_SESSION));
+        assertNoJudiciarySource(hearing);
         assertThat(hearing.getProperties().get("judiciary").size(), is(0));
     }
 
@@ -208,13 +208,11 @@ class SessionJudiciaryEnrichmentServiceTest {
 
         service.enrichWithSessionJudiciary(List.of(hearingWithJudiciary, hearingWithoutJudiciary));
 
-        assertThat(hearingWithJudiciary.getProperties().get("judiciarySource").asText(),
-                is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_HEARING));
+        assertNoJudiciarySource(hearingWithJudiciary);
         assertThat(hearingWithJudiciary.getProperties().get("judiciary").get(0).get("judicialId").asText(),
                 is(JUDICIARY_ID_1));
 
-        assertThat(hearingWithoutJudiciary.getProperties().get("judiciarySource").asText(),
-                is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_SESSION));
+        assertNoJudiciarySource(hearingWithoutJudiciary);
         assertThat(hearingWithoutJudiciary.getProperties().get("judiciary").get(0).get("judicialId").asText(),
                 is(JUDICIARY_ID_2));
     }
@@ -335,8 +333,7 @@ class SessionJudiciaryEnrichmentServiceTest {
 
         service.enrichWithSessionJudiciary(List.of(hearing));
 
-        assertThat(hearing.getProperties().get("judiciarySource").asText(),
-                is(SessionJudiciaryEnrichmentService.JUDICIARY_SOURCE_SESSION));
+        assertNoJudiciarySource(hearing);
         assertThat(hearing.getProperties().get("judiciary").size(), is(0));
     }
 
@@ -490,6 +487,10 @@ class SessionJudiciaryEnrichmentServiceTest {
         assertThat(role.get("surname").asText(), is("Inman"));
         assertThat(role.get("forenames").asText(), is("Melbourne Donald"));
         assertThat(role.get("emailAddress").asText(), is("HHJ.Melbourne.Inman@eJudiciary.net"));
+    }
+
+    private void assertNoJudiciarySource(final Hearing hearing) {
+        assertThat(hearing.getProperties().has("judiciarySource"), is(false));
     }
 
     private Hearing hearingWithJudiciary(final String courtScheduleId) throws Exception {

@@ -34,11 +34,7 @@ public class SessionJudiciaryEnrichmentService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SessionJudiciaryEnrichmentService.class);
 
-    static final String JUDICIARY_SOURCE_HEARING = "HEARING";
-    static final String JUDICIARY_SOURCE_SESSION = "SESSION";
-
     private static final String JUDICIARY = "judiciary";
-    private static final String JUDICIARY_SOURCE = "judiciarySource";
     private static final String HEARING_DAYS = "hearingDays";
     private static final String COURT_SCHEDULE_ID = "courtScheduleId";
     private static final String COURT_SCHEDULES = "courtSchedules";
@@ -74,10 +70,6 @@ public class SessionJudiciaryEnrichmentService {
                 .filter(h -> isJudiciaryEmpty(h.getProperties()))
                 .toList();
 
-        hearings.stream()
-                .filter(h -> !isJudiciaryEmpty(h.getProperties()))
-                .forEach(h -> setJudiciarySource(h.getProperties(), JUDICIARY_SOURCE_HEARING));
-
         if (needsFallback.isEmpty()) {
             return;
         }
@@ -89,7 +81,6 @@ public class SessionJudiciaryEnrichmentService {
 
         if (allCourtScheduleIds.isEmpty()) {
             LOGGER.debug("No courtScheduleIds found in hearingDays for {} hearing(s) needing judiciary fallback", needsFallback.size());
-            needsFallback.forEach(h -> setJudiciarySource(h.getProperties(), JUDICIARY_SOURCE_SESSION));
             return;
         }
 
@@ -100,7 +91,6 @@ public class SessionJudiciaryEnrichmentService {
             if (judiciary != null && !judiciary.isEmpty()) {
                 injectJudiciary((ObjectNode) hearing.getProperties(), judiciary);
             }
-            setJudiciarySource(hearing.getProperties(), JUDICIARY_SOURCE_SESSION);
         }
     }
 
@@ -267,12 +257,6 @@ public class SessionJudiciaryEnrichmentService {
     private void putIntIfPresent(final JsonObject source, final ObjectNode target, final String key) {
         if (source.containsKey(key) && !source.isNull(key)) {
             target.put(key, source.getInt(key));
-        }
-    }
-
-    private void setJudiciarySource(final JsonNode props, final String source) {
-        if (props != null) {
-            ((ObjectNode) props).put(JUDICIARY_SOURCE, source);
         }
     }
 }
