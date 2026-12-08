@@ -26,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
+import javax.json.Json;
 import javax.json.JsonObject;
 import javax.ws.rs.core.Response;
 
@@ -86,6 +87,34 @@ class CourtSchedulerServiceAdapterTest {
             assertThat(judicialRole.getJudicialRoleType().getJudiciaryType(), is(judiciaryJsonObject.getString("judiciaryType")));
         });
 
+    }
+
+    @Test
+    void shouldGetJudicialRolesWhenCourtSchedulerEmitsIdAndIsPrefixedFlags() {
+        final String chairId = UUID.randomUUID().toString();
+        final String wingerId = UUID.randomUUID().toString();
+        final JsonObject hearingSlotsResponse = Json.createObjectBuilder()
+                .add("hearingSlots", Json.createArrayBuilder().add(Json.createObjectBuilder()
+                        .add("judiciaries", Json.createArrayBuilder()
+                                .add(Json.createObjectBuilder().add("id", chairId).add("judiciaryType", "Magistrate")
+                                        .add("isBenchChairman", true).add("isDeputy", false))
+                                .add(Json.createObjectBuilder().add("judiciaryId", wingerId).add("judiciaryType", "Magistrate"))
+                                .add(Json.createObjectBuilder().add("rotaJudiciaryId", "MA1").add("judiciaryType", "Magistrate")))))
+                .build();
+
+        when(response.getStatus()).thenReturn(HttpStatus.SC_OK);
+        when(response.getEntity()).thenReturn(hearingSlotsResponse);
+        when(hearingSlotsService.search(anyMap())).thenReturn(response);
+
+        final List<JudicialRole> judicialRoleList = courtSchedulerServiceAdapter.getJudicialRoles(LocalDate.now().toString(), "B01LY00", Optional.of("AM"), UUID.randomUUID().toString());
+
+        assertThat(judicialRoleList.size(), is(2));
+        assertThat(judicialRoleList.get(0).getJudicialId().toString(), is(chairId));
+        assertThat(judicialRoleList.get(0).getIsBenchChairman(), is(Optional.of(true)));
+        assertThat(judicialRoleList.get(0).getIsDeputy(), is(Optional.of(false)));
+        assertThat(judicialRoleList.get(1).getJudicialId().toString(), is(wingerId));
+        assertThat(judicialRoleList.get(1).getIsBenchChairman(), is(Optional.of(false)));
+        assertThat(judicialRoleList.get(1).getIsDeputy(), is(Optional.of(false)));
     }
 
     @Test

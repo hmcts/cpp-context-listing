@@ -1223,7 +1223,35 @@ public class CourtSchedulerServiceStub {
                 ));
     }
 
+    /**
+     * Wire shapes courtscheduler has used for a session judiciary (SPRDT-1755): which key carries
+     * the judiciary id, and whether the bench chairman / deputy flags are is-prefixed.
+     */
+    public enum JudiciaryWireShape {
+        /** judiciaryId + benchChairman/deputy - the shape this stub always emitted. */
+        LEGACY_UNPREFIXED_FLAGS("judiciaryId", "benchChairman", "deputy"),
+        /** judiciaryId + isBenchChairman/isDeputy - what courtscheduler emits. */
+        JUDICIARY_ID("judiciaryId", "isBenchChairman", "isDeputy"),
+        /** id + isBenchChairman/isDeputy - what courtscheduler team/ccsph2ja emitted before SPRDT-1755. */
+        ID("id", "isBenchChairman", "isDeputy");
+
+        private final String idKey;
+        private final String benchChairmanKey;
+        private final String deputyKey;
+
+        JudiciaryWireShape(final String idKey, final String benchChairmanKey, final String deputyKey) {
+            this.idKey = idKey;
+            this.benchChairmanKey = benchChairmanKey;
+            this.deputyKey = deputyKey;
+        }
+    }
+
     public static void stubListHearingInCourtSessionsWithJudiciary(final String hearingId, final String courtScheduleId, final ZonedDateTime hearingStartTime, final Integer duration, final List<JudicialRoleData> judiciaries) {
+        stubListHearingInCourtSessionsWithJudiciary(hearingId, courtScheduleId, hearingStartTime, duration, judiciaries, JudiciaryWireShape.LEGACY_UNPREFIXED_FLAGS);
+    }
+
+    public static void stubListHearingInCourtSessionsWithJudiciary(final String hearingId, final String courtScheduleId, final ZonedDateTime hearingStartTime, final Integer duration,
+                                                                   final List<JudicialRoleData> judiciaries, final JudiciaryWireShape wireShape) {
         StringBuilder payload = new StringBuilder();
         payload.append("{\n");
         payload.append("  \"hearings\": [\n");
@@ -1241,7 +1269,7 @@ public class CourtSchedulerServiceStub {
                 }
                 JudicialRoleData judiciary = judiciaries.get(i);
                 payload.append("        {\n");
-                payload.append("          \"judiciaryId\": \"").append(judiciary.getJudicialId()).append("\",\n");
+                payload.append("          \"").append(wireShape.idKey).append("\": \"").append(judiciary.getJudicialId()).append("\",\n");
                 payload.append("          \"rotaJudiciaryId\": \"MA").append(format("%04d", 2000 + i)).append("\",\n");
                 payload.append("          \"title\": \"Mr\",\n");
                 payload.append("          \"surname\": \"DefaultSurname").append(i + 1).append("\",\n");
@@ -1264,8 +1292,8 @@ public class CourtSchedulerServiceStub {
                 payload.append("          \"active\": false,\n");
                 payload.append("          \"createdOn\": \"2025-03-12T20:27:00.724+00:00\",\n");
                 payload.append("          \"updatedOn\": \"2025-03-12T20:27:00.724+00:00\",\n");
-                payload.append("          \"deputy\": ").append(judiciary.getIsDeputy().orElse(false)).append(",\n");
-                payload.append("          \"benchChairman\": ").append(judiciary.getIsBenchChairman().orElse(false)).append("\n");
+                payload.append("          \"").append(wireShape.deputyKey).append("\": ").append(judiciary.getIsDeputy().orElse(false)).append(",\n");
+                payload.append("          \"").append(wireShape.benchChairmanKey).append("\": ").append(judiciary.getIsBenchChairman().orElse(false)).append("\n");
                 payload.append("        }");
             }
         }

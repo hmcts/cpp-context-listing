@@ -145,17 +145,21 @@ public class CourtSchedulerServiceAdapter {
                 .map(JsonObject.class::cast)
                 .forEach(hearingSlotJsonObject -> {
                     final JsonArray judiciariesJsonArray = hearingSlotJsonObject.getJsonArray("judiciaries");
+                    if (judiciariesJsonArray == null) {
+                        return;
+                    }
                     judiciariesJsonArray.stream()
                             .map(JsonObject.class::cast)
                             .forEach(rotaSlJudiciaryJsonObject ->
-                                    judiciaries.add(new JudicialRole.Builder()
-                                            .withJudicialRoleType(JudicialRoleType.judicialRoleType()
-                                                    .withJudiciaryType("MAGISTRATE")
-                                                    .build())
-                                            .withJudicialId(UUID.fromString(rotaSlJudiciaryJsonObject.getString("judiciaryId")))
-                                            .withIsDeputy(Optional.of(rotaSlJudiciaryJsonObject.getBoolean("deputy")))
-                                            .withIsBenchChairman(Optional.of(rotaSlJudiciaryJsonObject.getBoolean("benchChairman")))
-                                            .build())
+                                    CourtSchedulerJudiciaryJson.judiciaryId(rotaSlJudiciaryJsonObject).ifPresent(judiciaryId ->
+                                            judiciaries.add(new JudicialRole.Builder()
+                                                    .withJudicialRoleType(JudicialRoleType.judicialRoleType()
+                                                            .withJudiciaryType("MAGISTRATE")
+                                                            .build())
+                                                    .withJudicialId(UUID.fromString(judiciaryId))
+                                                    .withIsDeputy(Optional.of(CourtSchedulerJudiciaryJson.isDeputy(rotaSlJudiciaryJsonObject)))
+                                                    .withIsBenchChairman(Optional.of(CourtSchedulerJudiciaryJson.isBenchChairman(rotaSlJudiciaryJsonObject)))
+                                                    .build()))
                             );
                 });
 

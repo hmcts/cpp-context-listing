@@ -264,6 +264,39 @@ class SessionJudiciaryEnrichmentServiceTest {
     }
 
     @Test
+    void shouldInjectJudiciaryWhenCourtSchedulerEmitsJudiciaryIdKey() throws Exception {
+        // SPRDT-1755: courtscheduler emits the judiciary id as "judiciaryId" (some builds "id")
+        final Hearing hearing = hearingWithoutJudiciary(COURT_SCHEDULE_ID_1);
+
+        final JsonObject session = Json.createObjectBuilder()
+                .add("courtScheduleId", COURT_SCHEDULE_ID_1)
+                .add("sessionDate", "2026-01-15")
+                .add("judiciaries", Json.createArrayBuilder()
+                        .add(Json.createObjectBuilder()
+                                .add("judiciaryId", JUDICIARY_ID_1)
+                                .add("judiciaryType", "JUDGE")
+                                .add("isBenchChairman", true)
+                                .add("isDeputy", false)))
+                .build();
+        final JsonObject responseBody = Json.createObjectBuilder()
+                .add("courtSchedules", Json.createArrayBuilder()
+                        .add(Json.createObjectBuilder()
+                                .add("courtRoomId", UUID.randomUUID().toString())
+                                .add("courtRoomName", "Room 1")
+                                .add("sessions", Json.createArrayBuilder().add(session))))
+                .build();
+        when(hearingSlotsService.getCourtSchedulesById(argThat(m -> true)))
+                .thenReturn(Response.ok(responseBody).build());
+
+        service.enrichWithSessionJudiciary(List.of(hearing));
+
+        final JsonNode judiciary = hearing.getProperties().get("judiciary");
+        assertThat(judiciary.size(), is(1));
+        assertThat(judiciary.get(0).get("judicialId").asText(), is(JUDICIARY_ID_1));
+        assertThat(judiciary.get(0).get("isBenchChairman").asBoolean(), is(true));
+    }
+
+    @Test
     void shouldInjectJudiciaryCorrectlyWhenOptionalFieldsAreMissingFromCourtSchedulerResponse() throws Exception {
         final Hearing hearing = hearingWithoutJudiciary(COURT_SCHEDULE_ID_1);
 

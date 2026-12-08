@@ -3,6 +3,7 @@ package uk.gov.moj.cpp.listing.command.api.service;
 import uk.gov.justice.services.messaging.JsonObjects;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -3204,7 +3205,50 @@ class CourtScheduleEnrichmentServiceTest {
                 .build();
     }
 
+    @Test
+    void crownUpdateShouldUseCourtScheduleJudiciaryWhenCourtSchedulerEmitsIdKeyAndIsPrefixedFlags() {
+        // SPRDT-1755: courtscheduler builds emitting "id" / "isBenchChairman" / "isDeputy" must not break enrichment
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtScheduleJudicialId = UUID.randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
+                .add("id", courtScheduleJudicialId.toString())
+                .add("judiciaryType", "CIRCUIT_JUDGE")
+                .add("isBenchChairman", true)
+                .add("isDeputy", true)
+                .build());
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                crownSingleDayUpdate(courtScheduleId, Collections.emptyList()));
+
+        assertThat(result.getJudiciary(), hasSize(1));
+        assertThat(result.getJudiciary().get(0).getJudicialId(), is(courtScheduleJudicialId));
+        assertThat(result.getJudiciary().get(0).getIsBenchChairman(), is(true));
+        assertThat(result.getJudiciary().get(0).getIsDeputy(), is(true));
+        assertThat(result.getIsJudiciaryFromCourtSchedule(), is(true));
+    }
+
+    @Test
+    void crownUpdateShouldSkipCourtScheduleJudiciaryWithoutIdInsteadOfFailing() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
+                .add("rotaJudiciaryId", "MA1")
+                .add("judiciaryType", "CIRCUIT_JUDGE")
+                .build());
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                crownSingleDayUpdate(courtScheduleId, Collections.emptyList()));
+
+        assertThat(result.getJudiciary(), is(empty()));
+    }
+
     private void givenCrownSingleDayCourtScheduleWithJudiciary(final UUID courtScheduleId, final UUID judicialId) {
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
+                .add("judiciaryId", judicialId.toString())
+                .add("judiciaryType", "CIRCUIT_JUDGE")
+                .build());
+    }
+
+    private void givenCrownSingleDayCourtScheduleWithJudiciary(final UUID courtScheduleId, final JsonObject judiciaryJson) {
         final CourtSchedule cs = buildCourtSchedule(courtScheduleId, UUID.randomUUID(), UUID.randomUUID(), LocalDate.now().plusDays(5), false);
         final JsonObject csResponseJson = JsonObjects.createObjectBuilder()
                 .add("courtSchedules", JsonObjects.createArrayBuilder().add(buildCsJson(cs)))
@@ -3219,9 +3263,7 @@ class CourtScheduleEnrichmentServiceTest {
                 .add("hearings", JsonObjects.createArrayBuilder()
                         .add(JsonObjects.createObjectBuilder(buildListHearingJson(courtScheduleId, "2026-03-16T10:00:00Z", 240))
                                 .add("judiciaries", JsonObjects.createArrayBuilder()
-                                        .add(JsonObjects.createObjectBuilder()
-                                                .add("judiciaryId", judicialId.toString())
-                                                .add("judiciaryType", "CIRCUIT_JUDGE")))))
+                                        .add(judiciaryJson))))
                 .build();
         final Response listResponse = mock(Response.class);
         when(listResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
