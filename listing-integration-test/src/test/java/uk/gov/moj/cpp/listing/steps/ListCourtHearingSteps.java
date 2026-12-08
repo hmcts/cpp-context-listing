@@ -279,6 +279,36 @@ public class ListCourtHearingSteps extends AbstractIT {
         return com.jayway.jsonpath.JsonPath.compile("$.hearings[?].listedCases[?].caseIdentifier.[?]", hearingFilter, listingCaseFilter, caseReferenceFilter);
     }
 
+    /** Lists the case with bookingType set on every hearing. */
+    public void whenCaseIsSubmittedForListingWithBookingType(final String bookingType) {
+        final Response response = postListCourtHearingWithHearingFields(hearing -> hearing.put("bookingType", bookingType));
+        // response is already closed; only status is readable
+        assertThat("list-court-hearing with bookingType " + bookingType + " must be accepted",
+                response.getStatus(), equalTo(SC_ACCEPTED));
+    }
+
+    private Response postListCourtHearingWithHearingFields(final java.util.function.Consumer<com.fasterxml.jackson.databind.node.ObjectNode> hearingCustomiser) {
+        stubReferenceDataForFirstHearing();
+
+        final String listCaseForHearingUrl = String.format("%s/%s", getBaseUri(), format
+                (readConfig().getProperty(LISTING_COMMAND_LIST_COURT_HEARING)));
+
+        final JsonObject listCourtHearingJsonObject = (JsonObject) objectToJsonValueConverter.convert(getListCourtHearingData(hearingsData));
+        final com.fasterxml.jackson.databind.node.ObjectNode root = (com.fasterxml.jackson.databind.node.ObjectNode) readTree(listCourtHearingJsonObject.toString());
+        root.get("hearings").forEach(hearing -> hearingCustomiser.accept((com.fasterxml.jackson.databind.node.ObjectNode) hearing));
+        request = root.toString();
+
+        return restClient.postCommand(listCaseForHearingUrl, MEDIA_TYPE_LIST_COURT_HEARING, request, getLoggedInHeader());
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode readTree(final String json) {
+        try {
+            return objectMapper.readTree(json);
+        } catch (final java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public void whenCaseIsSubmittedForListing() {
         final Response response = getResponseCaseSubmittedForListing(false);
         assertThat(response.getStatus(), equalTo(SC_ACCEPTED));

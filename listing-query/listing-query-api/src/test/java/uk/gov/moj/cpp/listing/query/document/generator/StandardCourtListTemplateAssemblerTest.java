@@ -16,21 +16,26 @@ import static org.apache.commons.lang3.StringUtils.SPACE;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThan;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.core.IsNull.notNullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.justice.services.messaging.JsonEnvelope.envelopeFrom;
 import static uk.gov.justice.services.test.utils.core.messaging.MetadataBuilderFactory.metadataOf;
 import static uk.gov.justice.services.test.utils.core.random.RandomGenerator.STRING;
 import static uk.gov.justice.services.test.utils.core.random.RandomGenerator.integer;
 import static uk.gov.moj.cpp.listing.domain.CourtListType.BENCH;
+import static uk.gov.moj.cpp.listing.domain.CourtListType.PUBLIC;
 import static uk.gov.moj.cpp.listing.domain.CourtListType.STANDARD;
 import static uk.gov.moj.cpp.listing.query.api.courtcentre.details.CourtCentreDetails.courtCentreDetails;
 import static uk.gov.moj.cpp.listing.query.api.courtcentre.details.CourtRoomDetails.courtRoomDetails;
@@ -232,6 +237,8 @@ public class StandardCourtListTemplateAssemblerTest {
                 .thenReturn(buildCourtCentreDetailsForBailVariationPayload(courtCentreId, courtRoomId));
         when(referenceDataService.getHearingTypesIdWelshDescriptionMap(any(JsonEnvelope.class)))
                 .thenReturn(ImmutableMap.of("3b5fdf13-7033-4ce0-857d-b7ea463da91d", "Bail Variation Application"));
+        when(referenceDataService.getBookingTypesByCode(any(JsonEnvelope.class)))
+                .thenReturn(ImmutableMap.of("VIDCVP", "Video - CVP"));
 
         final JsonArray hearingData = loadBailVariationWithListedCaseAndApplicationPayload();
         final JsonEnvelope envelope = buildRequestEnvelope(hearingData);
@@ -264,6 +271,8 @@ public class StandardCourtListTemplateAssemblerTest {
         assertThat(listedCaseHearing.getDefendants().get(0).getOffences().size(), is(2));
 
         final Hearing courtApplicationHearing = hearings.get(1);
+        assertThat(listedCaseHearing.getBookingType(), is("Video - CVP"));
+        assertThat(courtApplicationHearing.getBookingType(), is("Video - CVP"));
         assertThat(courtApplicationHearing.getCaseNumber(), is("95GD5309226"));
         assertThat(courtApplicationHearing.getHearingType(), is("Bail Variation Application"));
         assertThat(courtApplicationHearing.getProsecutorType(), is("DERPF"));
@@ -313,6 +322,8 @@ public class StandardCourtListTemplateAssemblerTest {
         Timeslot actualTimeslot = actualCourtRoom.getTimeslots().get(0);
         assertThat(actualTimeslot.getHearings().size(), is(2));
         Hearing actualHearing = actualTimeslot.getHearings().get(0);
+        assertThat(actualHearing.getBookingType(), is(nullValue()));
+        verify(referenceDataService, never()).getBookingTypesByCode(any(JsonEnvelope.class));
         assertHearing(actualHearing);
 
         Defendant actualDefendant = actualHearing.getDefendants().get(0);
@@ -546,6 +557,8 @@ public class StandardCourtListTemplateAssemblerTest {
         StandardCourtList courtList = jsonObjectToObjectConverter.convert(result.get(), StandardCourtList.class);
         assertThat(courtList.getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().get(0).getHearings().size(), is(1));
         assertThat(courtList.getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().get(0).getHearings().get(0).getCourtApplicationId(), is(nullValue()));
+        // booking type not in reference data: no label
+        assertThat(courtList.getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().get(0).getHearings().get(0).getBookingType(), is(nullValue()));
     }
 
     @Test
@@ -1450,4 +1463,52 @@ public class StandardCourtListTemplateAssemblerTest {
                 .build();
     }
 
+    @Test
+    public void shouldNotAddBookingTypeToPublicList() {
+        final UUID courtCentreId = fromString("f8254db1-1683-483e-afb3-b87fde5a0a26");
+        final UUID courtRoomId = fromString("9e4932f7-97b2-3010-b942-ddd2624e4dd8");
+        when(courtCentreFactory.getCourtCentre(eq(courtCentreId), any(JsonEnvelope.class)))
+                .thenReturn(buildCourtCentreDetailsForBailVariationPayload(courtCentreId, courtRoomId));
+
+        final Optional<JsonObject> result = assembler.assemble(buildRequestEnvelope(loadBailVariationWithListedCaseAndApplicationPayload()),
+                courtCentreId.toString(), null, PUBLIC, false, true);
+
+        assertThat(result.get().toString(), not(containsString("bookingType")));
+        verify(referenceDataService, never()).getBookingTypesByCode(any(JsonEnvelope.class));
+    }
+
+    @Test
+    public void shouldNotAddBookingTypeForOtherBookingTypes() throws Exception {
+        final UUID courtCentreId = fromString("f8254db1-1683-483e-afb3-b87fde5a0a26");
+        final UUID courtRoomId = fromString("9e4932f7-97b2-3010-b942-ddd2624e4dd8");
+        when(courtCentreFactory.getCourtCentre(eq(courtCentreId), any(JsonEnvelope.class)))
+                .thenReturn(buildCourtCentreDetailsForBailVariationPayload(courtCentreId, courtRoomId));
+        when(referenceDataService.getBookingTypesByCode(any(JsonEnvelope.class))).thenReturn(ImmutableMap.of(
+                "VIDCVP", "Video - CVP",
+                "VID", "Video"));
+
+        // same list: the fixture hearing (VIDCVP) plus a copy with booking type VID
+        final UUID otherHearingId = UUID.randomUUID();
+        final ObjectMapper mapper = new ObjectMapper();
+        final com.fasterxml.jackson.databind.node.ArrayNode root = (com.fasterxml.jackson.databind.node.ArrayNode)
+                mapper.readTree(FileUtil.getPayload("stubbed.hearingRepository.bailVariationWithListedCaseAndApplication.json"));
+        final com.fasterxml.jackson.databind.node.ArrayNode hearingsByDate = (com.fasterxml.jackson.databind.node.ArrayNode)
+                root.get(0).get("hearingsByCourtCentreId").get(0).get("hearingsByHearingDate");
+        final com.fasterxml.jackson.databind.node.ObjectNode otherHearing = hearingsByDate.get(0).deepCopy();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) otherHearing.get("hearing")).put("id", otherHearingId.toString()).put("bookingType", "VID");
+        hearingsByDate.add(otherHearing);
+
+        final Optional<JsonObject> result;
+        try (JsonReader jsonReader = createReader(new StringReader(mapper.writeValueAsString(root)))) {
+            result = assembler.assemble(buildRequestEnvelope(jsonReader.readArray()), courtCentreId.toString(), null, STANDARD, false, true);
+        }
+
+        final List<Hearing> hearings = jsonObjectToObjectConverter.convert(result.get(), StandardCourtList.class)
+                .getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().stream()
+                .flatMap(timeslot -> timeslot.getHearings().stream())
+                .collect(Collectors.toList());
+        assertThat(hearings, hasSize(4));
+        hearings.forEach(hearing -> assertThat(hearing.getBookingType(),
+                otherHearingId.equals(hearing.getId()) ? is(nullValue()) : is("Video - CVP")));
+    }
 }

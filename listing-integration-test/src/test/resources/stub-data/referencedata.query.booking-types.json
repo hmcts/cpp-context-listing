@@ -1,0 +1,34 @@
+{
+  "bookingTypes": [
+    {
+      "id": "3f41b4d6-d581-3e14-8aae-422a52db5105",
+      "typeCode": "VID",
+      "typeValue": "Video",
+      "validFrom": "2022-05-17"
+    },
+    {
+      "id": "8057bdb3-1d32-3744-a7fb-cdb177d24e71",
+      "typeCode": "VIDCVP",
+      "typeValue": "Video - CVP",
+      "validFrom": "2022-05-17"
+    },
+    {
+      "id": "880ffa02-6ae4-36a6-8df8-6fc89e8e64a8",
+      "typeCode": "VIDPVL",
+      "typeValue": "Prison Video",
+      "validFrom": "2022-05-17"
+    },
+    {
+      "id": "aec547e2-cdbd-304e-8247-db41b3095ab6",
+      "typeCode": "TEL",
+      "typeValue": "Telephone",
+      "validFrom": "2022-05-17"
+    },
+    {
+      "id": "c810e7aa-3ffc-3f83-a019-089ef84df77f",
+      "typeCode": "TELCVP",
+      "typeValue": "Telephone - CVP",
+      "validFrom": "2022-05-17"
+    }
+  ]
+}

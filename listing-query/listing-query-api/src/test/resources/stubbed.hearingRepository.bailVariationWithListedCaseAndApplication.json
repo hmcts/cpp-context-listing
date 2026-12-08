@@ -9,6 +9,7 @@
           {
             "hearing": {
               "id": "8bc3b796-c3da-45b1-a7db-3b812ef38ae0",
+              "bookingType": "VIDCVP",
               "type": {
                 "id": "3b5fdf13-7033-4ce0-857d-b7ea463da91d",
                 "description": "Bail Variation Application"
