@@ -122,17 +122,19 @@ public class HearingEnrichmentOrchestrator {
             } else if (!isWeekCommencingHearing(hearing) && hasCourtScheduleId(hearing)) {
                 // CROWN with courtScheduleId submitted (hearingDays or nonDefaultDays): CourtSchedule-first
                 // flow, mirroring enrichListCourtHearing. The submitted ids ARE the chosen sessions, so we
-                // resolve them via enrichCrownCourtScheduleFirst — the pre-d62d3446 behaviour — rather than
-                // asking courtscheduler to find/extend slots via extend-multiday-hearing.
+                // resolve them via enrichCrownCourtScheduleFirst — the pre-d62d3446 behaviour. A multi-day
+                // block still reaches crown.search.and.book from there (the submitted id is its anchor);
+                // the extend-multiday-hearing endpoint is retired (SPRDT-1273).
                 // WeekCommencing payloads skip this branch — they have their own enrichment rules.
                 UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
                 UpdateHearingForListing withHearingDays = hearingDaysEnrichmentService.enrichHearing(withCourtSchedules, envelope);
                 enrichedHearing = hearingDurationEnrichmentService.enrichWithDurationForUpdate(withHearingDays, envelope);
             } else if (!isWeekCommencingHearing(hearing) && isCrownRawMultiDayBooking(hearing)) {
                 // No courtScheduleId submitted + multi-day (> MINUTES_IN_DAY): the listing officer has not
-                // picked sessions, so ask courtscheduler to extend/book the multi-day sessions via
-                // extend-multiday-hearing. The authoritative session count wins over startDate→endDate
-                // expansion that would otherwise produce N calendar days.
+                // picked sessions, so crown.search.and.book decides from the hearing's own allocation:
+                // fresh booking, resize (same start date: extend / shrink / no-op) or move (SPRDT-1273).
+                // The authoritative session count wins over startDate→endDate expansion that would
+                // otherwise produce N calendar days.
                 UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.handleCrownMultiDayExtension(hearing);
                 UpdateHearingForListing withHearingDays = hearingDaysEnrichmentService.enrichHearing(withCourtSchedules, envelope);
                 enrichedHearing = hearingDurationEnrichmentService.enrichWithDurationForUpdate(withHearingDays, envelope);
@@ -174,7 +176,7 @@ public class HearingEnrichmentOrchestrator {
                 UpdateHearingForListing withHearingDays = hearingDaysEnrichmentService.enrichHearing(withCourtSchedules, envelope, courtCentreDetails);
                 enrichedHearing = hearingDurationEnrichmentService.enrichWithDurationForUpdate(withHearingDays, envelope);
             } else if (!isWeekCommencingHearing(hearing) && isCrownRawMultiDayBooking(hearing)) {
-                // No courtScheduleId submitted + multi-day → extend-multiday-hearing.
+                // No courtScheduleId submitted + multi-day → crown.search.and.book (fresh / resize / move).
                 UpdateHearingForListing withCourtSchedules = courtScheduleEnrichmentService.handleCrownMultiDayExtension(hearing);
                 UpdateHearingForListing withHearingDays = hearingDaysEnrichmentService.enrichHearing(withCourtSchedules, envelope, courtCentreDetails);
                 enrichedHearing = hearingDurationEnrichmentService.enrichWithDurationForUpdate(withHearingDays, envelope);
@@ -429,7 +431,7 @@ public class HearingEnrichmentOrchestrator {
 
     /**
      * A raw multi-day booking is expressed as a SINGLE day entry whose own duration spans more than one
-     * court day (> MINUTES_IN_DAY); courtscheduler must extend/book the block via extend-multiday-hearing.
+     * court day (> MINUTES_IN_DAY); courtscheduler books, resizes or moves the block via crown.search.and.book.
      * Per-day updates such as court-room changes submit one entry per day (each ≤ MINUTES_IN_DAY) — their
      * aggregate may exceed a day, but they are NOT multi-day bookings and must take the plain enrichment
      * path (which is why this checks the max single-day duration, not calculateAggregatedDuration's sum).
