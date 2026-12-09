@@ -1,5 +1,9 @@
 package uk.gov.moj.cpp.listing.query.view.service;
 
+import static java.util.UUID.randomUUID;
+import static javax.json.Json.createArrayBuilder;
+import static javax.json.Json.createObjectBuilder;
+import static javax.ws.rs.core.Response.ok;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -239,7 +243,7 @@ class SessionJudiciaryEnrichmentServiceTest {
                                 .add("isBenchChairman", false)
                                 .add("isDeputy", false))
                         .add(Json.createObjectBuilder()
-                                .add("id", JUDICIARY_ID_1)
+                                .add("judiciaryId", JUDICIARY_ID_1)
                                 .add("judiciaryType", "JUDGE")
                                 .add("isBenchChairman", false)
                                 .add("isDeputy", false)))
@@ -262,6 +266,35 @@ class SessionJudiciaryEnrichmentServiceTest {
     }
 
     @Test
+    void shouldNotTreatIdKeyAsJudiciaryId() throws Exception {
+        final Hearing hearing = hearingWithoutJudiciary(COURT_SCHEDULE_ID_1);
+
+        final JsonObject session = createObjectBuilder()
+                .add("courtScheduleId", COURT_SCHEDULE_ID_1)
+                .add("sessionDate", "2026-01-15")
+                .add("judiciaries", createArrayBuilder()
+                        .add(createObjectBuilder()
+                                .add("id", JUDICIARY_ID_1)
+                                .add("judiciaryType", "JUDGE")
+                                .add("isBenchChairman", true)
+                                .add("isDeputy", false)))
+                .build();
+        final JsonObject responseBody = createObjectBuilder()
+                .add("courtSchedules", createArrayBuilder()
+                        .add(createObjectBuilder()
+                                .add("courtRoomId", randomUUID().toString())
+                                .add("courtRoomName", "Room 1")
+                                .add("sessions", createArrayBuilder().add(session))))
+                .build();
+        when(hearingSlotsService.getCourtSchedulesById(argThat(m -> true)))
+                .thenReturn(ok(responseBody).build());
+
+        service.enrichWithSessionJudiciary(List.of(hearing));
+
+        assertThat(hearing.getProperties().get("judiciary").size(), is(0));
+    }
+
+    @Test
     void shouldInjectJudiciaryCorrectlyWhenOptionalFieldsAreMissingFromCourtSchedulerResponse() throws Exception {
         final Hearing hearing = hearingWithoutJudiciary(COURT_SCHEDULE_ID_1);
 
@@ -270,7 +303,7 @@ class SessionJudiciaryEnrichmentServiceTest {
                 .add("sessionDate", "2026-01-15")
                 .add("judiciaries", Json.createArrayBuilder()
                         .add(Json.createObjectBuilder()
-                                .add("id", JUDICIARY_ID_1)))
+                                .add("judiciaryId", JUDICIARY_ID_1)))
                 .build();
         final JsonObject responseBody = Json.createObjectBuilder()
                 .add("courtSchedules", Json.createArrayBuilder()
@@ -387,7 +420,7 @@ class SessionJudiciaryEnrichmentServiceTest {
                                                 .add("sessionDate", "2026-01-15")
                                                 .add("judiciaries", Json.createArrayBuilder()
                                                         .add(Json.createObjectBuilder()
-                                                                .add("id", JUDICIARY_ID_1)
+                                                                .add("judiciaryId", JUDICIARY_ID_1)
                                                                 .add("judiciaryType", "JUDGE")
                                                                 .add("isBenchChairman", false)
                                                                 .add("isDeputy", false)))))))
@@ -405,7 +438,7 @@ class SessionJudiciaryEnrichmentServiceTest {
         final Hearing hearing = hearingWithoutJudiciary(COURT_SCHEDULE_ID_1);
 
         final JsonObject judiciary = Json.createObjectBuilder()
-                .add("id", JUDICIARY_ID_1)
+                .add("judiciaryId", JUDICIARY_ID_1)
                 .add("judiciaryType", "Senior Circuit Judge")
                 .add("isBenchChairman", false)
                 .add("isDeputy", false)
@@ -529,7 +562,7 @@ class SessionJudiciaryEnrichmentServiceTest {
                 .add("sessionDate", "2026-01-15")
                 .add("judiciaries", Json.createArrayBuilder()
                         .add(Json.createObjectBuilder()
-                                .add("id", judiciaryId)
+                                .add("judiciaryId", judiciaryId)
                                 .add("judiciaryType", judiciaryType)
                                 .add("isBenchChairman", isBenchChairman)
                                 .add("isDeputy", isDeputy)))
@@ -555,7 +588,7 @@ class SessionJudiciaryEnrichmentServiceTest {
                 .add("sessionDate", "2026-01-15")
                 .add("judiciaries", Json.createArrayBuilder()
                         .add(Json.createObjectBuilder()
-                                .add("id", jId1)
+                                .add("judiciaryId", jId1)
                                 .add("judiciaryType", jType1)
                                 .add("isBenchChairman", false)
                                 .add("isDeputy", false)))
@@ -566,7 +599,7 @@ class SessionJudiciaryEnrichmentServiceTest {
                 .add("sessionDate", "2026-01-16")
                 .add("judiciaries", Json.createArrayBuilder()
                         .add(Json.createObjectBuilder()
-                                .add("id", jId2)
+                                .add("judiciaryId", jId2)
                                 .add("judiciaryType", jType2)
                                 .add("isBenchChairman", false)
                                 .add("isDeputy", false)))

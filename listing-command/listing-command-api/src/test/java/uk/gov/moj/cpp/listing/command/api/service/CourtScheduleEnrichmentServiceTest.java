@@ -2,7 +2,10 @@ package uk.gov.moj.cpp.listing.command.api.service;
 
 import uk.gov.justice.services.messaging.JsonObjects;
 
+import static java.util.Collections.emptyList;
+import static java.util.UUID.randomUUID;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -29,6 +32,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static uk.gov.justice.services.messaging.JsonObjects.createObjectBuilder;
 import static uk.gov.moj.cpp.listing.command.api.util.FileUtil.givenPayload;
 
 import uk.gov.justice.core.courts.JudicialRole;
@@ -3204,7 +3208,45 @@ class CourtScheduleEnrichmentServiceTest {
                 .build();
     }
 
+    @Test
+    void crownUpdateShouldSkipCourtScheduleJudiciaryWithoutJudiciaryIdInsteadOfFailing() {
+        final UUID courtScheduleId = randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, createObjectBuilder()
+                .add("id", randomUUID().toString())
+                .add("rotaJudiciaryId", "MA1")
+                .add("judiciaryType", "CIRCUIT_JUDGE")
+                .build());
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                crownSingleDayUpdate(courtScheduleId, emptyList()));
+
+        assertThat(result.getJudiciary(), is(empty()));
+    }
+
+    @Test
+    void crownUpdateShouldKeepCourtScheduleJudiciaryWithoutJudiciaryTypeInsteadOfFailing() {
+        final UUID courtScheduleId = randomUUID();
+        final UUID courtScheduleJudicialId = randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, createObjectBuilder()
+                .add("judiciaryId", courtScheduleJudicialId.toString())
+                .build());
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                crownSingleDayUpdate(courtScheduleId, emptyList()));
+
+        assertThat(result.getJudiciary(), hasSize(1));
+        assertThat(result.getJudiciary().get(0).getJudicialId(), is(courtScheduleJudicialId));
+        assertThat(result.getJudiciary().get(0).getJudicialRoleType().getJudiciaryType(), is(nullValue()));
+    }
+
     private void givenCrownSingleDayCourtScheduleWithJudiciary(final UUID courtScheduleId, final UUID judicialId) {
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, createObjectBuilder()
+                .add("judiciaryId", judicialId.toString())
+                .add("judiciaryType", "CIRCUIT_JUDGE")
+                .build());
+    }
+
+    private void givenCrownSingleDayCourtScheduleWithJudiciary(final UUID courtScheduleId, final JsonObject judiciaryJson) {
         final CourtSchedule cs = buildCourtSchedule(courtScheduleId, UUID.randomUUID(), UUID.randomUUID(), LocalDate.now().plusDays(5), false);
         final JsonObject csResponseJson = JsonObjects.createObjectBuilder()
                 .add("courtSchedules", JsonObjects.createArrayBuilder().add(buildCsJson(cs)))
@@ -3219,9 +3261,7 @@ class CourtScheduleEnrichmentServiceTest {
                 .add("hearings", JsonObjects.createArrayBuilder()
                         .add(JsonObjects.createObjectBuilder(buildListHearingJson(courtScheduleId, "2026-03-16T10:00:00Z", 240))
                                 .add("judiciaries", JsonObjects.createArrayBuilder()
-                                        .add(JsonObjects.createObjectBuilder()
-                                                .add("judiciaryId", judicialId.toString())
-                                                .add("judiciaryType", "CIRCUIT_JUDGE")))))
+                                        .add(judiciaryJson))))
                 .build();
         final Response listResponse = mock(Response.class);
         when(listResponse.getStatus()).thenReturn(HttpStatus.SC_OK);

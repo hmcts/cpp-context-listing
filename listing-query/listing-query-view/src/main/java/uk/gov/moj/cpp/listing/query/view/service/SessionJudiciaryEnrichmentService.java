@@ -40,7 +40,7 @@ public class SessionJudiciaryEnrichmentService {
     private static final String SESSIONS = "sessions";
     private static final String COURT_SCHEDULE_IDS_PARAM = "ids";
 
-    private static final String JUDICIARY_ID = "id";
+    private static final String JUDICIARY_ID = "judiciaryId";
     private static final String JUDICIAL_ID = "judicialId";
     private static final String JUDICIARY_TYPE = "judiciaryType";
     private static final String IS_BENCH_CHAIRMAN = "isBenchChairman";
