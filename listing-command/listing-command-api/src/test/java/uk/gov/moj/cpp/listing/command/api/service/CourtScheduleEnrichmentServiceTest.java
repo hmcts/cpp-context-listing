@@ -3206,27 +3206,6 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     @Test
-    void crownUpdateShouldUseCourtScheduleJudiciaryWithIsPrefixedFlags() {
-        final UUID courtScheduleId = UUID.randomUUID();
-        final UUID courtScheduleJudicialId = UUID.randomUUID();
-        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
-                .add("judiciaryId", courtScheduleJudicialId.toString())
-                .add("judiciaryType", "CIRCUIT_JUDGE")
-                .add("isBenchChairman", true)
-                .add("isDeputy", true)
-                .build());
-
-        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
-                crownSingleDayUpdate(courtScheduleId, Collections.emptyList()));
-
-        assertThat(result.getJudiciary(), hasSize(1));
-        assertThat(result.getJudiciary().get(0).getJudicialId(), is(courtScheduleJudicialId));
-        assertThat(result.getJudiciary().get(0).getIsBenchChairman(), is(true));
-        assertThat(result.getJudiciary().get(0).getIsDeputy(), is(true));
-        assertThat(result.getIsJudiciaryFromCourtSchedule(), is(true));
-    }
-
-    @Test
     void crownUpdateShouldSkipCourtScheduleJudiciaryWithoutJudiciaryIdInsteadOfFailing() {
         final UUID courtScheduleId = UUID.randomUUID();
         givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
@@ -3247,7 +3226,6 @@ class CourtScheduleEnrichmentServiceTest {
         final UUID courtScheduleJudicialId = UUID.randomUUID();
         givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
                 .add("judiciaryId", courtScheduleJudicialId.toString())
-                .add("isBenchChairman", true)
                 .build());
 
         final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
@@ -3256,7 +3234,6 @@ class CourtScheduleEnrichmentServiceTest {
         assertThat(result.getJudiciary(), hasSize(1));
         assertThat(result.getJudiciary().get(0).getJudicialId(), is(courtScheduleJudicialId));
         assertThat(result.getJudiciary().get(0).getJudicialRoleType().getJudiciaryType(), is(nullValue()));
-        assertThat(result.getJudiciary().get(0).getIsBenchChairman(), is(true));
     }
 
     private void givenCrownSingleDayCourtScheduleWithJudiciary(final UUID courtScheduleId, final UUID judicialId) {

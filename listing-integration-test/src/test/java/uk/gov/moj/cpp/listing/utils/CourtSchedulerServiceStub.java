@@ -1223,25 +1223,7 @@ public class CourtSchedulerServiceStub {
                 ));
     }
 
-    public enum JudiciaryWireShape {
-        LEGACY_UNPREFIXED_FLAGS("benchChairman", "deputy"),
-        IS_PREFIXED_FLAGS("isBenchChairman", "isDeputy");
-
-        private final String benchChairmanKey;
-        private final String deputyKey;
-
-        JudiciaryWireShape(final String benchChairmanKey, final String deputyKey) {
-            this.benchChairmanKey = benchChairmanKey;
-            this.deputyKey = deputyKey;
-        }
-    }
-
     public static void stubListHearingInCourtSessionsWithJudiciary(final String hearingId, final String courtScheduleId, final ZonedDateTime hearingStartTime, final Integer duration, final List<JudicialRoleData> judiciaries) {
-        stubListHearingInCourtSessionsWithJudiciary(hearingId, courtScheduleId, hearingStartTime, duration, judiciaries, JudiciaryWireShape.LEGACY_UNPREFIXED_FLAGS);
-    }
-
-    public static void stubListHearingInCourtSessionsWithJudiciary(final String hearingId, final String courtScheduleId, final ZonedDateTime hearingStartTime, final Integer duration,
-                                                                   final List<JudicialRoleData> judiciaries, final JudiciaryWireShape wireShape) {
         StringBuilder payload = new StringBuilder();
         payload.append("{\n");
         payload.append("  \"hearings\": [\n");
@@ -1282,8 +1264,8 @@ public class CourtSchedulerServiceStub {
                 payload.append("          \"active\": false,\n");
                 payload.append("          \"createdOn\": \"2025-03-12T20:27:00.724+00:00\",\n");
                 payload.append("          \"updatedOn\": \"2025-03-12T20:27:00.724+00:00\",\n");
-                payload.append("          \"").append(wireShape.deputyKey).append("\": ").append(judiciary.getIsDeputy().orElse(false)).append(",\n");
-                payload.append("          \"").append(wireShape.benchChairmanKey).append("\": ").append(judiciary.getIsBenchChairman().orElse(false)).append("\n");
+                payload.append("          \"deputy\": ").append(judiciary.getIsDeputy().orElse(false)).append(",\n");
+                payload.append("          \"benchChairman\": ").append(judiciary.getIsBenchChairman().orElse(false)).append("\n");
                 payload.append("        }");
             }
         }

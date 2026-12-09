@@ -59,7 +59,6 @@ import uk.gov.moj.cpp.listing.steps.data.JudicialRoleData;
 import uk.gov.moj.cpp.listing.steps.data.JudicialRoleTypeData;
 import uk.gov.moj.cpp.listing.steps.data.SequenceHearingData;
 import uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData;
-import uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.JudiciaryWireShape;
 import uk.gov.moj.cpp.listing.it.util.ItClock;
 
 import java.io.IOException;
@@ -237,38 +236,6 @@ class HearingIT extends AbstractIT {
         stubProvisionalBookingWithCustomParams(stubParams);
         stubListHearingInCourtSessionsWithJudiciary(listCourtHearingSteps.getHearingsData().getHearingData().get(0).getId().toString(), "8e837de0-743a-4a2c-9db3-b2e678c48729",
                 listCourtHearingSteps.getHearingsData().getHearingData().get(0).getHearingStartTime(),20,judicialRoleDataList);
-
-        listCourtHearingSteps.whenCaseIsSubmittedForListingWithJudicialId(judicialRoleDataList.get(0).getJudicialId());
-        verifyJudiciaryAssignedToAllocatedHearingFromAPI(hearingsData.getHearingData().get(0).getId(), judicialRoleDataList);
-    }
-
-    @Test
-    void shouldAssignSessionJudiciaryWithIsPrefixedFlagsToAllocatedHearing() throws IOException {
-        stubUpdateAvailableHearingSlotsService();
-
-        final HearingsData hearingsData = hearingsDataWithAllocationDataAndAdjournmentFromDateWithoutJudiciary(1);
-        final JsonObject getHearingSlotsJsonObject = stubGetAvailableHearingSlotsWithQueryParams(false,
-                hearingsData.getHearingData().get(0).getCourtRoomId().toString(),
-                "C55BN00",
-                hearingsData.getHearingData().get(0).getHearingStartDate().toString(),
-                hearingsData.getHearingData().get(0).getHearingStartDate().toString());
-
-        final List<JudicialRoleData> judicialRoleDataList = getJudicialRoleDataFromRotaSLHearingSlots(getHearingSlotsJsonObject);
-
-        final ListCourtHearingSteps listCourtHearingSteps = new ListCourtHearingSteps(hearingsData);
-        final ZonedDateTime hearingStartTime = listCourtHearingSteps.getHearingsData().getHearingData().get(0).getHearingStartTime();
-        final String courtScheduleId = "8e837de0-743a-4a2c-9db3-b2e678c48729";
-
-        final Map<String, String> stubParams = new HashMap<>();
-        stubParams.put("SESSION_DATE", hearingStartTime.toLocalDate().toString());
-        stubParams.put("COURT_CENTRE_ID", listCourtHearingSteps.getHearingsData().getHearingData().get(0).getCourtCentreId().toString());
-        stubParams.put("COURT_SCHEDULE_ID", courtScheduleId);
-        stubParams.put("COURT_ROOM_ID", listCourtHearingSteps.getHearingsData().getHearingData().get(0).getCourtRoomId().toString());
-        stubParams.put("BOOKING_ID", randomUUID().toString());
-        stubParams.put("HEARING_START_TIME", hearingStartTime.toString());
-        stubProvisionalBookingWithCustomParams(stubParams);
-        stubListHearingInCourtSessionsWithJudiciary(listCourtHearingSteps.getHearingsData().getHearingData().get(0).getId().toString(), courtScheduleId,
-                hearingStartTime, 20, judicialRoleDataList, JudiciaryWireShape.IS_PREFIXED_FLAGS);
 
         listCourtHearingSteps.whenCaseIsSubmittedForListingWithJudicialId(judicialRoleDataList.get(0).getJudicialId());
         verifyJudiciaryAssignedToAllocatedHearingFromAPI(hearingsData.getHearingData().get(0).getId(), judicialRoleDataList);

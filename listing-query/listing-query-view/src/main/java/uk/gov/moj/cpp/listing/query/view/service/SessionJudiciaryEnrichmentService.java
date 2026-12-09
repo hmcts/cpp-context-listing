@@ -3,7 +3,6 @@ package uk.gov.moj.cpp.listing.query.view.service;
 import static java.util.Objects.isNull;
 
 import uk.gov.justice.services.common.converter.jackson.ObjectMapperProducer;
-import uk.gov.moj.cpp.listing.common.service.CourtSchedulerJudiciaryJson;
 import uk.gov.moj.cpp.listing.common.service.HearingSlotsService;
 import uk.gov.moj.cpp.listing.persistence.entity.Hearing;
 
@@ -41,6 +40,7 @@ public class SessionJudiciaryEnrichmentService {
     private static final String SESSIONS = "sessions";
     private static final String COURT_SCHEDULE_IDS_PARAM = "ids";
 
+    private static final String JUDICIARY_ID = "judiciaryId";
     private static final String JUDICIAL_ID = "judicialId";
     private static final String JUDICIARY_TYPE = "judiciaryType";
     private static final String IS_BENCH_CHAIRMAN = "isBenchChairman";
@@ -195,8 +195,10 @@ public class SessionJudiciaryEnrichmentService {
             if (judiciary == null) continue;
             for (int i = 0; i < judiciary.size(); i++) {
                 final JsonObject j = judiciary.getJsonObject(i);
-                CourtSchedulerJudiciaryJson.judiciaryId(j)
-                        .ifPresent(judiciaryId -> byJudiciaryId.putIfAbsent(judiciaryId, j));
+                final String judiciaryId = j.getString(JUDICIARY_ID, null);
+                if (judiciaryId != null) {
+                    byJudiciaryId.putIfAbsent(judiciaryId, j);
+                }
             }
         }
         if (byJudiciaryId.isEmpty()) {
@@ -213,7 +215,7 @@ public class SessionJudiciaryEnrichmentService {
             final JsonObject j = courtSchedulerJudiciary.getJsonObject(i);
             final ObjectNode role = mapper.createObjectNode();
 
-            role.put(JUDICIAL_ID, CourtSchedulerJudiciaryJson.judiciaryId(j).orElse(null));
+            role.put(JUDICIAL_ID, j.getString(JUDICIARY_ID, null));
             putStringIfPresent(j, role, JUDICIARY_TYPE);
             putBooleanIfPresent(j, role, IS_BENCH_CHAIRMAN);
             putBooleanIfPresent(j, role, IS_DEPUTY);

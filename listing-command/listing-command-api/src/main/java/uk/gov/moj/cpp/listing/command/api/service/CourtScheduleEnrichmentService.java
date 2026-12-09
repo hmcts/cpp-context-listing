@@ -31,7 +31,6 @@ import uk.gov.moj.cpp.listing.common.crownfallback.CrownFallbackNoSessionExcepti
 import uk.gov.moj.cpp.listing.common.crownfallback.CrownFallbackResult;
 import uk.gov.moj.cpp.listing.common.crownfallback.CrownFallbackSource;
 import uk.gov.moj.cpp.listing.common.crownfallback.CrownMultiDayExtensionException;
-import uk.gov.moj.cpp.listing.common.service.CourtSchedulerJudiciaryJson;
 import uk.gov.moj.cpp.listing.common.service.CourtSchedulerServiceAdapter;
 import uk.gov.moj.cpp.listing.common.service.HearingSlotsService;
 import uk.gov.moj.cpp.listing.domain.CourtSchedule;
@@ -87,6 +86,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
     private static final String IDS_PARAM = "ids";
     private static final String JUDICIARIES = "judiciaries";
     private static final String COURT_SCHEDULE_ID = "courtScheduleId";
+    private static final String JUDICIARY_ID = "judiciaryId";
     private static final String JUDICIARY_TYPE = "judiciaryType";
     private static final String IS_DRAFT = "isDraft";
     private static final String COURT_SCHEDULES = "courtSchedules";
@@ -2811,18 +2811,19 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
     }
 
     private Optional<JudicialRole> buildJudicialRoleFromJson(final JsonObject judicialRoleJson, final String hearingId, final String courtScheduleId) {
-        final Optional<String> judiciaryId = CourtSchedulerJudiciaryJson.judiciaryId(judicialRoleJson);
-        if (judiciaryId.isEmpty()) {
+        // Extract fields from JSON and map to domain model
+        final String judiciaryId = judicialRoleJson.getString(JUDICIARY_ID, null);
+        if (judiciaryId == null) {
             LOGGER.warn("Skipping court schedule judiciary without judiciaryId - hearingId: {}, courtScheduleId: {}", hearingId, courtScheduleId);
             return Optional.empty();
         }
-        UUID judicialId = UUID.fromString(judiciaryId.get());
+        UUID judicialId = UUID.fromString(judiciaryId);
         String judiciaryType = judicialRoleJson.getString(JUDICIARY_TYPE, null);
         if (judiciaryType == null) {
             LOGGER.warn("Court schedule judiciary {} has no judiciaryType - hearingId: {}, courtScheduleId: {}", judicialId, hearingId, courtScheduleId);
         }
-        boolean benchChairman = CourtSchedulerJudiciaryJson.isBenchChairman(judicialRoleJson);
-        boolean deputy = CourtSchedulerJudiciaryJson.isDeputy(judicialRoleJson);
+        boolean benchChairman = judicialRoleJson.getBoolean("benchChairman", false);
+        boolean deputy = judicialRoleJson.getBoolean("deputy", false);
 
         // Create JudicialRoleType
         JudicialRoleType roleType = JudicialRoleType.judicialRoleType()
