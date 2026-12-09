@@ -2,6 +2,8 @@ package uk.gov.moj.cpp.listing.command.api.service;
 
 import uk.gov.justice.services.messaging.JsonObjects;
 
+import static java.util.Collections.emptyList;
+import static java.util.UUID.randomUUID;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
@@ -30,6 +32,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static uk.gov.justice.services.messaging.JsonObjects.createObjectBuilder;
 import static uk.gov.moj.cpp.listing.command.api.util.FileUtil.givenPayload;
 
 import uk.gov.justice.core.courts.JudicialRole;
@@ -3207,29 +3210,29 @@ class CourtScheduleEnrichmentServiceTest {
 
     @Test
     void crownUpdateShouldSkipCourtScheduleJudiciaryWithoutJudiciaryIdInsteadOfFailing() {
-        final UUID courtScheduleId = UUID.randomUUID();
-        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
-                .add("id", UUID.randomUUID().toString())
+        final UUID courtScheduleId = randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, createObjectBuilder()
+                .add("id", randomUUID().toString())
                 .add("rotaJudiciaryId", "MA1")
                 .add("judiciaryType", "CIRCUIT_JUDGE")
                 .build());
 
         final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
-                crownSingleDayUpdate(courtScheduleId, Collections.emptyList()));
+                crownSingleDayUpdate(courtScheduleId, emptyList()));
 
         assertThat(result.getJudiciary(), is(empty()));
     }
 
     @Test
     void crownUpdateShouldKeepCourtScheduleJudiciaryWithoutJudiciaryTypeInsteadOfFailing() {
-        final UUID courtScheduleId = UUID.randomUUID();
-        final UUID courtScheduleJudicialId = UUID.randomUUID();
-        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
+        final UUID courtScheduleId = randomUUID();
+        final UUID courtScheduleJudicialId = randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, createObjectBuilder()
                 .add("judiciaryId", courtScheduleJudicialId.toString())
                 .build());
 
         final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
-                crownSingleDayUpdate(courtScheduleId, Collections.emptyList()));
+                crownSingleDayUpdate(courtScheduleId, emptyList()));
 
         assertThat(result.getJudiciary(), hasSize(1));
         assertThat(result.getJudiciary().get(0).getJudicialId(), is(courtScheduleJudicialId));
@@ -3237,7 +3240,7 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     private void givenCrownSingleDayCourtScheduleWithJudiciary(final UUID courtScheduleId, final UUID judicialId) {
-        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, createObjectBuilder()
                 .add("judiciaryId", judicialId.toString())
                 .add("judiciaryType", "CIRCUIT_JUDGE")
                 .build());

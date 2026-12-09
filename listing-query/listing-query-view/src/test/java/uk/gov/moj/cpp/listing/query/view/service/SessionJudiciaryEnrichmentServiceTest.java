@@ -1,5 +1,9 @@
 package uk.gov.moj.cpp.listing.query.view.service;
 
+import static java.util.UUID.randomUUID;
+import static javax.json.Json.createArrayBuilder;
+import static javax.json.Json.createObjectBuilder;
+import static javax.ws.rs.core.Response.ok;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -265,25 +269,25 @@ class SessionJudiciaryEnrichmentServiceTest {
     void shouldNotTreatIdKeyAsJudiciaryId() throws Exception {
         final Hearing hearing = hearingWithoutJudiciary(COURT_SCHEDULE_ID_1);
 
-        final JsonObject session = Json.createObjectBuilder()
+        final JsonObject session = createObjectBuilder()
                 .add("courtScheduleId", COURT_SCHEDULE_ID_1)
                 .add("sessionDate", "2026-01-15")
-                .add("judiciaries", Json.createArrayBuilder()
-                        .add(Json.createObjectBuilder()
+                .add("judiciaries", createArrayBuilder()
+                        .add(createObjectBuilder()
                                 .add("id", JUDICIARY_ID_1)
                                 .add("judiciaryType", "JUDGE")
                                 .add("isBenchChairman", true)
                                 .add("isDeputy", false)))
                 .build();
-        final JsonObject responseBody = Json.createObjectBuilder()
-                .add("courtSchedules", Json.createArrayBuilder()
-                        .add(Json.createObjectBuilder()
-                                .add("courtRoomId", UUID.randomUUID().toString())
+        final JsonObject responseBody = createObjectBuilder()
+                .add("courtSchedules", createArrayBuilder()
+                        .add(createObjectBuilder()
+                                .add("courtRoomId", randomUUID().toString())
                                 .add("courtRoomName", "Room 1")
-                                .add("sessions", Json.createArrayBuilder().add(session))))
+                                .add("sessions", createArrayBuilder().add(session))))
                 .build();
         when(hearingSlotsService.getCourtSchedulesById(argThat(m -> true)))
-                .thenReturn(Response.ok(responseBody).build());
+                .thenReturn(ok(responseBody).build());
 
         service.enrichWithSessionJudiciary(List.of(hearing));
 

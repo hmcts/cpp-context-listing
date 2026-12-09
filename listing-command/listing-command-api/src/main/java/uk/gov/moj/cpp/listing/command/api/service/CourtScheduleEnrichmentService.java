@@ -1,7 +1,10 @@
 package uk.gov.moj.cpp.listing.command.api.service;
 
+import static java.lang.String.valueOf;
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
+import static java.util.Optional.empty;
+import static java.util.Optional.of;
 import static java.util.UUID.fromString;
 import static uk.gov.justice.services.messaging.JsonObjects.createArrayBuilder;
 import static uk.gov.justice.services.messaging.JsonObjects.createObjectBuilder;
@@ -2548,7 +2551,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
                 if (judiciariesArray != null && !judiciariesArray.isEmpty()) {
                     for (int i = 0; i < judiciariesArray.size(); i++) {
                         JsonObject judicialRoleJson = judiciariesArray.getJsonObject(i);
-                        buildJudicialRoleFromJson(judicialRoleJson, String.valueOf(updateHearingForListing.getHearingId()), courtScheduleId).ifPresent(judiciaries::add);
+                        buildJudicialRoleFromJson(judicialRoleJson, valueOf(updateHearingForListing.getHearingId()), courtScheduleId).ifPresent(judiciaries::add);
                     }
                 }
             }
@@ -2815,9 +2818,9 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         final String judiciaryId = judicialRoleJson.getString(JUDICIARY_ID, null);
         if (judiciaryId == null) {
             LOGGER.warn("Skipping court schedule judiciary without judiciaryId - hearingId: {}, courtScheduleId: {}", hearingId, courtScheduleId);
-            return Optional.empty();
+            return empty();
         }
-        UUID judicialId = UUID.fromString(judiciaryId);
+        UUID judicialId = fromString(judiciaryId);
         String judiciaryType = judicialRoleJson.getString(JUDICIARY_TYPE, null);
         if (judiciaryType == null) {
             LOGGER.warn("Court schedule judiciary {} has no judiciaryType - hearingId: {}, courtScheduleId: {}", judicialId, hearingId, courtScheduleId);
@@ -2831,7 +2834,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
                 .build();
 
         // Build the JudicialRole
-        return Optional.of(JudicialRole.judicialRole()
+        return of(JudicialRole.judicialRole()
                 .withJudicialId(judicialId)
                 .withUserId(judicialId) // Using judiciaryId as userId as that's what we have
                 .withJudicialRoleType(roleType)
