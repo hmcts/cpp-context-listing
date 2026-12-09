@@ -23,24 +23,24 @@ class CourtSchedulerJudiciaryJsonTest {
     }
 
     @Test
-    void shouldFallBackToIdKeyWhenJudiciaryIdAbsent() {
+    void shouldNotTreatIdKeyAsJudiciaryId() {
         final JsonObject judiciary = createObjectBuilder().add("id", JUDICIARY_ID).build();
 
-        assertThat(CourtSchedulerJudiciaryJson.judiciaryId(judiciary), is(Optional.of(JUDICIARY_ID)));
+        assertThat(CourtSchedulerJudiciaryJson.judiciaryId(judiciary), is(Optional.empty()));
     }
 
     @Test
-    void shouldPreferJudiciaryIdOverIdWhenBothPresent() {
+    void shouldReadJudiciaryIdAndIgnoreIdWhenBothPresent() {
         final JsonObject judiciary = createObjectBuilder().add("judiciaryId", JUDICIARY_ID).add("id", OTHER_ID).build();
 
         assertThat(CourtSchedulerJudiciaryJson.judiciaryId(judiciary), is(Optional.of(JUDICIARY_ID)));
     }
 
     @Test
-    void shouldReturnEmptyWhenNoIdKeyPresentOrBlankOrNull() {
+    void shouldReturnEmptyWhenJudiciaryIdAbsentOrBlankOrNull() {
         assertThat(CourtSchedulerJudiciaryJson.judiciaryId(createObjectBuilder().add("rotaJudiciaryId", "MA1").build()), is(Optional.empty()));
         assertThat(CourtSchedulerJudiciaryJson.judiciaryId(createObjectBuilder().add("judiciaryId", " ").build()), is(Optional.empty()));
-        assertThat(CourtSchedulerJudiciaryJson.judiciaryId(createObjectBuilder().addNull("judiciaryId").addNull("id").build()), is(Optional.empty()));
+        assertThat(CourtSchedulerJudiciaryJson.judiciaryId(createObjectBuilder().addNull("judiciaryId").build()), is(Optional.empty()));
     }
 
     @Test

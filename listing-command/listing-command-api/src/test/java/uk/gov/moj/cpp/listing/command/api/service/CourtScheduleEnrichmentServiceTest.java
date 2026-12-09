@@ -3206,12 +3206,11 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     @Test
-    void crownUpdateShouldUseCourtScheduleJudiciaryWhenCourtSchedulerEmitsIdKeyAndIsPrefixedFlags() {
-        // SPRDT-1755: courtscheduler builds emitting "id" / "isBenchChairman" / "isDeputy" must not break enrichment
+    void crownUpdateShouldUseCourtScheduleJudiciaryWithIsPrefixedFlags() {
         final UUID courtScheduleId = UUID.randomUUID();
         final UUID courtScheduleJudicialId = UUID.randomUUID();
         givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
-                .add("id", courtScheduleJudicialId.toString())
+                .add("judiciaryId", courtScheduleJudicialId.toString())
                 .add("judiciaryType", "CIRCUIT_JUDGE")
                 .add("isBenchChairman", true)
                 .add("isDeputy", true)
@@ -3228,9 +3227,10 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     @Test
-    void crownUpdateShouldSkipCourtScheduleJudiciaryWithoutIdInsteadOfFailing() {
+    void crownUpdateShouldSkipCourtScheduleJudiciaryWithoutJudiciaryIdInsteadOfFailing() {
         final UUID courtScheduleId = UUID.randomUUID();
         givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
+                .add("id", UUID.randomUUID().toString())
                 .add("rotaJudiciaryId", "MA1")
                 .add("judiciaryType", "CIRCUIT_JUDGE")
                 .build());
@@ -3239,6 +3239,24 @@ class CourtScheduleEnrichmentServiceTest {
                 crownSingleDayUpdate(courtScheduleId, Collections.emptyList()));
 
         assertThat(result.getJudiciary(), is(empty()));
+    }
+
+    @Test
+    void crownUpdateShouldKeepCourtScheduleJudiciaryWithoutJudiciaryTypeInsteadOfFailing() {
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtScheduleJudicialId = UUID.randomUUID();
+        givenCrownSingleDayCourtScheduleWithJudiciary(courtScheduleId, JsonObjects.createObjectBuilder()
+                .add("judiciaryId", courtScheduleJudicialId.toString())
+                .add("isBenchChairman", true)
+                .build());
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                crownSingleDayUpdate(courtScheduleId, Collections.emptyList()));
+
+        assertThat(result.getJudiciary(), hasSize(1));
+        assertThat(result.getJudiciary().get(0).getJudicialId(), is(courtScheduleJudicialId));
+        assertThat(result.getJudiciary().get(0).getJudicialRoleType().getJudiciaryType(), is(nullValue()));
+        assertThat(result.getJudiciary().get(0).getIsBenchChairman(), is(true));
     }
 
     private void givenCrownSingleDayCourtScheduleWithJudiciary(final UUID courtScheduleId, final UUID judicialId) {

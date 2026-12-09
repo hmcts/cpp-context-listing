@@ -84,8 +84,6 @@ import com.google.common.collect.Lists;
 import org.hamcrest.Matcher;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 @SuppressWarnings("squid:S1607")
 
@@ -244,14 +242,8 @@ class HearingIT extends AbstractIT {
         verifyJudiciaryAssignedToAllocatedHearingFromAPI(hearingsData.getHearingData().get(0).getId(), judicialRoleDataList);
     }
 
-    /**
-     * SPRDT-1755: courtscheduler emits the session judiciary as judiciaryId/isBenchChairman/isDeputy
-     * (team/ccsph2ja emitted id instead of judiciaryId). Listing must assign the session judiciary,
-     * with its bench chairman/deputy flags, whichever key carries the id.
-     */
-    @ParameterizedTest
-    @EnumSource(value = JudiciaryWireShape.class, names = {"JUDICIARY_ID", "ID"})
-    void shouldAssignSessionJudiciaryToAllocatedHearingWhateverCourtSchedulerJudiciaryWireShape(final JudiciaryWireShape wireShape) throws IOException {
+    @Test
+    void shouldAssignSessionJudiciaryWithIsPrefixedFlagsToAllocatedHearing() throws IOException {
         stubUpdateAvailableHearingSlotsService();
 
         final HearingsData hearingsData = hearingsDataWithAllocationDataAndAdjournmentFromDateWithoutJudiciary(1);
@@ -276,7 +268,7 @@ class HearingIT extends AbstractIT {
         stubParams.put("HEARING_START_TIME", hearingStartTime.toString());
         stubProvisionalBookingWithCustomParams(stubParams);
         stubListHearingInCourtSessionsWithJudiciary(listCourtHearingSteps.getHearingsData().getHearingData().get(0).getId().toString(), courtScheduleId,
-                hearingStartTime, 20, judicialRoleDataList, wireShape);
+                hearingStartTime, 20, judicialRoleDataList, JudiciaryWireShape.IS_PREFIXED_FLAGS);
 
         listCourtHearingSteps.whenCaseIsSubmittedForListingWithJudicialId(judicialRoleDataList.get(0).getJudicialId());
         verifyJudiciaryAssignedToAllocatedHearingFromAPI(hearingsData.getHearingData().get(0).getId(), judicialRoleDataList);

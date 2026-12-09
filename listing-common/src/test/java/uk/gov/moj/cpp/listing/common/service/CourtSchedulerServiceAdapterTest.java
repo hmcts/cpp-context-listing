@@ -90,15 +90,16 @@ class CourtSchedulerServiceAdapterTest {
     }
 
     @Test
-    void shouldGetJudicialRolesWhenCourtSchedulerEmitsIdAndIsPrefixedFlags() {
+    void shouldGetJudicialRolesWithIsPrefixedFlagsAndSkipJudiciaryWithoutJudiciaryId() {
         final String chairId = UUID.randomUUID().toString();
         final String wingerId = UUID.randomUUID().toString();
         final JsonObject hearingSlotsResponse = Json.createObjectBuilder()
                 .add("hearingSlots", Json.createArrayBuilder().add(Json.createObjectBuilder()
                         .add("judiciaries", Json.createArrayBuilder()
-                                .add(Json.createObjectBuilder().add("id", chairId).add("judiciaryType", "Magistrate")
+                                .add(Json.createObjectBuilder().add("judiciaryId", chairId).add("judiciaryType", "Magistrate")
                                         .add("isBenchChairman", true).add("isDeputy", false))
                                 .add(Json.createObjectBuilder().add("judiciaryId", wingerId).add("judiciaryType", "Magistrate"))
+                                .add(Json.createObjectBuilder().add("id", UUID.randomUUID().toString()).add("judiciaryType", "Magistrate"))
                                 .add(Json.createObjectBuilder().add("rotaJudiciaryId", "MA1").add("judiciaryType", "Magistrate")))))
                 .build();
 

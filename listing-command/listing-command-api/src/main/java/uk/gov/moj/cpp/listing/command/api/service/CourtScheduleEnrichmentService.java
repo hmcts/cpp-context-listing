@@ -87,6 +87,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
     private static final String IDS_PARAM = "ids";
     private static final String JUDICIARIES = "judiciaries";
     private static final String COURT_SCHEDULE_ID = "courtScheduleId";
+    private static final String JUDICIARY_TYPE = "judiciaryType";
     private static final String IS_DRAFT = "isDraft";
     private static final String COURT_SCHEDULES = "courtSchedules";
     private static final String SESSION_START_TIME = "sessionStartTime";
@@ -1554,9 +1555,11 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
                 if (hearingObject.containsKey(JUDICIARIES)) {
                     final JsonArray judiciariesArray = hearingObject.getJsonArray(JUDICIARIES);
                     if (judiciariesArray != null && !judiciariesArray.isEmpty()) {
+                        final String hearingId = hearingObject.getString(HEARING_ID, null);
+                        final String courtScheduleId = hearingObject.getString(COURT_SCHEDULE_ID, null);
                         for (int i = 0; i < judiciariesArray.size(); i++) {
                             JsonObject judicialRoleJson = judiciariesArray.getJsonObject(i);
-                            buildJudicialRoleFromJson(judicialRoleJson).ifPresent(judiciaryList::add);
+                            buildJudicialRoleFromJson(judicialRoleJson, hearingId, courtScheduleId).ifPresent(judiciaryList::add);
                         }
                     }
                 }
@@ -2481,7 +2484,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
                 if (judiciariesArray != null && !judiciariesArray.isEmpty()) {
                     for (int i = 0; i < judiciariesArray.size(); i++) {
                         JsonObject judicialRoleJson = judiciariesArray.getJsonObject(i);
-                        buildJudicialRoleFromJson(judicialRoleJson).ifPresent(judiciaries::add);
+                        buildJudicialRoleFromJson(judicialRoleJson, hearingId, bookedCourtScheduleId).ifPresent(judiciaries::add);
                     }
                 }
             }
@@ -2545,7 +2548,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
                 if (judiciariesArray != null && !judiciariesArray.isEmpty()) {
                     for (int i = 0; i < judiciariesArray.size(); i++) {
                         JsonObject judicialRoleJson = judiciariesArray.getJsonObject(i);
-                        buildJudicialRoleFromJson(judicialRoleJson).ifPresent(judiciaries::add);
+                        buildJudicialRoleFromJson(judicialRoleJson, String.valueOf(updateHearingForListing.getHearingId()), courtScheduleId).ifPresent(judiciaries::add);
                     }
                 }
             }
@@ -2807,16 +2810,17 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         return listHearingSessionsAndExtractData(hearing.getId(), hearing.getHearingDays(), hearing.getBookingReference());
     }
 
-    private Optional<JudicialRole> buildJudicialRoleFromJson(final JsonObject judicialRoleJson) {
-        // Courtscheduler emits the id as "judiciaryId" (some builds "id") and the flags as
-        // "isBenchChairman"/"isDeputy" (older payloads "benchChairman"/"deputy") - SPRDT-1755.
+    private Optional<JudicialRole> buildJudicialRoleFromJson(final JsonObject judicialRoleJson, final String hearingId, final String courtScheduleId) {
         final Optional<String> judiciaryId = CourtSchedulerJudiciaryJson.judiciaryId(judicialRoleJson);
         if (judiciaryId.isEmpty()) {
-            LOGGER.warn("Skipping court schedule judiciary without judiciaryId/id");
+            LOGGER.warn("Skipping court schedule judiciary without judiciaryId - hearingId: {}, courtScheduleId: {}", hearingId, courtScheduleId);
             return Optional.empty();
         }
         UUID judicialId = UUID.fromString(judiciaryId.get());
-        String judiciaryType = judicialRoleJson.getString("judiciaryType");
+        String judiciaryType = judicialRoleJson.getString(JUDICIARY_TYPE, null);
+        if (judiciaryType == null) {
+            LOGGER.warn("Court schedule judiciary {} has no judiciaryType - hearingId: {}, courtScheduleId: {}", judicialId, hearingId, courtScheduleId);
+        }
         boolean benchChairman = CourtSchedulerJudiciaryJson.isBenchChairman(judicialRoleJson);
         boolean deputy = CourtSchedulerJudiciaryJson.isDeputy(judicialRoleJson);
 

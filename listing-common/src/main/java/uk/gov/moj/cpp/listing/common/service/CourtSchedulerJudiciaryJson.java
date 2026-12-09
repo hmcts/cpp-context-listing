@@ -5,19 +5,9 @@ import java.util.Optional;
 import javax.json.JsonObject;
 import javax.json.JsonValue;
 
-/**
- * Reads a judiciary entry from a courtscheduler response (session, hearing slot or listed hearing).
- *
- * <p>Courtscheduler emits the judiciary reference-data id as {@code judiciaryId}; some builds
- * emitted it as {@code id} instead (SPRDT-1755). Likewise the bench chairman / deputy flags are
- * emitted as {@code isBenchChairman} / {@code isDeputy}, while older payloads used
- * {@code benchChairman} / {@code deputy}. Both spellings are accepted so listing works whichever
- * courtscheduler build it talks to.</p>
- */
 public final class CourtSchedulerJudiciaryJson {
 
     static final String JUDICIARY_ID = "judiciaryId";
-    static final String ID = "id";
     static final String IS_BENCH_CHAIRMAN = "isBenchChairman";
     static final String BENCH_CHAIRMAN = "benchChairman";
     static final String IS_DEPUTY = "isDeputy";
@@ -26,13 +16,8 @@ public final class CourtSchedulerJudiciaryJson {
     private CourtSchedulerJudiciaryJson() {
     }
 
-    /**
-     * @return the judiciary reference-data id ({@code judiciaryId}, else {@code id}), or empty when
-     * neither is present as a non-blank string.
-     */
     public static Optional<String> judiciaryId(final JsonObject judiciary) {
-        final Optional<String> judiciaryId = nonBlankString(judiciary, JUDICIARY_ID);
-        return judiciaryId.isPresent() ? judiciaryId : nonBlankString(judiciary, ID);
+        return nonBlankString(judiciary, JUDICIARY_ID);
     }
 
     public static boolean isBenchChairman(final JsonObject judiciary) {

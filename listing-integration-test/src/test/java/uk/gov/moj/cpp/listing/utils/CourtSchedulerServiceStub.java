@@ -1223,24 +1223,14 @@ public class CourtSchedulerServiceStub {
                 ));
     }
 
-    /**
-     * Wire shapes courtscheduler has used for a session judiciary (SPRDT-1755): which key carries
-     * the judiciary id, and whether the bench chairman / deputy flags are is-prefixed.
-     */
     public enum JudiciaryWireShape {
-        /** judiciaryId + benchChairman/deputy - the shape this stub always emitted. */
-        LEGACY_UNPREFIXED_FLAGS("judiciaryId", "benchChairman", "deputy"),
-        /** judiciaryId + isBenchChairman/isDeputy - what courtscheduler emits. */
-        JUDICIARY_ID("judiciaryId", "isBenchChairman", "isDeputy"),
-        /** id + isBenchChairman/isDeputy - what courtscheduler team/ccsph2ja emitted before SPRDT-1755. */
-        ID("id", "isBenchChairman", "isDeputy");
+        LEGACY_UNPREFIXED_FLAGS("benchChairman", "deputy"),
+        IS_PREFIXED_FLAGS("isBenchChairman", "isDeputy");
 
-        private final String idKey;
         private final String benchChairmanKey;
         private final String deputyKey;
 
-        JudiciaryWireShape(final String idKey, final String benchChairmanKey, final String deputyKey) {
-            this.idKey = idKey;
+        JudiciaryWireShape(final String benchChairmanKey, final String deputyKey) {
             this.benchChairmanKey = benchChairmanKey;
             this.deputyKey = deputyKey;
         }
@@ -1269,7 +1259,7 @@ public class CourtSchedulerServiceStub {
                 }
                 JudicialRoleData judiciary = judiciaries.get(i);
                 payload.append("        {\n");
-                payload.append("          \"").append(wireShape.idKey).append("\": \"").append(judiciary.getJudicialId()).append("\",\n");
+                payload.append("          \"judiciaryId\": \"").append(judiciary.getJudicialId()).append("\",\n");
                 payload.append("          \"rotaJudiciaryId\": \"MA").append(format("%04d", 2000 + i)).append("\",\n");
                 payload.append("          \"title\": \"Mr\",\n");
                 payload.append("          \"surname\": \"DefaultSurname").append(i + 1).append("\",\n");
