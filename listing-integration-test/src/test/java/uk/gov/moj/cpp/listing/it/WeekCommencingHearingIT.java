@@ -14,6 +14,7 @@ import static uk.gov.moj.cpp.listing.it.util.HearingHelper.pollForHearingById;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingData;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForCrownSessions;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataWithWeekCommencingDate;
+import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataWithWeekCommencingDateAndSession;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithDraftStatus;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsForCourtSchedule;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSearchCourtSchedulesByIdWeekCommencingSession;
@@ -263,6 +264,42 @@ public class WeekCommencingHearingIT extends AbstractIT {
         verifyNoHearingListedInCourtSession(weekCommencingCourtScheduleId);
         verifyNoHearingListedInCourtSession(fixedCourtScheduleId);
         verifyUnallocatedWeekCommencingHearingWithBookedDay(valid, validSlot.getCourtScheduleId(), monday, validSlot.getStartTime(), validSlot.getDuration());
+    }
+
+    @Test
+    public void shouldStripWeekCommencingFieldsAndKeepHearingDraftWhenWcPayloadIsSentToADraftNonWcSession() {
+        // BC-5: a payload with weekCommencingStartDate AND a courtScheduleId for a draft non-w/c session.
+        // decidedBySession strips the w/c fields (conditions: has w/c fields + has courtScheduleId);
+        // enrichCrownCourtScheduleFirst fetches the session; singleWeekCommencingSession returns empty
+        // (session not w/c) → hearing day stays isDraft=true, hearing stays unallocated, no w/c fields.
+        final LocalDate monday = ItClock.today().with(next(MONDAY));
+        final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
+        final HearingData hearingData = hearingsData.getHearingData().get(0);
+        listedCrownWeekCommencingHearing(hearingsData, monday);
+
+        final String draftNonWcSessionId = randomUUID().toString();
+        final ZonedDateTime draftSessionStartTime = monday.atTime(10, 0).atZone(ZoneOffset.UTC);
+        final int draftSessionDuration = 45;
+
+        stubGetCourtSchedulesByIdWithDraftStatus(Collections.singletonList(draftNonWcSessionId), true,
+                monday, hearingData.getCourtCentreId(), randomUUID(), draftSessionStartTime);
+        stubListHearingInCourtSessionsForCourtSchedule(hearingData.getId().toString(),
+                draftNonWcSessionId, draftSessionStartTime, draftSessionDuration);
+
+        final UpdateHearingSteps updateHearingSteps = new UpdateHearingSteps(hearingsData,
+                updatedHearingDataWithWeekCommencingDateAndSession(hearingData, monday,
+                        draftNonWcSessionId, draftSessionStartTime, draftSessionDuration));
+        updateHearingSteps.whenHearingIsUpdatedForListing();
+
+        verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(),
+                draftNonWcSessionId, draftSessionStartTime, draftSessionDuration);
+        pollForHearingById(getLoggedInUser(), hearingData.getId(), allOf(
+                withJsonPath("$.jurisdictionType", equalTo("CROWN")),
+                withJsonPath("$.allocated", equalTo(false)),
+                withoutJsonPath("$.weekCommencingStartDate"),
+                withoutJsonPath("$.weekCommencingEndDate"),
+                withoutJsonPath("$.weekCommencingDurationInWeeks"),
+                withJsonPath("$.hearingDays[0].isDraft", equalTo(true))));
     }
 
     private void listedCrownWeekCommencingHearing(final HearingsData hearingsData, final LocalDate monday) {

@@ -8466,6 +8466,36 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     @Test
+    void shouldMarkDaysDraftWhenSessionsUnavailableForAHearingPreviouslyAllocatedFromWeekCommencing() {
+        // BC-9 (w/c origin): a hearing that was listed as w/c and then allocated to a fixed date
+        // (weekCommencingStartDate removed from the stored aggregate). On a subsequent update that
+        // fails to fetch court schedules, isStoredAsWeekCommencing returns false → markDaysDraftWhenSessionsUnresolved
+        // rather than the CourtSchedulerUnavailableException path (BC-8).
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate sessionDate = LocalDate.of(2026, 12, 10);
+        final JsonEnvelope envelope = mock(JsonEnvelope.class);
+        final UpdateHearingForListing hearing = weekCommencingSessionUpdate(hearingId, courtScheduleId, courtHouseId, null, sessionDate, 25);
+        final Response failed = mock(Response.class);
+        when(failed.getStatus()).thenReturn(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+        when(hearingSlotsService.getCourtSchedulesById(anyMap())).thenReturn(failed);
+        // Stored hearing: previously w/c, now allocated — hearingDays present, no weekCommencingStartDate
+        when(hearingLookupService.findHearing(hearingId, envelope)).thenReturn(Optional.of(
+                JsonObjects.createObjectBuilder()
+                        .add("startDate", sessionDate.toString())
+                        .add("hearingDays", JsonObjects.createArrayBuilder()
+                                .add(JsonObjects.createObjectBuilder().add("courtScheduleId", courtScheduleId.toString())))
+                        .build()));
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing, envelope);
+
+        assertThat(result.getHearingDays().stream().allMatch(day -> Boolean.TRUE.equals(day.getIsDraft())), is(true));
+        assertNull(result.getWeekCommencingStartDate());
+        verify(hearingSlotsService, never()).listHearingInCourtSessions(any());
+    }
+
+    @Test
     void shouldRejectAMultiDayUpdateWhenCourtSchedulerBooksAWeekCommencingSessionForIt() {
         final UUID hearingId = UUID.randomUUID();
         final UUID courtScheduleId1 = UUID.randomUUID();
