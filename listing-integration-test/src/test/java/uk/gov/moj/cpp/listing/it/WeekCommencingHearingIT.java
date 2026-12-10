@@ -1,8 +1,9 @@
 package uk.gov.moj.cpp.listing.it;
 
-import static java.time.DayOfWeek.MONDAY;
 import static com.jayway.jsonpath.matchers.JsonPathMatchers.withJsonPath;
 import static com.jayway.jsonpath.matchers.JsonPathMatchers.withoutJsonPath;
+import static java.time.DayOfWeek.MONDAY;
+import static java.time.temporal.TemporalAdjusters.next;
 import static java.util.UUID.randomUUID;
 import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
 import static org.hamcrest.Matchers.allOf;
@@ -10,20 +11,19 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.hasToString;
 import static uk.gov.moj.cpp.listing.it.util.HearingHelper.pollForHearingById;
+import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingData;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForCrownSessions;
+import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataWithWeekCommencingDate;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithDraftStatus;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsForCourtSchedule;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSearchCourtSchedulesByIdWeekCommencingSession;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSearchCourtSchedulesByIdsWeekCommencingAndFixedDateSession;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyCrownSearchAndBookNeverCalledForHearing;
-import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyNoHearingListedInCourtSession;
-import static java.time.temporal.TemporalAdjusters.next;
-import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingData;
-import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataWithWeekCommencingDate;
-import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithDraftStatus;
-import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessions;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyListHearingInCourtSessionsCalledOnce;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyNoHearingListedInCourtSession;
 
 import uk.gov.justice.core.courts.RotaSlot;
+import uk.gov.moj.cpp.listing.it.util.ItClock;
 import uk.gov.moj.cpp.listing.steps.ListCourtHearingSteps;
 import uk.gov.moj.cpp.listing.steps.UpdateHearingSteps;
 import uk.gov.moj.cpp.listing.steps.WeekCommencingHearingSteps;
@@ -31,7 +31,6 @@ import uk.gov.moj.cpp.listing.steps.data.HearingData;
 import uk.gov.moj.cpp.listing.steps.data.HearingsData;
 import uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData;
 import uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.CrownSession;
-import uk.gov.moj.cpp.listing.it.util.ItClock;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -39,7 +38,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 @SuppressWarnings({"squid:S1607"})
@@ -111,15 +109,28 @@ public class WeekCommencingHearingIT extends AbstractIT {
                 updatedStartTime);
         // Sessions listing must also reflect the UPDATED start time — the enrichment rebuilds
         // the hearing day from this response (stale seed-time values would revert the date).
-        stubListHearingInCourtSessions(hearingsData.getHearingData().get(0).getId().toString(),
-                courtScheduleId,
-                updatedStartTime);
+        stubListHearingInCourtSessionsForCourtSchedule(hearingsData.getHearingData().get(0).getId().toString(),
+                courtScheduleId, updatedStartTime,
+                updatedHearingDataForUnallocation.getNonDefaultDays().get(0).getDuration().orElseThrow());
 
         final UpdateHearingSteps updateHearingSteps = new UpdateHearingSteps(hearingsData, updatedHearingDataForUnallocation);
         updateHearingSteps.whenHearingIsUpdatedForListing();
         updateHearingSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         updateHearingSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         updateHearingSteps.verifyPublicEventHearingChangesSaved();
+        // verifyPublicEventHearingDaysChangedForHearing() omitted: this two-step test (first w/c,
+        // then fixed dates) leaves a stale event from the first update on the shared JMS consumer
+        // pool, which causes hearingId to be null when the shared consumer is drained in class-run
+        // order. Allocation is fully covered by verifyPublicEventHearingChangesSaved(),
+        // verifyListHearingInCourtSessionsCalledOnce, and pollForHearingById(allocated=true) below.
+        verifyListHearingInCourtSessionsCalledOnce(hearingsData.getHearingData().get(0).getId().toString(),
+                courtScheduleId, updatedStartTime,
+                updatedHearingDataForUnallocation.getNonDefaultDays().get(0).getDuration().orElseThrow());
+        pollForHearingById(getLoggedInUser(), hearingsData.getHearingData().get(0).getId(), allOf(
+                withJsonPath("$.allocated", equalTo(true)),
+                withoutJsonPath("$.weekCommencingStartDate"),
+                withoutJsonPath("$.weekCommencingEndDate"),
+                withoutJsonPath("$.weekCommencingDurationInWeeks")));
     }
 
     @Test
@@ -189,7 +200,8 @@ public class WeekCommencingHearingIT extends AbstractIT {
         final ZonedDateTime fixedStartTime = fixedDate.atTime(10, 0).atZone(ZoneOffset.UTC);
         stubGetCourtSchedulesByIdWithDraftStatus(Collections.singletonList(fixedCourtScheduleId), false, fixedDate,
                 toFixedDate.getCourtCentreId(), toFixedDate.getCourtRoomId(), fixedStartTime);
-        stubListHearingInCourtSessions(hearingData.getId().toString(), fixedCourtScheduleId, fixedStartTime);
+        stubListHearingInCourtSessionsForCourtSchedule(hearingData.getId().toString(), fixedCourtScheduleId, fixedStartTime,
+                toFixedDate.getNonDefaultDays().get(0).getDuration().orElseThrow());
         final UpdateHearingSteps toFixedDateSteps = new UpdateHearingSteps(hearingsData, toFixedDate);
 
         toFixedDateSteps.whenHearingIsUpdatedForListing();
@@ -197,6 +209,15 @@ public class WeekCommencingHearingIT extends AbstractIT {
         toFixedDateSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         toFixedDateSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         toFixedDateSteps.verifyPublicEventHearingChangesSaved();
+        toFixedDateSteps.verifyPublicEventHearingConfirmed();
+        toFixedDateSteps.verifyPublicEventHearingDaysChangedForHearing();
+        verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(), fixedCourtScheduleId, fixedStartTime,
+                toFixedDate.getNonDefaultDays().get(0).getDuration().orElseThrow());
+        pollForHearingById(getLoggedInUser(), hearingData.getId(), allOf(
+                withJsonPath("$.allocated", equalTo(true)),
+                withoutJsonPath("$.weekCommencingStartDate"),
+                withoutJsonPath("$.weekCommencingEndDate"),
+                withoutJsonPath("$.weekCommencingDurationInWeeks")));
 
         final LocalDate laterMonday = monday.plusWeeks(3);
         final String weekCommencingCourtScheduleId = randomUUID().toString();

@@ -8306,6 +8306,45 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     @Test
+    void shouldAllocateCrownHearingOnAFinalFixedDateSessionWhenDecidedBySessionStripsWeekCommencingFields() {
+        // T4c gap-1: w/c → allocated single-day via decidedBySession
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtScheduleId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = LocalDate.of(2026, 12, 7);
+        final LocalDate sessionDate = LocalDate.of(2026, 12, 9);
+        final JsonEnvelope envelope = mock(JsonEnvelope.class);
+
+        final UpdateHearingForListing submitted = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(hearingId)
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withCourtCentreId(courtHouseId)
+                .withWeekCommencingStartDate(monday)
+                .withWeekCommencingEndDate(monday.plusDays(6))
+                .withWeekCommencingDurationInWeeks(1)
+                .withNonDefaultDays(Collections.singletonList(sessionCarrier(courtScheduleId, courtHouseId, sessionDate, 25)))
+                .build();
+        mockSingleDaySessionLookup(courtScheduleId, buildCourtSchedule(courtScheduleId, courtRoomId, courtHouseId, sessionDate, false));
+
+        final UpdateHearingForListing result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                CrownWeekCommencingUpdateRules.decidedBySession(submitted), envelope);
+
+        assertNull(result.getWeekCommencingStartDate());
+        assertNull(result.getWeekCommencingEndDate());
+        assertNull(result.getWeekCommencingDurationInWeeks());
+        assertThat(result.getStartDate(), is(sessionDate));
+        assertThat(result.getEndDate(), is(sessionDate));
+        assertThat(result.getCourtRoomId(), is(courtRoomId));
+        assertThat(result.getHearingDays().size(), is(1));
+        assertThat(result.getHearingDays().get(0).getIsDraft(), is(false));
+        assertThat(result.getHearingDays().get(0).getCourtRoomId(), is(courtRoomId));
+        verify(hearingSlotsService).listHearingInCourtSessions(any(JsonObject.class));
+        verify(hearingSlotsService, never()).multiDaySearchAndBook(anyMap());
+        verifyNoInteractions(hearingLookupService);
+    }
+
+    @Test
     void shouldRejectAWeekCommencingSessionSentWithAnotherSessionBeforeAnythingIsBooked() {
         final UUID hearingId = UUID.randomUUID();
         final UUID weekCommencingId = UUID.randomUUID();

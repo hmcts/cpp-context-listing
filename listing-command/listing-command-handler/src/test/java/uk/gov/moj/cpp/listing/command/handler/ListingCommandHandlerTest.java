@@ -1296,6 +1296,23 @@ class ListingCommandHandlerTest {
         verify(hearing).assignVideoLink(anyBoolean(), eq(HEARING_ID_1));
     }
 
+    @Test
+    public void shouldCallRemoveWeekCommencingDatesAndNotChangeWeekCommencingDateWhenEnrichedCommandHasNoWeekCommencingFields() throws Exception {
+        // T4b: enriched command for a Crown w/c hearing after decidedBySession strips w/c fields
+        final JsonEnvelope commandEnvelope = updateHearingForListingCommandEnvelope();
+
+        when(hearing.changeStartDate(START_DATE, HEARING_ID_1)).thenReturn(Stream.of());
+        when(hearing.removeWeekCommencingDates(HEARING_ID_1)).thenReturn(mock(Stream.class));
+        when(courtCentreFactory.getOrganisationUnit(any(), any()))
+                .thenReturn(JsonObjects.createObjectBuilder().add("oucode", "B06AN00").build());
+
+        listingCommandHandler.updateHearingForListing(commandEnvelope);
+
+        verify(hearing).removeWeekCommencingDates(HEARING_ID_1);
+        verify(hearing, never()).changeWeekCommencingDate(any(), any(), any(), any());
+        verify(hearing).applyAllocationRules(any(), any(), anyBoolean(), any(), any());
+    }
+
 
     @Test
     public void shouldUpdateHearingForListingWithDeleteUnallocatedHearingWhenPartialAllocation() throws Exception {

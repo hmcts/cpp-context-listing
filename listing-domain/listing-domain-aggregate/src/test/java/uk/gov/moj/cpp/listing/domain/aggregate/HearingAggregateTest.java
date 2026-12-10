@@ -5925,6 +5925,42 @@ class HearingAggregateTest {
     }
 
     @Test
+    void shouldAllocateACrownWeekCommencingHearingAndEmitWeekCommencingRemovedBeforeAllocationWhenItMovesToAFinalSession() {
+        final LocalDate weekCommencing = now().plusWeeks(2);
+        final LocalDate fixedDate = weekCommencing.plusDays(9);
+        final UUID finalSessionId = randomUUID();
+        final UUID finalRoomId = randomUUID();
+        listForWeekCommencing(JurisdictionType.CROWN, of(weekCommencing),
+                List.of(bookedDay(weekCommencing, of(randomUUID())).withIsDraft(of(true)).build()));
+        final uk.gov.moj.cpp.listing.domain.HearingDay finalDay = bookedDay(fixedDate, of(finalSessionId))
+                .withIsDraft(of(false))
+                .withCourtRoomId(of(finalRoomId))
+                .build();
+
+        final List<Object> events = new ArrayList<>();
+        events.addAll(hearing.changeStartDate(fixedDate, hearingId).collect(Collectors.toList()));
+        events.addAll(hearing.changeEndDate(fixedDate, hearingId).collect(Collectors.toList()));
+        events.addAll(hearing.assignCourtRoom(finalRoomId, hearingId, empty()).collect(Collectors.toList()));
+        events.addAll(hearing.assignHearingDaysV2(hearingId, List.of(finalDay), null, null, uk.gov.justice.core.courts.JurisdictionType.CROWN, emptyList()).collect(Collectors.toList()));
+        events.addAll(hearing.removeWeekCommencingDates(hearingId).collect(Collectors.toList()));
+        events.addAll(hearing.applyAllocationRules(emptyList(), empty(), false, false, null).collect(Collectors.toList()));
+
+        assertThat(events.stream().filter(WeekCommencingDateRemovedForHearing.class::isInstance).count(), is(1L));
+        assertThat(events.stream().filter(HearingAllocatedForListingV2.class::isInstance).count(), is(1L));
+        final WeekCommencingDateRemovedForHearing removedEvent = events.stream()
+                .filter(WeekCommencingDateRemovedForHearing.class::isInstance)
+                .map(WeekCommencingDateRemovedForHearing.class::cast)
+                .findFirst().orElseThrow();
+        final HearingAllocatedForListingV2 allocatedEvent = events.stream()
+                .filter(HearingAllocatedForListingV2.class::isInstance)
+                .map(HearingAllocatedForListingV2.class::cast)
+                .findFirst().orElseThrow();
+        assertTrue(events.indexOf(removedEvent) < events.indexOf(allocatedEvent),
+                "WeekCommencingDateRemovedForHearing must precede HearingAllocatedForListingV2");
+        assertThat(hearing.getCurrentHearingEventState().getAllocated(), is(true));
+    }
+
+    @Test
     void shouldRemoveTheCourtRoomAndTellOtherContextsWhenACrownHearingHasJustLostItsStartDate() {
         final UUID courtRoomIdAssigned = randomUUID();
 
