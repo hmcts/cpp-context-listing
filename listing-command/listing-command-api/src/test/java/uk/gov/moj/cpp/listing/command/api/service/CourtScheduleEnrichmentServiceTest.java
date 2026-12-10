@@ -3,6 +3,8 @@ package uk.gov.moj.cpp.listing.command.api.service;
 import uk.gov.justice.services.messaging.JsonObjects;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -1946,6 +1948,107 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     /**
+     * list.hearings-in-sessions REPLACES the hearing's allocation with exactly the sessions it is
+     * sent. The court-calendar edit that marks a day non-sitting (STE ccm-22 hearing 78460625: block
+     * Thu/Fri/Mon, Friday made non-sitting) must therefore list the Friday's session as well — left
+     * out, courtscheduler released its booking and removing the non-sitting day later could not bring
+     * the Friday back. The Friday still does not become a hearing day.
+     */
+    @Test
+    void shouldListTheNonSittingDaysSessionSoItsBookingIsKeptWhenCrownUpdateDropsTheDay() {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID thursdayId = UUID.randomUUID();
+        final UUID fridayId = UUID.randomUUID();
+        final UUID mondayId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate thursday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.THURSDAY));
+        final LocalDate friday = thursday.plusDays(1);
+        final LocalDate monday = thursday.plusDays(4);
+
+        // The court-calendar edit screen's payload: no hearingDays, one virtual block descriptor
+        // anchored on the Thursday's session carrying the 1080-minute block total.
+        final UpdateHearingForListing update = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(hearingId)
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withCourtCentreId(courtHouseId)
+                .withCourtRoomId(courtRoomId)
+                .withStartDate(thursday)
+                .withEndDate(monday)
+                .withNonSittingDays(Collections.singletonList(friday))
+                .withNonDefaultDays(Collections.singletonList(
+                        NonDefaultDay.nonDefaultDay()
+                                .withStartTime(ZonedDateTime.of(thursday, LocalTime.of(10, 0), ZoneOffset.UTC))
+                                .withCourtCentreId(courtHouseId.toString())
+                                .withRoomId(courtRoomId.toString())
+                                .withCourtScheduleId(thursdayId.toString())
+                                .withDuration(1080)
+                                .withVirtual(true)
+                                .build()))
+                .build();
+
+        final CourtSchedule csThursday = buildCourtSchedule(thursdayId, courtRoomId, courtHouseId, thursday, false);
+        final CourtSchedule csFriday = buildCourtSchedule(fridayId, courtRoomId, courtHouseId, friday, false);
+        final CourtSchedule csMonday = buildCourtSchedule(mondayId, courtRoomId, courtHouseId, monday, false);
+
+        final JsonObject multiDayResponseJson = JsonObjects.createObjectBuilder()
+                .add("sessions", JsonObjects.createArrayBuilder()
+                        .add(buildCsJson(csThursday))
+                        .add(buildCsJson(csFriday))
+                        .add(buildCsJson(csMonday)))
+                .build();
+        final Response multiDayResponse = mock(Response.class);
+        when(multiDayResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
+        when(hearingSlotsService.multiDaySearchAndBook(anyMap())).thenReturn(multiDayResponse);
+        when(objectToJsonObjectConverter.convert(multiDayResponse.getEntity())).thenReturn(multiDayResponseJson);
+        when(jsonObjectConverter.convert(any(JsonObject.class), eq(CourtSchedule.class)))
+                .thenReturn(csThursday, csFriday, csMonday);
+
+        final JsonObject listJson = JsonObjects.createObjectBuilder()
+                .add("hearings", JsonObjects.createArrayBuilder()
+                        .add(buildListHearingJson(thursdayId, thursday + "T10:00:00Z", 360))
+                        .add(buildListHearingJson(fridayId, friday + "T10:00:00Z", 360))
+                        .add(buildListHearingJson(mondayId, monday + "T10:00:00Z", 360)))
+                .build();
+        final Response listResponse = mock(Response.class);
+        when(listResponse.getStatus()).thenReturn(HttpStatus.SC_OK);
+        when(listResponse.getEntity()).thenReturn(listJson);
+        when(hearingSlotsService.listHearingInCourtSessions(any(JsonObject.class))).thenReturn(listResponse);
+        when(objectToJsonObjectConverter.convert(listJson)).thenReturn(listJson);
+        when(jsonObjectConverter.convert(any(JsonObject.class), eq(ListUpdateHearing.class)))
+                .thenAnswer(inv -> {
+                    final JsonObject jo = inv.getArgument(0);
+                    final ListUpdateHearing luh = new ListUpdateHearing();
+                    luh.setCourtScheduleId(jo.getString("courtScheduleId"));
+                    luh.setHearingStartTime(jo.getString("hearingStartTime"));
+                    luh.setDuration(jo.getInt("duration"));
+                    return luh;
+                });
+        when(slotsToJsonStringConverter.convertHearingDaysToCourtScheduleIdsJson(anyList()))
+                .thenReturn(JsonObjects.createArrayBuilder().build());
+
+        final UpdateHearingForListing result =
+                courtScheduleEnrichmentService.enrichWithCourtSchedules(update, mock(JsonEnvelope.class));
+
+        @SuppressWarnings("unchecked")
+        final ArgumentCaptor<List<HearingDay>> listedCaptor = ArgumentCaptor.forClass(List.class);
+        verify(slotsToJsonStringConverter).convertHearingDaysToCourtScheduleIdsJson(listedCaptor.capture());
+        assertThat("every booked session is listed — the non-sitting Friday's too, so its booking is kept",
+                listedCaptor.getValue().stream().map(HearingDay::getCourtScheduleId).toList(),
+                containsInAnyOrder(thursdayId, fridayId, mondayId));
+        assertThat("the non-sitting Friday is listed at its share of the booked block",
+                listedCaptor.getValue().stream()
+                        .filter(day -> fridayId.equals(day.getCourtScheduleId()))
+                        .map(HearingDay::getDurationMinutes).findFirst().orElseThrow(),
+                is(360));
+
+        assertThat("the non-sitting Friday is still not a hearing day",
+                result.getHearingDays().stream().map(HearingDay::getHearingDate).toList(),
+                contains(thursday, monday));
+        assertThat(result.getHearingDays().stream().mapToInt(HearingDay::getDurationMinutes).sum(), is(720));
+    }
+
+    /**
      * A hearing day is at most one court day. The block total (virtual anchor) only sizes the BOOKING;
      * dropping a non-sitting day takes its minutes with it instead of inflating the surviving days
      * past MINUTES_IN_DAY. Reported repro: 5-day block, total 1800, genuine non-default Thursday,
@@ -2069,7 +2172,8 @@ class CourtScheduleEnrichmentServiceTest {
         final ArgumentCaptor<List<HearingDay>> sentDaysCaptor = ArgumentCaptor.forClass(List.class);
         verify(slotsToJsonStringConverter).convertHearingDaysToCourtScheduleIdsJson(sentDaysCaptor.capture());
         final List<HearingDay> sentDays = sentDaysCaptor.getValue();
-        assertThat(sentDays.size(), is(4));
+        assertThat("the four sitting days plus the non-sitting Friday, listed so its booking is kept",
+                sentDays.stream().map(HearingDay::getCourtScheduleId).toList(), containsInAnyOrder(csIds));
         sentDays.forEach(day ->
                 assertThat("the per-day minutes sent to courtscheduler are capped at one court day",
                         day.getDurationMinutes(), is(360)));

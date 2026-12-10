@@ -556,6 +556,29 @@ public class CourtSchedulerServiceStub {
     }
 
     /**
+     * Verify list.hearings-in-sessions was called for the hearing naming EVERY given session.
+     * The call replaces the hearing's whole allocation on courtscheduler, so a booked session left
+     * out of it — e.g. one on a non-sitting day — loses its booking.
+     */
+    public static void verifyListHearingsInSessionsCalledWithSchedulesForHearing(final String hearingId,
+                                                                                 final List<String> courtScheduleIds) {
+        Awaitility.await().atMost(15, SECONDS).pollInterval(POLL_INTERVAL).until(() -> {
+            try {
+                RequestPatternBuilder listed = WireMock.postRequestedFor(urlPathEqualTo(COURT_SCHEDULER_ENDPOINT + HEARINGS_PATH))
+                        .withHeader(CONTENT_TYPE, containing("application/vnd.courtscheduler.list.hearings-in-sessions+json"))
+                        .withRequestBody(containing(hearingId));
+                for (final String courtScheduleId : courtScheduleIds) {
+                    listed = listed.withRequestBody(containing(courtScheduleId));
+                }
+                WireMock.verify(listed);
+                return true;
+            } catch (VerificationException e) {
+                return false;
+            }
+        });
+    }
+
+    /**
      * SPRDT-1273: stub a 422 resize rejection from crown.search.and.book for ONE hearingId. Body
      * shape mirrors the courtscheduler error contract ({@code errorCode} + optional
      * {@code unavailableDates}) that listing propagates to the UI via

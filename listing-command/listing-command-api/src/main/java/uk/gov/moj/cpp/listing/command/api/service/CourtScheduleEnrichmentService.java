@@ -413,7 +413,8 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
             // rather than downstream is what preserves the hearing's duration: the requested total is
             // then divided across the days the hearing actually sits on, instead of being divided across
             // every booked day and losing the dropped day's share. The booking itself stays on
-            // courtscheduler — a non-sitting day never pays its slots back.
+            // courtscheduler — a non-sitting day never pays its slots back — which is why the listing
+            // call below still sends its session (listSittingDaysKeepingNonSittingBookings).
             final List<LocalDate> nonSittingDays = isEmpty(hearing.getNonSittingDays())
                     ? Collections.<LocalDate>emptyList()
                     : hearing.getNonSittingDays();
@@ -457,7 +458,8 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
 
             // UpdateHearingForListing carries no bookingReference, so no bookingId is sent - see the
             // getUpdateSlotsPayload call site above.
-            enrichmentResult = listHearingSessionsAndExtractData(hearing.getHearingId(), expandedDays, null);
+            enrichmentResult = listSittingDaysKeepingNonSittingBookings(hearing.getHearingId(), expandedDays,
+                    bookedSessions, sessions, perDayShare(bookingMinutes, bookedSessions.size()));
         } else {
             final List<String> courtScheduleIds = hearing.getHearingDays().stream()
                     .filter(d -> nonNull(d.getCourtScheduleId()))
@@ -1130,7 +1132,8 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         }).toList();
 
         // UpdateHearingForListing carries no bookingReference, so no bookingId is sent.
-        final EnrichmentResult enrichmentResult = listHearingSessionsAndExtractData(hearingId, expandedDays, null);
+        final EnrichmentResult enrichmentResult = listSittingDaysKeepingNonSittingBookings(hearingId, expandedDays,
+                bookedSessions, sessions, HearingDurationEnrichmentService.MINUTES_IN_DAY);
         final List<HearingDay> enrichedHearingDays = applyGenuineNonDefaultDayStartTimes(
                 enrichmentResult.getHearingDays(), hearing.getNonDefaultDays(), hearingId);
 
@@ -2690,6 +2693,57 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         final List<JudicialRole> enrichedJudiciaries = populateJudiciaryInfoFromSlots(response);
 
         return new EnrichmentResult(enrichedHearingDays, enrichedJudiciaries);
+    }
+
+    /**
+     * Lists a booked CROWN block and returns the enrichment of its SITTING days only.
+     *
+     * <p>list.hearings-in-sessions REPLACES the hearing's whole allocation on courtscheduler with the
+     * sessions it is sent. A session booked on a non-sitting date is therefore listed as well, at
+     * {@code nonSittingDayMinutes}, and only then dropped from the result: left out, its booking was
+     * released, and a later update that removes the non-sitting day found the block's end unchanged
+     * and could not bring the day back (STE ccm-22 hearing 78460625).</p>
+     */
+    private EnrichmentResult listSittingDaysKeepingNonSittingBookings(final UUID hearingId,
+                                                                      final List<HearingDay> sittingDays,
+                                                                      final List<CourtSchedule> bookedSessions,
+                                                                      final List<CourtSchedule> sittingSessions,
+                                                                      final int nonSittingDayMinutes) {
+        final Set<String> sittingIds = sittingSessions.stream()
+                .map(CourtSchedule::getCourtScheduleId)
+                .collect(Collectors.toSet());
+        final List<HearingDay> nonSittingHolds = bookedSessions.stream()
+                .filter(session -> !sittingIds.contains(session.getCourtScheduleId()))
+                .map(session -> HearingDay.hearingDay()
+                        .withCourtScheduleId(fromString(session.getCourtScheduleId()))
+                        .withStartTime(nonNull(session.getHearingStartTime()) ? ZonedDateTime.parse(session.getHearingStartTime()) : null)
+                        .withHearingDate(session.getSessionDate())
+                        .withDurationMinutes(nonSittingDayMinutes)
+                        .withIsDraft(session.isDraft())
+                        .build())
+                .toList();
+        if (nonSittingHolds.isEmpty()) {
+            return listHearingSessionsAndExtractData(hearingId, sittingDays, null);
+        }
+
+        LOGGER.info("CROWN multi-day update: listing {} non-sitting day session(s) {} with the block for hearingId {} so their bookings are kept; they are not hearing days.",
+                nonSittingHolds.size(), nonSittingHolds.stream().map(HearingDay::getHearingDate).toList(), hearingId);
+        final List<HearingDay> listed = new ArrayList<>(sittingDays);
+        listed.addAll(nonSittingHolds);
+        final EnrichmentResult listedResult = listHearingSessionsAndExtractData(hearingId, listed, null);
+
+        final Set<UUID> nonSittingIds = nonSittingHolds.stream()
+                .map(HearingDay::getCourtScheduleId)
+                .collect(Collectors.toSet());
+        final List<HearingDay> sittingResult = listedResult.getHearingDays().stream()
+                .filter(day -> !nonSittingIds.contains(day.getCourtScheduleId()))
+                .toList();
+        return new EnrichmentResult(sittingResult, listedResult.getJudiciaries());
+    }
+
+    /** One booked day's share of the block's booking minutes — the split courtscheduler books with. */
+    private static int perDayShare(final int bookingMinutes, final int bookedDays) {
+        return bookedDays > 0 ? Math.max(1, bookingMinutes / bookedDays) : bookingMinutes;
     }
 
     /**
