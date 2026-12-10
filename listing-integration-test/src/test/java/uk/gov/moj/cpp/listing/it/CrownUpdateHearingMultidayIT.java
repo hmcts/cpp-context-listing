@@ -17,6 +17,7 @@ import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubMultiDa
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubMultiDaySearchAndBookForHearing;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyCrownBlockSearchAndBookCalledForHearing;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyCrownSearchAndBookNeverCalledForHearing;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyListHearingsInSessionsCalledWithSchedulesForHearing;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyMagsSearchAndBookNeverCalledForHearing;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyMultiDaySearchAndBookCalledForHearing;
 import static uk.gov.moj.cpp.listing.utils.PropertyUtil.getBaseUri;
@@ -172,6 +173,83 @@ public class CrownUpdateHearingMultidayIT extends AbstractIT {
         // Drain our own async aftermath — see shouldCallExtendMultiDayHearingOnListingCourtScheduler test.
         awaitUpdateProjection(hearingId, startDate);
         seedSteps.verifyPublicEVentHearingChangesSaved(hearingId);
+    }
+
+    /**
+     * SPRDT-1795 (reproduced on STE ccm-22): make the middle day of a 3-day CROWN block non-sitting,
+     * then remove the non-sitting day again — the day must come back as a hearing day.
+     * list.hearings-in-sessions REPLACES the hearing's allocation on courtscheduler, so the first edit
+     * must name the non-sitting day's session too: left out, courtscheduler released that booking and
+     * the second edit had no session to bring the day back with.
+     */
+    @Test
+    void shouldAddTheHearingDayBack_whenTheNonSittingDayIsRemoved() throws Exception {
+        addNonSittingDaysThenRemoveThem(3, List.of(1));
+    }
+
+    /** SPRDT-1795: the same for two non-sitting days of a 5-day block — every removed one comes back. */
+    @Test
+    void shouldAddEveryHearingDayBack_whenTwoNonSittingDaysAreRemoved() throws Exception {
+        addNonSittingDaysThenRemoveThem(5, List.of(1, 3));
+    }
+
+    /**
+     * Books a {@code blockDays}-day CROWN block (Monday anchor, so every day is a weekday — Rule 12),
+     * marks the days at {@code nonSittingOffsets} non-sitting, then removes them. Courtscheduler is a
+     * stub here: it always returns the whole block, which is what it does once the non-sitting days'
+     * bookings are kept (courtscheduler's own SPRDT-1795 IT covers its side).
+     */
+    private void addNonSittingDaysThenRemoveThem(final int blockDays, final List<Integer> nonSittingOffsets) throws Exception {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtCentreId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final UUID courtHouseId = UUID.randomUUID();
+        final LocalDate monday = ItClock.today().plusDays(30).with(nextOrSame(MONDAY));
+        final LocalDate lastDay = monday.plusDays(blockDays - 1L);
+        final ZonedDateTime sessionStart = monday.atTime(9, 0).atZone(ZoneOffset.UTC);
+        final int blockMinutes = blockDays * SINGLE_COURT_DAY_MINUTES;
+        final List<String> sessionScheduleIds = new ArrayList<>();
+        for (int i = 0; i < blockDays; i++) {
+            sessionScheduleIds.add(UUID.randomUUID().toString());
+        }
+
+        stubMultiDaySearchAndBookForHearing(hearingId.toString(), sessionScheduleIds, courtHouseId, courtRoomId, monday, false);
+        uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsForSchedules(
+                hearingId.toString(), sessionScheduleIds, sessionStart, SINGLE_COURT_DAY_MINUTES);
+        givenAUserHasLoggedInAsAListingOfficer(AbstractIT.USER_ID_VALUE);
+        final uk.gov.moj.cpp.listing.steps.ListCourtHearingSteps seedSteps = givenARealHearingExists(hearingId);
+        givenReferenceDataStubsForUpdateHearing(courtCentreId, courtRoomId);
+
+        final Map<String, String> placeholders = basePlaceholders(hearingId, courtCentreId, courtRoomId,
+                UUID.fromString(sessionScheduleIds.get(0)), monday, lastDay, sessionStart);
+        placeholders.put("%%DURATION%%", String.valueOf(blockMinutes));
+
+        // 1. Add the non-sitting day(s): they leave the hearing days, their sessions stay booked.
+        placeholders.put("%%NON_SITTING_DAYS%%", nonSittingOffsets.stream()
+                .map(offset -> "\"" + monday.plusDays(offset) + "\"")
+                .collect(java.util.stream.Collectors.joining(",")));
+        assertThat(postVirtualAnchorUpdate(hearingId, placeholders).getStatus(), is(202));
+
+        verifyCrownBlockSearchAndBookCalledForHearing(hearingId.toString(), sessionScheduleIds.get(0), blockMinutes, lastDay);
+        verifyListHearingsInSessionsCalledWithSchedulesForHearing(hearingId.toString(), sessionScheduleIds);
+        awaitAllocatedProjection(hearingId, monday, lastDay, blockDays - nonSittingOffsets.size());
+        seedSteps.verifyPublicEVentHearingChangesSaved(hearingId);
+
+        // 2. Remove them: every day comes back as a hearing day.
+        placeholders.put("%%NON_SITTING_DAYS%%", "");
+        assertThat(postVirtualAnchorUpdate(hearingId, placeholders).getStatus(), is(202));
+
+        awaitAllocatedProjection(hearingId, monday, lastDay, blockDays);
+        seedSteps.verifyPublicEVentHearingChangesSaved(hearingId);
+    }
+
+    private javax.ws.rs.core.Response postVirtualAnchorUpdate(final UUID hearingId, final Map<String, String> placeholders) throws Exception {
+        return AbstractIT.restClient.postCommand(
+                buildUpdateHearingUrl(hearingId),
+                MEDIA_TYPE_UPDATE_HEARING_FOR_LISTING,
+                loadAndSubstitute("test-data/CROWN/update-hearing-for-listing/update-hearing-for-listing-crown-multiday-virtual-anchor-with-nonsitting.json",
+                        placeholders),
+                getLoggedInHeader());
     }
 
     /**
@@ -344,6 +422,8 @@ public class CrownUpdateHearingMultidayIT extends AbstractIT {
         assertThat(response.getStatus(), is(202));
 
         verifyCrownBlockSearchAndBookCalledForHearing(hearingId.toString(), sessionScheduleIds.get(0), 4 * SINGLE_COURT_DAY_MINUTES, friday);
+        // The non-sitting Friday's session is listed with the block so its booking is kept.
+        verifyListHearingsInSessionsCalledWithSchedulesForHearing(hearingId.toString(), sessionScheduleIds);
         verifyMagsSearchAndBookNeverCalledForHearing(hearingId.toString());
         awaitAllocatedProjection(hearingId, tuesday, tuesday.plusDays(2), 3);
         seedSteps.verifyPublicEVentHearingChangesSaved(hearingId);

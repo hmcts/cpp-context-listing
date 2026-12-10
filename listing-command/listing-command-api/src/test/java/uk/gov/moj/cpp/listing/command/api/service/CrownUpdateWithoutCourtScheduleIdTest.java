@@ -2,6 +2,7 @@ package uk.gov.moj.cpp.listing.command.api.service;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
@@ -168,6 +169,24 @@ class CrownUpdateWithoutCourtScheduleIdTest {
 
         final UpdateHearingForListing result = service.enrichWithCourtSchedules(spiUpdate(TUE, SUN, List.of(FRI)), mock(JsonEnvelope.class));
 
+        assertThat(result.getHearingDays().stream().map(HearingDay::getHearingDate).toList(), contains(TUE, WED, THU));
+    }
+
+    @Test
+    void listsTheNonSittingWeekdaysSessionTooSoItsBookingIsKept() {
+        givenConverters();
+        givenFinalSessionsOn(TUE, WED, THU);
+        givenBookedBlock(TUE, WED, THU, FRI);
+        givenListedInSessions();
+
+        final UpdateHearingForListing result = service.enrichWithCourtSchedules(spiUpdate(TUE, SUN, List.of(FRI)), mock(JsonEnvelope.class));
+
+        @SuppressWarnings("unchecked")
+        final ArgumentCaptor<List<HearingDay>> listed = ArgumentCaptor.forClass(List.class);
+        verify(slotsToJsonStringConverter).convertHearingDaysToCourtScheduleIdsJson(listed.capture());
+        assertThat("list.hearings-in-sessions replaces the allocation, so the non-sitting Friday is listed too",
+                listed.getValue().stream().map(HearingDay::getCourtScheduleId).toList(),
+                containsInAnyOrder(sessionIds.get(TUE), sessionIds.get(WED), sessionIds.get(THU), sessionIds.get(FRI)));
         assertThat(result.getHearingDays().stream().map(HearingDay::getHearingDate).toList(), contains(TUE, WED, THU));
     }
 
