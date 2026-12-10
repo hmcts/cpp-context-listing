@@ -286,10 +286,10 @@ public class WeekCommencingHearingIT extends AbstractIT {
         stubListHearingInCourtSessionsForCourtSchedule(hearingData.getId().toString(),
                 draftNonWcSessionId, draftSessionStartTime, draftSessionDuration);
 
-        final UpdateHearingSteps updateHearingSteps = new UpdateHearingSteps(hearingsData,
+        final WeekCommencingHearingSteps weekCommencingHearingSteps = new WeekCommencingHearingSteps(
                 updatedHearingDataWithWeekCommencingDateAndSession(hearingData, monday,
                         draftNonWcSessionId, draftSessionStartTime, draftSessionDuration));
-        updateHearingSteps.whenHearingIsUpdatedForListing();
+        weekCommencingHearingSteps.whenHearingIsUpdatedForListingForWeekCommencingDate();
 
         verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(),
                 draftNonWcSessionId, draftSessionStartTime, draftSessionDuration);
