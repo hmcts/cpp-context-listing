@@ -9589,6 +9589,32 @@ class HearingAggregateTest {
         assertThat(listForWeekCommencing(JurisdictionType.CROWN, empty(), List.of(bookedDay)).getHearingDays(), is(emptyList()));
     }
 
+    @Test
+    void shouldNotAllowCrownHearingToBeAllocatedWhileWeekCommencingStartDateIsStillSet() {
+        final UUID courtScheduleId = randomUUID();
+        final LocalDate monday = LocalDate.of(2027, 1, 6);
+
+        hearing.apply(HearingListed.hearingListed()
+                .withHearing(uk.gov.justice.listing.events.Hearing.hearing()
+                        .withId(hearingId)
+                        .withType(uk.gov.justice.listing.events.Type.type().withDescription("Trial").build())
+                        .withHearingLanguage(HearingLanguage.ENGLISH)
+                        .withJurisdictionType(uk.gov.justice.core.courts.JurisdictionType.CROWN)
+                        .withCourtRoomId(randomUUID())
+                        .withStartDate(monday)
+                        .withEndDate(monday)
+                        .withWeekCommencingStartDate(monday)
+                        .withEstimatedMinutes(30)
+                        .withEstimatedDuration("30 minutes")
+                        .withHearingDays(singletonList(HearingDay.hearingDay().withCourtScheduleId(courtScheduleId).build()))
+                        .build())
+                .build());
+
+        final List<Object> events = hearing.applyAllocationRules(emptyList(), empty(), false, false, null).toList();
+
+        assertThat("applyAllocationRules must emit nothing while weekCommencingStartDate is set", events, hasSize(0));
+    }
+
     private uk.gov.moj.cpp.listing.domain.HearingDay.Builder bookedDay(final LocalDate hearingDate, final Optional<UUID> courtScheduleId) {
         final ZonedDateTime sessionStart = ZonedDateTime.of(hearingDate, LocalTime.of(10, 0), UTC);
         return uk.gov.moj.cpp.listing.domain.HearingDay.hearingDay()

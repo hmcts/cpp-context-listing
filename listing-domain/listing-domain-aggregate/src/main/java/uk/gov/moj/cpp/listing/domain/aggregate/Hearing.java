@@ -2326,7 +2326,8 @@ public class Hearing implements Aggregate {
 
     private boolean canAllocateForCrown() {
         final boolean basicCriteria = currentlyAssigned(this.hearingLanguage) && currentlyAssigned(this.jurisdictionType) && JurisdictionType.CROWN.equals(this.jurisdictionType)
-                && currentlyAssigned(this.courtRoomId) && currentlyAssigned(this.endDate) && currentlyAssigned(this.startDate);
+                && currentlyAssigned(this.courtRoomId) && currentlyAssigned(this.endDate) && currentlyAssigned(this.startDate)
+                && !currentlyAssigned(this.weekCommencingStartDate);
         if (!basicCriteria) {
             return false;
         }
