@@ -1304,7 +1304,7 @@ class ListingCommandHandlerTest {
 
     @Test
     public void shouldCallRemoveWeekCommencingDatesAndNotChangeWeekCommencingDateWhenEnrichedCommandHasNoWeekCommencingFields() throws Exception {
-        // T4b: enriched command for a Crown w/c hearing after decidedBySession strips w/c fields
+
         final JsonEnvelope commandEnvelope = updateHearingForListingCommandEnvelope();
 
         when(hearing.changeStartDate(START_DATE, HEARING_ID_1)).thenReturn(Stream.of());

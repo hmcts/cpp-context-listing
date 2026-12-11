@@ -48,7 +48,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     private static final int OVER_ONE_COURT_DAY_MINUTES = 600;
 
     @Test
-    public void shouldUpdateHearingWithWeekCommencingDatesAndKeepItUnallocated() {
+    void shouldUpdateHearingWithWeekCommencingDatesAndKeepItUnallocated() {
         final HearingsData hearingsData = HearingsData.hearingsDataForWeekCommencing(ItClock.today(), 1);
         final ListCourtHearingSteps listCourtHearingSteps = new ListCourtHearingSteps(hearingsData);
         listCourtHearingSteps.whenCaseIsSubmittedForListing();
@@ -63,7 +63,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldListCrownWeekCommencingHearingWithBookedSlotKeepItsSessionDayAndStayUnallocated() {
+    void shouldListCrownWeekCommencingHearingWithBookedSlotKeepItsSessionDayAndStayUnallocated() {
         final LocalDate weekCommencingStartDate = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(weekCommencingStartDate, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -82,7 +82,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldUpdateUpdateHearingWithWeekCommencingDatesToFixedDatesAndAllocateHearing() {
+    void shouldUpdateUpdateHearingWithWeekCommencingDatesToFixedDatesAndAllocateHearing() {
         final HearingsData hearingsData = HearingsData.hearingsDataForWeekCommencing(ItClock.today(), 1);
 
         final ListCourtHearingSteps listCourtHearingSteps = new ListCourtHearingSteps(hearingsData);
@@ -119,11 +119,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
         updateHearingSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         updateHearingSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         updateHearingSteps.verifyPublicEventHearingChangesSaved();
-        // verifyPublicEventHearingDaysChangedForHearing() omitted: this two-step test (first w/c,
-        // then fixed dates) leaves a stale event from the first update on the shared JMS consumer
-        // pool, which causes hearingId to be null when the shared consumer is drained in class-run
-        // order. Allocation is fully covered by verifyPublicEventHearingChangesSaved(),
-        // verifyListHearingInCourtSessionsCalledOnce, and pollForHearingById(allocated=true) below.
+
         verifyListHearingInCourtSessionsCalledOnce(hearingsData.getHearingData().get(0).getId().toString(),
                 courtScheduleId, updatedStartTime,
                 updatedHearingDataForUnallocation.getNonDefaultDays().get(0).getDuration().orElseThrow());
@@ -135,7 +131,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldKeepTheBookedSessionDayWhenACrownWeekCommencingHearingIsUpdatedWithTheSessionItAlreadyHas() {
+    void shouldKeepTheBookedSessionDayWhenACrownWeekCommencingHearingIsUpdatedWithTheSessionItAlreadyHas() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -156,7 +152,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldListACrownWeekCommencingHearingOverOneCourtDayOnItsOneSessionDay() {
+    void shouldListACrownWeekCommencingHearingOverOneCourtDayOnItsOneSessionDay() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1, OVER_ONE_COURT_DAY_MINUTES);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -169,7 +165,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldKeepACrownWeekCommencingHearingOnItsOneSessionDayWhenItIsUpdatedToMoreThanOneCourtDay() {
+    void shouldKeepACrownWeekCommencingHearingOnItsOneSessionDayWhenItIsUpdatedToMoreThanOneCourtDay() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -189,7 +185,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldAllocateACrownWeekCommencingHearingMovedToAFinalFixedDateSessionAndReturnItToWeekCommencingAfterwards() {
+    void shouldAllocateACrownWeekCommencingHearingMovedToAFinalFixedDateSessionAndReturnItToWeekCommencingAfterwards() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -234,7 +230,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldRejectABatchBeforeAnyBookingWhenOneOfItsHearingsMixesAWeekCommencingSessionWithAnother() {
+    void shouldRejectABatchBeforeAnyBookingWhenOneOfItsHearingsMixesAWeekCommencingSessionWithAnother() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData validHearings = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingsData mixedHearings = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
@@ -267,11 +263,8 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldStripWeekCommencingFieldsAndKeepHearingDraftWhenWcPayloadIsSentToADraftNonWcSession() {
-        // BC-5: a payload with weekCommencingStartDate AND a courtScheduleId for a draft non-w/c session.
-        // decidedBySession strips the w/c fields (conditions: has w/c fields + has courtScheduleId);
-        // enrichCrownCourtScheduleFirst fetches the session; singleWeekCommencingSession returns empty
-        // (session not w/c) → hearing day stays isDraft=true, hearing stays unallocated, no w/c fields.
+    void shouldStripWeekCommencingFieldsAndKeepHearingDraftWhenWcPayloadIsSentToADraftNonWcSession() {
+
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);

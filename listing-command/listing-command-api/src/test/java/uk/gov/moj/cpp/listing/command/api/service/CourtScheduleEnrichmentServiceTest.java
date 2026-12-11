@@ -8307,7 +8307,6 @@ class CourtScheduleEnrichmentServiceTest {
 
     @Test
     void shouldAllocateCrownHearingOnAFinalFixedDateSessionWhenDecidedBySessionStripsWeekCommencingFields() {
-        // T4c gap-1: w/c → allocated single-day via decidedBySession
         final UUID hearingId = UUID.randomUUID();
         final UUID courtScheduleId = UUID.randomUUID();
         final UUID courtRoomId = UUID.randomUUID();
@@ -8467,10 +8466,6 @@ class CourtScheduleEnrichmentServiceTest {
 
     @Test
     void shouldMarkDaysDraftWhenSessionsUnavailableForAHearingPreviouslyAllocatedFromWeekCommencing() {
-        // BC-9 (w/c origin): a hearing that was listed as w/c and then allocated to a fixed date
-        // (weekCommencingStartDate removed from the stored aggregate). On a subsequent update that
-        // fails to fetch court schedules, isStoredAsWeekCommencing returns false → markDaysDraftWhenSessionsUnresolved
-        // rather than the CourtSchedulerUnavailableException path (BC-8).
         final UUID hearingId = UUID.randomUUID();
         final UUID courtScheduleId = UUID.randomUUID();
         final UUID courtHouseId = UUID.randomUUID();

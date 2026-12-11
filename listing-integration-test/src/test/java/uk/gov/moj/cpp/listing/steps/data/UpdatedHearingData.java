@@ -516,12 +516,6 @@ public class UpdatedHearingData {
 
     }
 
-    /**
-     * BC-5: payload with weekCommencing fields AND a courtScheduleId pointing to a draft non-w/c session.
-     * decidedBySession strips the w/c fields (both conditions met: has w/c fields + has courtScheduleId),
-     * enrichCrownCourtScheduleFirst fetches the session, singleWeekCommencingSession returns empty (session
-     * not w/c) → hearing day stays draft, hearing stays unallocated, w/c fields absent from stored aggregate.
-     */
     public static UpdatedHearingData updatedHearingDataWithWeekCommencingDateAndSession(
             final HearingData hearingData,
             final LocalDate weekCommencingStartDate,
