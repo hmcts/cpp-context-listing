@@ -4809,25 +4809,9 @@ class ListingCommandHandlerTest {
         final WeekCommencingDateRemovedForHearing wcEvent = new WeekCommencingDateRemovedForHearing(HEARING_ID_1);
         final HearingAllocatedForListing allocEvent = hearingAllocatedForListing().withHearingId(HEARING_ID_1).build();
 
-        // Stub all stream-producing hearing methods; startDateEvents is eagerly consumed so must be non-null
-        when(hearing.changeType(any(), any())).thenReturn(Stream.empty());
-        when(hearing.changeJurisdictionType(any(), any())).thenReturn(Stream.empty());
-        when(hearing.changeHearingLanguage(any(), any())).thenReturn(Stream.empty());
-        when(hearing.changeStartDate(any(LocalDate.class), any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.changeEndDate(any(LocalDate.class), any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.removeEndDate(any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.assignNonDefaultDays(anyList(), any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.assignNonSittingDays(anyList(), any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.changeCourtCentre(any(UUID.class), any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.assignJudiciary(anyList(), any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.removeJudiciary(any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.assignCourtRoom(any(UUID.class), any(UUID.class), any())).thenReturn(Stream.empty());
-        when(hearing.removeCourtRoom(any(UUID.class))).thenReturn(Stream.empty());
-        when(hearing.assignHearingDaysV2(any(UUID.class), anyList(), any(), any(), any(), anyList())).thenReturn(Stream.empty());
+        stubAllUpdateHearingStreamsToEmpty();
         when(hearing.removeWeekCommencingDates(any(UUID.class))).thenReturn(Stream.of(wcEvent));
         when(hearing.applyAllocationRules(anyList(), any(), any(), any(), any())).thenReturn(Stream.of(allocEvent));
-        when(hearing.applyRescheduledCheck(anyList())).thenReturn(Stream.empty());
-        when(hearing.assignVideoLink(anyBoolean(), any(UUID.class))).thenReturn(Stream.empty());
         doReturn(Stream.empty()).when(extendHearingUtils)
                 .createPartiallyAllocationEventForUpdateHearing(any(), any(), any(), any(), any(), any());
         when(courtCentreFactory.getOrganisationUnit(any(), any()))
@@ -4850,11 +4834,38 @@ class ListingCommandHandlerTest {
                 .map(e -> e.metadata().name())
                 .collect(toList());
 
-        final int wcIdx = eventNames.indexOf("WeekCommencingDateRemovedForHearing");
+        final int wcIdx = eventNames.lastIndexOf("WeekCommencingDateRemovedForHearing");
         final int allocIdx = eventNames.indexOf("HearingAllocatedForListing");
         assertThat("weekCommencing event must be emitted", wcIdx, not(-1));
         assertThat("allocation event must be emitted", allocIdx, not(-1));
         assertThat("WeekCommencingDateRemovedForHearing must come before HearingAllocatedForListing",
                 wcIdx, is(lessThan(allocIdx)));
+    }
+
+    /**
+     * Stubs every stream-producing method on {@code hearing} to {@link Stream#empty()} so that
+     * consuming the lazy flatMap chain in {@code updateHearingForListingEnriched} does not NPE.
+     * Tests that care about specific method outputs override individual stubs after calling this.
+     * startDateEvents is consumed eagerly, so changeStartDate must always be non-null.
+     */
+    private void stubAllUpdateHearingStreamsToEmpty() {
+        when(hearing.changeType(any(), any())).thenReturn(Stream.empty());
+        when(hearing.changeJurisdictionType(any(), any())).thenReturn(Stream.empty());
+        when(hearing.changeHearingLanguage(any(), any())).thenReturn(Stream.empty());
+        when(hearing.changeStartDate(any(LocalDate.class), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.changeEndDate(any(LocalDate.class), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.removeEndDate(any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignNonDefaultDays(anyList(), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignNonSittingDays(anyList(), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.changeCourtCentre(any(UUID.class), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignJudiciary(anyList(), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.removeJudiciary(any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignCourtRoom(any(UUID.class), any(UUID.class), any())).thenReturn(Stream.empty());
+        when(hearing.removeCourtRoom(any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignHearingDaysV2(any(UUID.class), anyList(), any(), any(), any(), anyList())).thenReturn(Stream.empty());
+        when(hearing.removeWeekCommencingDates(any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.applyAllocationRules(anyList(), any(), any(), any(), any())).thenReturn(Stream.empty());
+        when(hearing.applyRescheduledCheck(anyList())).thenReturn(Stream.empty());
+        when(hearing.assignVideoLink(anyBoolean(), any(UUID.class))).thenReturn(Stream.empty());
     }
 }
