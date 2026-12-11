@@ -1,8 +1,9 @@
 package uk.gov.moj.cpp.listing.it;
 
-import static java.time.DayOfWeek.MONDAY;
 import static com.jayway.jsonpath.matchers.JsonPathMatchers.withJsonPath;
 import static com.jayway.jsonpath.matchers.JsonPathMatchers.withoutJsonPath;
+import static java.time.DayOfWeek.MONDAY;
+import static java.time.temporal.TemporalAdjusters.next;
 import static java.util.UUID.randomUUID;
 import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
 import static org.hamcrest.Matchers.allOf;
@@ -10,20 +11,20 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.hasToString;
 import static uk.gov.moj.cpp.listing.it.util.HearingHelper.pollForHearingById;
+import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingData;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForCrownSessions;
+import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataWithWeekCommencingDate;
+import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataWithWeekCommencingDateAndSession;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithDraftStatus;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsForCourtSchedule;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSearchCourtSchedulesByIdWeekCommencingSession;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSearchCourtSchedulesByIdsWeekCommencingAndFixedDateSession;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyCrownSearchAndBookNeverCalledForHearing;
-import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyNoHearingListedInCourtSession;
-import static java.time.temporal.TemporalAdjusters.next;
-import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingData;
-import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataWithWeekCommencingDate;
-import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithDraftStatus;
-import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessions;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyListHearingInCourtSessionsCalledOnce;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyNoHearingListedInCourtSession;
 
 import uk.gov.justice.core.courts.RotaSlot;
+import uk.gov.moj.cpp.listing.it.util.ItClock;
 import uk.gov.moj.cpp.listing.steps.ListCourtHearingSteps;
 import uk.gov.moj.cpp.listing.steps.UpdateHearingSteps;
 import uk.gov.moj.cpp.listing.steps.WeekCommencingHearingSteps;
@@ -31,7 +32,6 @@ import uk.gov.moj.cpp.listing.steps.data.HearingData;
 import uk.gov.moj.cpp.listing.steps.data.HearingsData;
 import uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData;
 import uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.CrownSession;
-import uk.gov.moj.cpp.listing.it.util.ItClock;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -39,7 +39,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 @SuppressWarnings({"squid:S1607"})
@@ -49,7 +48,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     private static final int OVER_ONE_COURT_DAY_MINUTES = 600;
 
     @Test
-    public void shouldUpdateHearingWithWeekCommencingDatesAndKeepItUnallocated() {
+    void shouldUpdateHearingWithWeekCommencingDatesAndKeepItUnallocated() {
         final HearingsData hearingsData = HearingsData.hearingsDataForWeekCommencing(ItClock.today(), 1);
         final ListCourtHearingSteps listCourtHearingSteps = new ListCourtHearingSteps(hearingsData);
         listCourtHearingSteps.whenCaseIsSubmittedForListing();
@@ -64,7 +63,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldListCrownWeekCommencingHearingWithBookedSlotKeepItsSessionDayAndStayUnallocated() {
+    void shouldListCrownWeekCommencingHearingWithBookedSlotKeepItsSessionDayAndStayUnallocated() {
         final LocalDate weekCommencingStartDate = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(weekCommencingStartDate, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -83,7 +82,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldUpdateUpdateHearingWithWeekCommencingDatesToFixedDatesAndAllocateHearing() {
+    void shouldUpdateUpdateHearingWithWeekCommencingDatesToFixedDatesAndAllocateHearing() {
         final HearingsData hearingsData = HearingsData.hearingsDataForWeekCommencing(ItClock.today(), 1);
 
         final ListCourtHearingSteps listCourtHearingSteps = new ListCourtHearingSteps(hearingsData);
@@ -111,19 +110,28 @@ public class WeekCommencingHearingIT extends AbstractIT {
                 updatedStartTime);
         // Sessions listing must also reflect the UPDATED start time — the enrichment rebuilds
         // the hearing day from this response (stale seed-time values would revert the date).
-        stubListHearingInCourtSessions(hearingsData.getHearingData().get(0).getId().toString(),
-                courtScheduleId,
-                updatedStartTime);
+        stubListHearingInCourtSessionsForCourtSchedule(hearingsData.getHearingData().get(0).getId().toString(),
+                courtScheduleId, updatedStartTime,
+                updatedHearingDataForUnallocation.getNonDefaultDays().get(0).getDuration().orElseThrow());
 
         final UpdateHearingSteps updateHearingSteps = new UpdateHearingSteps(hearingsData, updatedHearingDataForUnallocation);
         updateHearingSteps.whenHearingIsUpdatedForListing();
         updateHearingSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         updateHearingSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         updateHearingSteps.verifyPublicEventHearingChangesSaved();
+
+        verifyListHearingInCourtSessionsCalledOnce(hearingsData.getHearingData().get(0).getId().toString(),
+                courtScheduleId, updatedStartTime,
+                updatedHearingDataForUnallocation.getNonDefaultDays().get(0).getDuration().orElseThrow());
+        pollForHearingById(getLoggedInUser(), hearingsData.getHearingData().get(0).getId(), allOf(
+                withJsonPath("$.allocated", equalTo(true)),
+                withoutJsonPath("$.weekCommencingStartDate"),
+                withoutJsonPath("$.weekCommencingEndDate"),
+                withoutJsonPath("$.weekCommencingDurationInWeeks")));
     }
 
     @Test
-    public void shouldKeepTheBookedSessionDayWhenACrownWeekCommencingHearingIsUpdatedWithTheSessionItAlreadyHas() {
+    void shouldKeepTheBookedSessionDayWhenACrownWeekCommencingHearingIsUpdatedWithTheSessionItAlreadyHas() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -144,7 +152,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldListACrownWeekCommencingHearingOverOneCourtDayOnItsOneSessionDay() {
+    void shouldListACrownWeekCommencingHearingOverOneCourtDayOnItsOneSessionDay() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1, OVER_ONE_COURT_DAY_MINUTES);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -157,7 +165,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldKeepACrownWeekCommencingHearingOnItsOneSessionDayWhenItIsUpdatedToMoreThanOneCourtDay() {
+    void shouldKeepACrownWeekCommencingHearingOnItsOneSessionDayWhenItIsUpdatedToMoreThanOneCourtDay() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -177,7 +185,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldAllocateACrownWeekCommencingHearingMovedToAFinalFixedDateSessionAndReturnItToWeekCommencingAfterwards() {
+    void shouldAllocateACrownWeekCommencingHearingMovedToAFinalFixedDateSessionAndReturnItToWeekCommencingAfterwards() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingData hearingData = hearingsData.getHearingData().get(0);
@@ -189,7 +197,8 @@ public class WeekCommencingHearingIT extends AbstractIT {
         final ZonedDateTime fixedStartTime = fixedDate.atTime(10, 0).atZone(ZoneOffset.UTC);
         stubGetCourtSchedulesByIdWithDraftStatus(Collections.singletonList(fixedCourtScheduleId), false, fixedDate,
                 toFixedDate.getCourtCentreId(), toFixedDate.getCourtRoomId(), fixedStartTime);
-        stubListHearingInCourtSessions(hearingData.getId().toString(), fixedCourtScheduleId, fixedStartTime);
+        stubListHearingInCourtSessionsForCourtSchedule(hearingData.getId().toString(), fixedCourtScheduleId, fixedStartTime,
+                toFixedDate.getNonDefaultDays().get(0).getDuration().orElseThrow());
         final UpdateHearingSteps toFixedDateSteps = new UpdateHearingSteps(hearingsData, toFixedDate);
 
         toFixedDateSteps.whenHearingIsUpdatedForListing();
@@ -197,6 +206,15 @@ public class WeekCommencingHearingIT extends AbstractIT {
         toFixedDateSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         toFixedDateSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         toFixedDateSteps.verifyPublicEventHearingChangesSaved();
+        toFixedDateSteps.verifyPublicEventHearingConfirmed();
+        toFixedDateSteps.verifyPublicEventHearingDaysChangedForHearing();
+        verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(), fixedCourtScheduleId, fixedStartTime,
+                toFixedDate.getNonDefaultDays().get(0).getDuration().orElseThrow());
+        pollForHearingById(getLoggedInUser(), hearingData.getId(), allOf(
+                withJsonPath("$.allocated", equalTo(true)),
+                withoutJsonPath("$.weekCommencingStartDate"),
+                withoutJsonPath("$.weekCommencingEndDate"),
+                withoutJsonPath("$.weekCommencingDurationInWeeks")));
 
         final LocalDate laterMonday = monday.plusWeeks(3);
         final String weekCommencingCourtScheduleId = randomUUID().toString();
@@ -212,7 +230,7 @@ public class WeekCommencingHearingIT extends AbstractIT {
     }
 
     @Test
-    public void shouldRejectABatchBeforeAnyBookingWhenOneOfItsHearingsMixesAWeekCommencingSessionWithAnother() {
+    void shouldRejectABatchBeforeAnyBookingWhenOneOfItsHearingsMixesAWeekCommencingSessionWithAnother() {
         final LocalDate monday = ItClock.today().with(next(MONDAY));
         final HearingsData validHearings = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
         final HearingsData mixedHearings = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
@@ -242,6 +260,39 @@ public class WeekCommencingHearingIT extends AbstractIT {
         verifyNoHearingListedInCourtSession(weekCommencingCourtScheduleId);
         verifyNoHearingListedInCourtSession(fixedCourtScheduleId);
         verifyUnallocatedWeekCommencingHearingWithBookedDay(valid, validSlot.getCourtScheduleId(), monday, validSlot.getStartTime(), validSlot.getDuration());
+    }
+
+    @Test
+    void shouldStripWeekCommencingFieldsAndKeepHearingDraftWhenWcPayloadIsSentToADraftNonWcSession() {
+
+        final LocalDate monday = ItClock.today().with(next(MONDAY));
+        final HearingsData hearingsData = HearingsData.hearingsDataForBookedSlotWithWeekCommencing(monday, 1);
+        final HearingData hearingData = hearingsData.getHearingData().get(0);
+        listedCrownWeekCommencingHearing(hearingsData, monday);
+
+        final String draftNonWcSessionId = randomUUID().toString();
+        final ZonedDateTime draftSessionStartTime = monday.atTime(10, 0).atZone(ZoneOffset.UTC);
+        final int draftSessionDuration = 45;
+
+        stubGetCourtSchedulesByIdWithDraftStatus(Collections.singletonList(draftNonWcSessionId), true,
+                monday, hearingData.getCourtCentreId(), randomUUID(), draftSessionStartTime);
+        stubListHearingInCourtSessionsForCourtSchedule(hearingData.getId().toString(),
+                draftNonWcSessionId, draftSessionStartTime, draftSessionDuration);
+
+        final WeekCommencingHearingSteps weekCommencingHearingSteps = new WeekCommencingHearingSteps(
+                updatedHearingDataWithWeekCommencingDateAndSession(hearingData, monday,
+                        draftNonWcSessionId, draftSessionStartTime, draftSessionDuration));
+        weekCommencingHearingSteps.whenHearingIsUpdatedForListingForWeekCommencingDate();
+
+        verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(),
+                draftNonWcSessionId, draftSessionStartTime, draftSessionDuration);
+        pollForHearingById(getLoggedInUser(), hearingData.getId(), allOf(
+                withJsonPath("$.jurisdictionType", equalTo("CROWN")),
+                withJsonPath("$.allocated", equalTo(false)),
+                withoutJsonPath("$.weekCommencingStartDate"),
+                withoutJsonPath("$.weekCommencingEndDate"),
+                withoutJsonPath("$.weekCommencingDurationInWeeks"),
+                withJsonPath("$.hearingDays[0].isDraft", equalTo(true))));
     }
 
     private void listedCrownWeekCommencingHearing(final HearingsData hearingsData, final LocalDate monday) {

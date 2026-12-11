@@ -18,9 +18,11 @@ import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.lessThan;
 import static org.hamcrest.core.Is.is;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -31,6 +33,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atMost;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -115,6 +118,8 @@ import uk.gov.justice.listing.events.DefendantsToBeUpdated;
 import uk.gov.justice.listing.events.EndDateChangedForHearing;
 import uk.gov.justice.listing.events.HearingAddedToCase;
 import uk.gov.justice.listing.events.HearingAllocatedForListing;
+import static uk.gov.justice.listing.events.HearingAllocatedForListing.hearingAllocatedForListing;
+import uk.gov.justice.listing.events.WeekCommencingDateRemovedForHearing;
 import uk.gov.justice.listing.events.HearingDaysChangedForHearing;
 import uk.gov.justice.listing.events.HearingDaysSequenced;
 import uk.gov.justice.listing.events.HearingListed;
@@ -236,6 +241,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import uk.gov.justice.services.messaging.JsonObjects;
@@ -1294,6 +1300,23 @@ class ListingCommandHandlerTest {
                 LocalTime.parse(DEFAULT_START_TIME), Integer.valueOf(DEFAULT_DURATION), HEARING_ID_1, defaultCourtCentre);*/
         verify(hearing).changeWeekCommencingDate(WEEK_COMMENCING_START_DATE, WEEK_COMMENCING_END_DATE, WEEK_COMMENCING_DURATION, HEARING_ID_1);
         verify(hearing).assignVideoLink(anyBoolean(), eq(HEARING_ID_1));
+    }
+
+    @Test
+    public void shouldCallRemoveWeekCommencingDatesAndNotChangeWeekCommencingDateWhenEnrichedCommandHasNoWeekCommencingFields() throws Exception {
+
+        final JsonEnvelope commandEnvelope = updateHearingForListingCommandEnvelope();
+
+        when(hearing.changeStartDate(START_DATE, HEARING_ID_1)).thenReturn(Stream.of());
+        when(hearing.removeWeekCommencingDates(HEARING_ID_1)).thenReturn(mock(Stream.class));
+        when(courtCentreFactory.getOrganisationUnit(any(), any()))
+                .thenReturn(JsonObjects.createObjectBuilder().add("oucode", "B06AN00").build());
+
+        listingCommandHandler.updateHearingForListing(commandEnvelope);
+
+        verify(hearing).removeWeekCommencingDates(HEARING_ID_1);
+        verify(hearing, never()).changeWeekCommencingDate(any(), any(), any(), any());
+        verify(hearing).applyAllocationRules(any(), any(), anyBoolean(), any(), any());
     }
 
 
@@ -2708,6 +2731,30 @@ class ListingCommandHandlerTest {
         verify(hearing, never()).assignCourtRoom(any(), any(), any());
         verify(hearing, times(1)).applyAllocationRules(any(), eq(false), eq(false));
         verify(hearing, times(1)).applyRescheduledCheck(any());
+    }
+
+    @Test
+    void listingCommandHandlerShouldRemoveWeekCommencingDatesBeforeAllocationOnMoveHearingToPastDate() throws Exception {
+        final UUID courtScheduleId = randomUUID();
+        final UUID crownRoomId = randomUUID();
+        final JsonEnvelope commandEnvelope = getEnvelopeForMoveCrownHearingToPastDate("2026-05-01", crownRoomId, courtScheduleId);
+
+        when(eventSource.getStreamById(any(UUID.class))).thenReturn(eventStream);
+        when(aggregateService.get(eventStream, Hearing.class)).thenReturn(hearing);
+        when(hearing.changeStartDate(any(LocalDate.class), eq(HEARING_ID_1))).thenReturn(Stream.empty());
+        when(hearing.changeEndDate(any(LocalDate.class), eq(HEARING_ID_1))).thenReturn(Stream.empty());
+        when(hearing.assignCourtRoom(eq(crownRoomId), eq(HEARING_ID_1), any())).thenReturn(Stream.empty());
+        when(hearing.assignHearingDaysV2(eq(HEARING_ID_1), any(), isNull(), isNull(),
+                eq(uk.gov.justice.core.courts.JurisdictionType.CROWN), eq(emptyList()))).thenReturn(Stream.empty());
+        when(hearing.removeWeekCommencingDates(eq(HEARING_ID_1))).thenReturn(Stream.empty());
+        when(hearing.applyAllocationRules(any(), eq(false), eq(false))).thenReturn(Stream.empty());
+        when(hearing.applyRescheduledCheck(any())).thenReturn(Stream.empty());
+
+        listingCommandHandler.moveHearingToPastDate(commandEnvelope);
+
+        final org.mockito.InOrder order = inOrder(hearing);
+        order.verify(hearing).removeWeekCommencingDates(HEARING_ID_1);
+        order.verify(hearing).applyAllocationRules(any(), eq(false), eq(false));
     }
 
     @Test
@@ -4777,5 +4824,72 @@ class ListingCommandHandlerTest {
                     build());
         });
         return multiDateNonDefaultDays;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldEmitWeekCommencingRemovedEventBeforeAllocationEventForCrownWcToAllocatedTransition() throws Exception {
+        final JsonEnvelope commandEnvelope = updateHearingForListingCommandEnvelope();
+        final WeekCommencingDateRemovedForHearing wcEvent = new WeekCommencingDateRemovedForHearing(HEARING_ID_1);
+        final HearingAllocatedForListing allocEvent = hearingAllocatedForListing().withHearingId(HEARING_ID_1).build();
+
+        stubAllUpdateHearingStreamsToEmpty();
+        when(hearing.removeWeekCommencingDates(any(UUID.class))).thenReturn(Stream.of(wcEvent));
+        when(hearing.applyAllocationRules(anyList(), any(), any(), any(), any())).thenReturn(Stream.of(allocEvent));
+        doReturn(Stream.empty()).when(extendHearingUtils)
+                .createPartiallyAllocationEventForUpdateHearing(any(), any(), any(), any(), any(), any());
+        when(courtCentreFactory.getOrganisationUnit(any(), any()))
+                .thenReturn(createObjectBuilder().add("oucode", "B06AN00").build());
+
+        // Bypass enveloper type-checking: tag each raw event with its class simple name
+        doAnswer(inv -> (Function<Object, JsonEnvelope>) obj -> {
+            final JsonEnvelope env = mock(JsonEnvelope.class);
+            final Metadata meta = mock(Metadata.class);
+            when(meta.name()).thenReturn(obj.getClass().getSimpleName());
+            when(env.metadata()).thenReturn(meta);
+            return env;
+        }).when(enveloper).withMetadataFrom(any(JsonEnvelope.class));
+
+        listingCommandHandler.updateHearingForListing(commandEnvelope);
+
+        final ArgumentCaptor<Stream<JsonEnvelope>> appendCaptor = ArgumentCaptor.forClass(Stream.class);
+        verify(eventStream).append(appendCaptor.capture());
+        final List<String> eventNames = appendCaptor.getValue()
+                .map(e -> e.metadata().name())
+                .collect(toList());
+
+        final int wcIdx = eventNames.lastIndexOf("WeekCommencingDateRemovedForHearing");
+        final int allocIdx = eventNames.indexOf("HearingAllocatedForListing");
+        assertThat("weekCommencing event must be emitted", wcIdx, not(-1));
+        assertThat("allocation event must be emitted", allocIdx, not(-1));
+        assertThat("WeekCommencingDateRemovedForHearing must come before HearingAllocatedForListing",
+                wcIdx, is(lessThan(allocIdx)));
+    }
+
+    /**
+     * Stubs every stream-producing method on {@code hearing} to {@link Stream#empty()} so that
+     * consuming the lazy flatMap chain in {@code updateHearingForListingEnriched} does not NPE.
+     * Tests that care about specific method outputs override individual stubs after calling this.
+     * startDateEvents is consumed eagerly, so changeStartDate must always be non-null.
+     */
+    private void stubAllUpdateHearingStreamsToEmpty() {
+        when(hearing.changeType(any(), any())).thenReturn(Stream.empty());
+        when(hearing.changeJurisdictionType(any(), any())).thenReturn(Stream.empty());
+        when(hearing.changeHearingLanguage(any(), any())).thenReturn(Stream.empty());
+        when(hearing.changeStartDate(any(LocalDate.class), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.changeEndDate(any(LocalDate.class), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.removeEndDate(any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignNonDefaultDays(anyList(), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignNonSittingDays(anyList(), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.changeCourtCentre(any(UUID.class), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignJudiciary(anyList(), any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.removeJudiciary(any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignCourtRoom(any(UUID.class), any(UUID.class), any())).thenReturn(Stream.empty());
+        when(hearing.removeCourtRoom(any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.assignHearingDaysV2(any(UUID.class), anyList(), any(), any(), any(), anyList())).thenReturn(Stream.empty());
+        when(hearing.removeWeekCommencingDates(any(UUID.class))).thenReturn(Stream.empty());
+        when(hearing.applyAllocationRules(anyList(), any(), any(), any(), any())).thenReturn(Stream.empty());
+        when(hearing.applyRescheduledCheck(anyList())).thenReturn(Stream.empty());
+        when(hearing.assignVideoLink(anyBoolean(), any(UUID.class))).thenReturn(Stream.empty());
     }
 }

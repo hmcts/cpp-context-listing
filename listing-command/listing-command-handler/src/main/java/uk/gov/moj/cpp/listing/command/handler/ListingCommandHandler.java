@@ -476,9 +476,12 @@ public class ListingCommandHandler {
             // assignHearingDaysV2, mirroring updateHearingForListingEnriched's ordering, since
             // canAllocate()/canUnallocate() depend on the day/room state just mutated. Both flags are
             // hard-coded false: a past-date move must never notify parties.
+            // A Crown w/c hearing moved to a past fixed date must have its w/c fields cleared before
+            // canAllocateForCrown() runs — mirrors the same guard in updateHearingForListingEnriched.
+            final Stream<Object> weekCommencingClearEvents = hearing.removeWeekCommencingDates(hearingId);
             final Stream<Object> allocationEvents = hearing.applyAllocationRules(emptyList(), false, false);
             final Stream<Object> rescheduledEvents = hearing.applyRescheduledCheck(startDateEventList);
-            return Stream.of(startDateEventList.stream(), endDateEvents, courtRoomEvents, hearingDayEvents, allocationEvents, rescheduledEvents)
+            return Stream.of(startDateEventList.stream(), endDateEvents, courtRoomEvents, hearingDayEvents, weekCommencingClearEvents, allocationEvents, rescheduledEvents)
                     .flatMap(events -> events);
         });
     }
@@ -799,7 +802,7 @@ public class ListingCommandHandler {
             final Stream<Object> videoLinkUpdateEvent = hearing.assignVideoLink(hasVideoLink, hearingId);
 
             return Stream.of(typeEvents, jurisdictionTypeEvents, hearingLanguageEvents, startDateEventList.stream(), nonDefaultDaysEvents, endDateEvents,
-                    nonSittingDaysEvents, courtCentreEvents, judiciaryEvents, courtRoomEvents, hearingDayEvents, allocationEvents, weekCommencingDateEvents, hearingPartiallyEvents,
+                    nonSittingDaysEvents, courtCentreEvents, judiciaryEvents, courtRoomEvents, hearingDayEvents, weekCommencingDateEvents, allocationEvents, hearingPartiallyEvents,
                     rescheduledEvents, videoLinkUpdateEvent, publicListNoteUpdateEvent).flatMap(i -> i);
         });
     }

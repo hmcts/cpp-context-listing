@@ -1810,7 +1810,13 @@ public class Hearing implements Aggregate {
                 .build();
         if (sequenceChanged) {
             this.hearingDays = convertHearingDaysToDomain(updatedHearingDays);
-            return concat(applyAllocationRules(ImmutableList.of(), false, false), apply(Stream.of(hearingDaysSequenced)));
+            // Clear w/c fields before the allocation check if the hearing has a fixed startDate, so a
+            // Crown hearing in an inconsistent state (both startDate and weekCommencingStartDate set)
+            // can be correctly allocated. Pure w/c hearings (startDate=null) are unaffected.
+            final Stream<Object> wcClearEvents = currentlyAssigned(this.startDate)
+                    ? removeWeekCommencingDates(this.hearingId) : Stream.empty();
+            return Stream.of(wcClearEvents, applyAllocationRules(ImmutableList.of(), false, false), apply(Stream.of(hearingDaysSequenced)))
+                    .flatMap(s -> s);
         }
         LOGGER.info("Sequence not changed for hearing id {}", hearingId);
         return apply(Stream.of(hearingDaysSequenced));
@@ -2106,7 +2112,7 @@ public class Hearing implements Aggregate {
             return Stream.empty();
         }
 
-        if (currentlyAssigned(this.weekCommencingStartDate) && currentlyAssigned(this.weekCommencingEndDate)) {
+        if (currentlyAssigned(this.weekCommencingStartDate) || currentlyAssigned(this.weekCommencingEndDate)) {
             return apply(Stream.of(weekCommencingDateRemovedForHearing()
                     .withHearingId(hearingId)
                     .build()));
@@ -2326,7 +2332,8 @@ public class Hearing implements Aggregate {
 
     private boolean canAllocateForCrown() {
         final boolean basicCriteria = currentlyAssigned(this.hearingLanguage) && currentlyAssigned(this.jurisdictionType) && JurisdictionType.CROWN.equals(this.jurisdictionType)
-                && currentlyAssigned(this.courtRoomId) && currentlyAssigned(this.endDate) && currentlyAssigned(this.startDate);
+                && currentlyAssigned(this.courtRoomId) && currentlyAssigned(this.endDate) && currentlyAssigned(this.startDate)
+                && !currentlyAssigned(this.weekCommencingStartDate);
         if (!basicCriteria) {
             return false;
         }
@@ -2365,7 +2372,8 @@ public class Hearing implements Aggregate {
     @SuppressWarnings({"squid:S1067"})
     private boolean canUnallocate() {
         return isAllocated() && (notCurrentlyAssigned(this.hearingLanguage) || notCurrentlyAssigned(this.courtRoomId)
-                || notCurrentlyAssigned(this.jurisdictionType) || notCurrentlyAssigned(this.endDate));
+                || notCurrentlyAssigned(this.jurisdictionType) || notCurrentlyAssigned(this.endDate)
+                || (JurisdictionType.CROWN.equals(this.jurisdictionType) && currentlyAssigned(this.weekCommencingStartDate)));
     }
 
     private boolean notCurrentlyListed() {

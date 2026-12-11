@@ -516,6 +516,32 @@ public class UpdatedHearingData {
 
     }
 
+    public static UpdatedHearingData updatedHearingDataWithWeekCommencingDateAndSession(
+            final HearingData hearingData,
+            final LocalDate weekCommencingStartDate,
+            final String courtScheduleId,
+            final ZonedDateTime sessionStartTime,
+            final int duration) {
+        final UUID courtCentreId = hearingData.getCourtCentreId();
+        final List<JudicialRoleData> judiciary = singletonList(new JudicialRoleData(of(true), of(false), UUID.randomUUID(), UUID.randomUUID(), new JudicialRoleTypeData(Optional.of(randomUUID()), "CIRCUIT_JUDGE")));
+        final List<NonDefaultDayData> nonDefaultDays = singletonList(
+                new NonDefaultDayData(sessionStartTime.format(DATE_TIME_FORMAT),
+                        of(duration),
+                        of(courtScheduleId),
+                        empty(),
+                        empty(),
+                        empty(),
+                        of(courtCentreId).map(UUID::toString),
+                        empty(),
+                        of(true)));
+        final LocalDate weekCommencingEndDate = weekCommencingStartDate.plusWeeks(1).minusDays(1);
+        return new UpdatedHearingData(hearingData.getId(), courtCentreId, hearingData.getName(), null, SENTENCE_HEARING_TYPE,
+                null, null, nonDefaultDays,
+                Collections.emptyList(), HEARING_LANGUAGE_WELSH, judiciary, hearingData.getJurisdictionType(),
+                weekCommencingStartDate.toString(), weekCommencingEndDate.toString(), 1,
+                hearingData.getHasVideoLink(), hearingData.getPublicListNote(), false, null, null);
+    }
+
     public UUID getHearingId() {
         return hearingId;
     }
