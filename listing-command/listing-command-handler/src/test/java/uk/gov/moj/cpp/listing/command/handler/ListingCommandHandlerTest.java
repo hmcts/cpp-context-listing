@@ -2734,6 +2734,30 @@ class ListingCommandHandlerTest {
     }
 
     @Test
+    void listingCommandHandlerShouldRemoveWeekCommencingDatesBeforeAllocationOnMoveHearingToPastDate() throws Exception {
+        final UUID courtScheduleId = randomUUID();
+        final UUID crownRoomId = randomUUID();
+        final JsonEnvelope commandEnvelope = getEnvelopeForMoveCrownHearingToPastDate("2026-05-01", crownRoomId, courtScheduleId);
+
+        when(eventSource.getStreamById(any(UUID.class))).thenReturn(eventStream);
+        when(aggregateService.get(eventStream, Hearing.class)).thenReturn(hearing);
+        when(hearing.changeStartDate(any(LocalDate.class), eq(HEARING_ID_1))).thenReturn(Stream.empty());
+        when(hearing.changeEndDate(any(LocalDate.class), eq(HEARING_ID_1))).thenReturn(Stream.empty());
+        when(hearing.assignCourtRoom(eq(crownRoomId), eq(HEARING_ID_1), any())).thenReturn(Stream.empty());
+        when(hearing.assignHearingDaysV2(eq(HEARING_ID_1), any(), isNull(), isNull(),
+                eq(uk.gov.justice.core.courts.JurisdictionType.CROWN), eq(emptyList()))).thenReturn(Stream.empty());
+        when(hearing.removeWeekCommencingDates(eq(HEARING_ID_1))).thenReturn(Stream.empty());
+        when(hearing.applyAllocationRules(any(), eq(false), eq(false))).thenReturn(Stream.empty());
+        when(hearing.applyRescheduledCheck(any())).thenReturn(Stream.empty());
+
+        listingCommandHandler.moveHearingToPastDate(commandEnvelope);
+
+        final org.mockito.InOrder order = inOrder(hearing);
+        order.verify(hearing).removeWeekCommencingDates(HEARING_ID_1);
+        order.verify(hearing).applyAllocationRules(any(), eq(false), eq(false));
+    }
+
+    @Test
     void listingCommandHandlerShouldChangeCourtRoomForMultidayHearing() throws Exception {
         final UUID room2 = randomUUID();
         final UUID courtCentreId = randomUUID();

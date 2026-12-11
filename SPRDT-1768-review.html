@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPRDT-1768 review notes</title>
+<meta name="claude:search" content="Code review notes for two pull requests that move a week commencing hearing to a fixed, allocated hearing. Opens with the verdict, three asks and a step strip showing each part of the move and where it is tested, then lists suggestions per pull request. A white page with black type and a red accent, like a report cover.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3eeeb);--mute:light-dark(#555,#b9aea8);--acc:light-dark(#e63d12,#ff4a1c);--rule:light-dark(#ddd,#3a2c26);--pan:light-dark(#f6f4f3,#1d1512)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+h1,h2{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,5.5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,34px);margin-top:.2em}
+h3{font-size:17px;margin:1.4em 0 .3em}
+p,li{max-width:70ch}
+a{color:var(--acc)}
+code{font-size:14px;background:var(--pan);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.top{background:var(--acc);color:#fff}
+.top a{color:#fff}
+.top .k{font-size:15px;opacity:.9;margin:0 0 10px}
+.top p.v{font-size:clamp(18px,2.2vw,21px);margin:.2em 0 0}
+.asks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:24px}
+.asks div{background:#fff;color:#111;padding:16px 18px;border-radius:4px}
+.asks b{display:block;font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-size:22px;line-height:1.1;margin-bottom:4px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:0;margin:8px 0 0;padding:0;list-style:none}
+.steps li{position:relative;padding:14px 14px 14px 0;border-top:6px solid var(--acc)}
+.steps li.x{border-top-color:var(--rule)}
+.steps .n{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-size:20px;line-height:1.1;display:block}
+.steps small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:10px;background:var(--acc);color:#fff;margin-top:6px}
+.steps li.x .tag{background:var(--rule);color:var(--ink)}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:20px}
+section{border-top:1px solid var(--rule)}
+.prs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}
+ol.s{padding-left:1.2em}
+ol.s li{margin-bottom:14px}
+ol.s li b{display:block}
+.lv{font-size:13px;font-weight:600;color:var(--acc)}
+ul.paths{margin:.4em 0;padding-left:1.2em}
+.note{background:var(--pan);padding:16px 18px;border-left:4px solid var(--acc)}
+footer{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<div class="in">
+<p class="k">Review notes · SPRDT-1768 · <a href="https://github.com/hmcts/cpp-context-listing/pull/259">listing #259</a> and <a href="https://github.com/hmcts/cpp-context-listing-courtscheduler/pull/127">courtscheduler #127</a></p>
+<h1>The move works on the update path. The new allocation rule needs another look before approval.</h1>
+<p class="v">Moving a week commencing hearing to a fixed date is allocated correctly and tested end to end. But the new rule "a Crown hearing with a week commencing date can't be allocated" reaches other code paths, where it can leave hearings unallocated or skip updates. The ticket has no acceptance criteria, so this review checks against the title.</p>
+<div class="asks">
+<div><b>1. Add the acceptance criteria</b>The ticket points to the linked analysis ticket SPRDT-1398 and a design document that is not attached yet. The criteria should be added to the ticket so the PRs can be checked against them.</div>
+<div><b>2. Resolve the side effects of the new rule</b>Four likely issues on other paths, listed under listing #259 below. Either clear the week commencing dates wherever a hearing gets a fixed date, or limit the rule to the update flow.</div>
+<div><b>3. Make the new tests prove the fix</b>Two of the new unit tests still pass with both production changes reverted.</div>
+</div>
+</div>
+</header>
+
+<section class="band">
+<div class="in">
+<h2>Every step of the move is tested</h2>
+<p>What the title describes, in the order it happens, and where each step is checked.</p>
+<ol class="steps" id="steps"></ol>
+<nav class="nav" aria-label="Sections">
+<a href="#ticket">The ticket</a><a href="#listing">Listing #259</a><a href="#courtscheduler">Courtscheduler #127</a><a href="#ordering">Why the new rule doesn't block the move</a>
+</nav>
+</div>
+</section>
+
+<section class="band" id="ticket">
+<div class="in">
+<h2>The ticket has no criteria to check against</h2>
+<p>The SPRDT-1768 description says only to refer to the linked business ticket and the design ticket, and that the design document will be attached once the analysis is complete. Neither is in the ticket yet.</p>
+<p>The PR commits refer to ten business cases and say multi-day week commencing hearings were "confirmed N/A by business". That decision, and the ten cases, should be recorded in the ticket so the scope is clear to QA and later readers.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="in prs">
+
+<div id="listing">
+<h2>Listing #259</h2>
+<p>The production change is three lines:</p>
+<ul>
+<li><code>ListingCommandHandler.java:802</code>: the "week commencing removed" event is now emitted before the allocation events.</li>
+<li><code>Hearing.java:2330</code>: a Crown hearing that still has a week commencing start date can't be allocated.</li>
+</ul>
+<h3>Suggestions</h3>
+<ol class="s" id="l259"></ol>
+</div>
+
+<div id="courtscheduler">
+<h2>Courtscheduler #127</h2>
+<p>Test-only. One new integration test proves the existing code already handles the move: week commencing capacity is restored, the hearing has one booking on the fixed session tagged <code>MOVE</code>, and the fixed session's capacity goes down by the hearing's duration.</p>
+<h3>Suggestions</h3>
+<ol class="s" id="c127"></ol>
+</div>
+
+</div>
+</section>
+
+<section class="band" id="ordering">
+<div class="in">
+<h2>Why the new rule doesn't block the move</h2>
+<div class="note">
+<p>The new rule could have stopped the move itself, if allocation were decided while the week commencing date was still set. It doesn't: the framework's <code>Aggregate.apply</code> applies each event to the aggregate as soon as it is created. In <code>updateHearingForListingEnriched</code>, the week commencing date is cleared at <code>ListingCommandHandler.java:784</code>, before allocation is checked at <code>:787</code>. The swap at line 802 changes only the order in which the events are published, which matters to downstream listeners.</p>
+</div>
+</div>
+</section>
+
+<footer class="band">
+<div class="in">Line numbers refer to the files as they are in each PR. The "likely issue" items were found by reading the code against the framework's behaviour; they were not reproduced by running tests.</div>
+</footer>
+
+<script>
+{
+const steps=[
+["Hearing is on a week commencing session","Starting point","Both ITs seed it",1],
+["Updated with a fixed-date session","Listing update","Listing IT, fixed-date move",1],
+["Week commencing dates removed","Before allocation","Listing IT and unit test L1",1],
+["Hearing allocated","Event order checked","Listing IT and unit test L2",1],
+["Week commencing capacity released","Courtscheduler","Courtscheduler IT",1],
+["Fixed session capacity deducted","Booking tagged MOVE","Courtscheduler IT",1],
+["Multi-day week commencing","Out of scope","Tests removed, business said N/A",0]
+];
+const l259=[
+["Likely issue","Five other Crown allocation paths no longer allocate a hearing that still has a week commencing date","Only the update flow clears the week commencing dates before checking allocation. These paths don't, so a hearing given a fixed date, room and sessions through them now stays unallocated, where before this PR it was allocated. Example: a week commencing hearing moved to a past date. Fix: clear the dates wherever a fixed date is assigned, or limit the rule to the update flow; add a test for at least one other path.",
+'<ul class="paths"><li><code>listCourtHearing</code> (<code>ListingCommandHandler.java:369</code>)</li><li><code>moveHearingToPastDate</code> (<code>:479</code>)</li><li><code>changeJudiciaryForHearings</code> (<code>:1084</code>)</li><li><code>listNextCourtHearing</code> (<code>ListNextHearingCommandHandler.java:161</code>)</li><li><code>sequenceHearingDays</code> (<code>Hearing.java:1813</code>)</li></ul>'],
+["Likely issue","A hearing with only a week commencing start date can never be allocated","The rule checks only <code>weekCommencingStartDate</code>, but <code>removeWeekCommencingDates</code> (<code>Hearing.java:2104</code>) clears the dates only when both start and end are set. With a start date and no end date, the removal does nothing and every later update stays unallocated. Fix: make the removal fire when either date is set, or have the rule check the same pair.",""],
+["Likely issue","Extending an allocated hearing that still has week commencing dates is silently skipped","<code>applyAllocationRulesForExtendedHearing</code> (<code>Hearing.java:1573</code>) and <code>addCasesToUnAllocatedHearing</code> (<code>:1507</code>) both test <code>canAllocate() &amp;&amp; isAllocated()</code>. For an allocated Crown hearing whose stream still carries week commencing dates (the inconsistent state this PR targets), that is now false: the extension event isn't raised and new cases are added as if the hearing were unallocated. Fix: rely on <code>isAllocated()</code> alone there, or clean up existing streams first.",""],
+["Likely issue","An allocated hearing given week commencing dates stays allocated","<code>canUnallocate()</code> (<code>Hearing.java:2367</code>) ignores week commencing. If an allocated Crown hearing is updated with week commencing dates but keeps its start date, end date and room (no sessions in the payload), the hearing can neither allocate nor unallocate, so it stays allocated with week commencing dates set. Before this PR the allocation update events fired. Fix: treat a week commencing date as grounds to unallocate a Crown hearing.",""],
+["Minor","The reorder creates the mirror problem in the other direction","For an allocated hearing moved back to week commencing, line 802 now publishes <code>WeekCommencingDateChangedForHearing</code> before <code>HearingUnallocatedForListing</code>. Listeners briefly see an allocated hearing with week commencing dates. Put the week commencing events first only when they are removals.",""],
+["Minor","Two new unit tests pass without the fix","The aggregate ordering test in <code>HearingAggregateTest</code> calls <code>removeWeekCommencingDates</code> and then <code>applyAllocationRules</code> itself, so it checks its own call order, not the handler's. The handler test only checks that <code>removeWeekCommencingDates</code> is called, which already happened before this PR. Drive the handler's real order and check that each test fails with the production lines reverted.",""],
+["Minor","Weakened IT assertion","<code>verifyPublicEventHearingDaysChangedForHearing</code> was dropped from one test to avoid cross-test contamination on a shared consumer. That works around flakiness by checking less; isolating the consumer would keep the check.",""],
+["Minor","Unrelated changes in WeekCommencingHearingIT","Every test changed from <code>public void</code> to <code>void</code> and the imports were reordered. That makes the behaviour change harder to read; better in a separate change.",""],
+["Minor","Empty PR description","The description is the unfilled template. Add the Jira link, a short summary of the two production changes, and the breaking-change answer.",""]
+];
+const c127=[
+["Minor","Bare 360 for the fixed session's capacity","<code>WeekCommencingSessionIT.java:1020</code> uses <code>360</code> where the test uses named constants elsewhere, such as <code>CAPACITY_FIVE_DAYS</code>.",""],
+["Minor","Import grouping","The blank line between the static and regular imports (between lines 34 and 35) was removed. Unrelated to the ticket and against the usual grouping.",""],
+["Minor","Only the main path is tested","No case for a hearing that doesn't fit on the fixed session, or a re-list onto a draft session.",""],
+["Minor","Empty PR description","Same as #259: the description is the unfilled template.",""]
+];
+const li=a=>`<li><span class="lv">${a[0]}</span><b>${a[1]}</b>${a[2]}${a[3]}</li>`;
+document.getElementById('steps').innerHTML=steps.map(s=>`<li class="${s[3]?'':'x'}"><span class="n">${s[0]}</span><small>${s[1]}</small><span class="tag">${s[3]?'Tested':'Removed'}</span><small>${s[2]}</small></li>`).join('');
+document.getElementById('l259').innerHTML=l259.map(li).join('');
+document.getElementById('c127').innerHTML=c127.map(li).join('');
+}
+</script>
+</body>
+</html>

@@ -80,6 +80,7 @@ import uk.gov.justice.listing.events.SequencesResetOnHearingDays;
 import uk.gov.justice.listing.events.StartDateChangedForHearing;
 import uk.gov.justice.listing.events.StatementOfOffence;
 import uk.gov.justice.listing.events.UnallocatedHearingDeleted;
+import uk.gov.justice.listing.events.HearingUnallocatedForListing;
 import uk.gov.justice.listing.events.WeekCommencingDateChangedForHearing;
 import uk.gov.justice.listing.events.WeekCommencingDateRemovedForHearing;
 import uk.gov.justice.services.common.converter.JsonObjectToObjectConverter;
@@ -90,6 +91,7 @@ import uk.gov.moj.cpp.listing.domain.JudicialRole;
 import uk.gov.moj.cpp.listing.domain.JurisdictionType;
 import uk.gov.moj.cpp.listing.domain.ListedCase;
 import uk.gov.moj.cpp.listing.domain.NonDefaultDay;
+import uk.gov.moj.cpp.listing.domain.SequenceHearing;
 import uk.gov.moj.cpp.listing.domain.Type;
 
 import java.time.LocalDate;
@@ -5958,6 +5960,97 @@ class HearingAggregateTest {
         assertTrue(events.indexOf(removedEvent) < events.indexOf(allocatedEvent),
                 "WeekCommencingDateRemovedForHearing must precede HearingAllocatedForListingV2");
         assertThat(hearing.getCurrentHearingEventState().getAllocated(), is(true));
+    }
+
+    @Test
+    void shouldRemoveWeekCommencingDatesWhenOnlyStartDateIsSet() {
+        final LocalDate wcStart = now().plusWeeks(2);
+        hearing.apply(HearingListed.hearingListed()
+                .withHearing(uk.gov.justice.listing.events.Hearing.hearing()
+                        .withId(hearingId)
+                        .withType(uk.gov.justice.listing.events.Type.type().build())
+                        .withHearingLanguage(HearingLanguage.ENGLISH)
+                        .withJurisdictionType(uk.gov.justice.core.courts.JurisdictionType.CROWN)
+                        .withWeekCommencingStartDate(wcStart)
+                        .withHearingDays(emptyList())
+                        .withListedCases(emptyList())
+                        .build())
+                .build());
+
+        final List<Object> events = hearing.removeWeekCommencingDates(hearingId).collect(Collectors.toList());
+
+        assertThat(events.stream().filter(WeekCommencingDateRemovedForHearing.class::isInstance).count(), is(1L));
+    }
+
+    @Test
+    void shouldClearWeekCommencingDatesAndAllocateWhenCrownHearingWithFixedStartDateIsSequenced() {
+        final LocalDate fixedDate = now().plusWeeks(2);
+        final UUID sessionId = randomUUID();
+        final UUID roomId = randomUUID();
+        final uk.gov.moj.cpp.listing.domain.HearingDay finalDay = bookedDay(fixedDate, of(sessionId))
+                .withIsDraft(of(false))
+                .withCourtRoomId(of(roomId))
+                .build();
+        listForWeekCommencing(JurisdictionType.CROWN, of(fixedDate),
+                List.of(bookedDay(fixedDate, of(randomUUID())).withIsDraft(of(true)).build()));
+
+        hearing.changeStartDate(fixedDate, hearingId).collect(Collectors.toList());
+        hearing.changeEndDate(fixedDate, hearingId).collect(Collectors.toList());
+        hearing.assignCourtRoom(roomId, hearingId, empty()).collect(Collectors.toList());
+        hearing.assignHearingDaysV2(hearingId, List.of(finalDay), null, null, uk.gov.justice.core.courts.JurisdictionType.CROWN, emptyList()).collect(Collectors.toList());
+        hearing.removeWeekCommencingDates(hearingId).collect(Collectors.toList());
+
+        final uk.gov.moj.cpp.listing.domain.HearingDay resequencedDay = uk.gov.moj.cpp.listing.domain.HearingDay.hearingDay()
+                .withHearingDate(fixedDate)
+                .withSequence(1)
+                .withCourtScheduleId(of(sessionId))
+                .withCourtRoomId(of(roomId))
+                .build();
+        final SequenceHearing sequenceHearing = SequenceHearing.sequenceHearing()
+                .withId(hearingId)
+                .withHearingDays(List.of(resequencedDay))
+                .build();
+
+        final List<Object> events = hearing.sequenceHearingDays(sequenceHearing).collect(Collectors.toList());
+
+        assertThat(events.stream().filter(HearingAllocatedForListingV2.class::isInstance).count(), is(1L));
+        assertThat(hearing.getCurrentHearingEventState().getAllocated(), is(true));
+    }
+
+    @Test
+    void shouldUnallocateAllocatedCrownHearingWhenWeekCommencingStartDateIsSet() {
+        final LocalDate fixedDate = now().plusDays(14);
+        final UUID sessionId = randomUUID();
+        final UUID roomId = randomUUID();
+
+        hearing.apply(HearingListed.hearingListed()
+                .withHearing(uk.gov.justice.listing.events.Hearing.hearing()
+                        .withId(hearingId)
+                        .withType(uk.gov.justice.listing.events.Type.type().build())
+                        .withHearingLanguage(HearingLanguage.ENGLISH)
+                        .withJurisdictionType(uk.gov.justice.core.courts.JurisdictionType.CROWN)
+                        .withStartDate(fixedDate)
+                        .withEndDate(fixedDate)
+                        .withCourtRoomId(roomId)
+                        .withHearingDays(List.of(uk.gov.justice.listing.events.HearingDay.hearingDay()
+                                .withHearingDate(fixedDate)
+                                .withCourtScheduleId(sessionId)
+                                .build()))
+                        .withListedCases(emptyList())
+                        .build())
+                .build());
+        hearing.applyAllocationRules(emptyList(), empty(), false, false, null).collect(Collectors.toList());
+        assertThat(hearing.getCurrentHearingEventState().getAllocated(), is(true));
+
+        // Set a w/c date without resetting allocation — changeWeekCommencingDate applies
+        // WeekCommencingDateChangedForHearing which only mutates weekCommencingStartDate/End,
+        // leaving the currentHearingEventState.allocated flag intact.
+        hearing.changeWeekCommencingDate(fixedDate, fixedDate.plusDays(6), 1, hearingId).collect(Collectors.toList());
+
+        final List<Object> events = hearing.applyAllocationRules(emptyList(), empty(), false, false, null).collect(Collectors.toList());
+
+        assertThat(events.stream().filter(HearingUnallocatedForListing.class::isInstance).count(), is(1L));
+        assertThat(hearing.getCurrentHearingEventState().getAllocated(), is(false));
     }
 
     @Test
