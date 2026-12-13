@@ -120,6 +120,10 @@ public class WeekCommencingHearingIT extends AbstractIT {
         updateHearingSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         updateHearingSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         updateHearingSteps.verifyPublicEventHearingChangesSaved();
+        verifyListHearingInCourtSessionsCalledOnce(hearingsData.getHearingData().get(0).getId().toString(),
+                courtScheduleId,
+                updatedStartTime,
+                updatedHearingDataForUnallocation.getNonDefaultDays().get(0).getDuration().orElseThrow());
     }
 
     @Test
@@ -197,6 +201,10 @@ public class WeekCommencingHearingIT extends AbstractIT {
         toFixedDateSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         toFixedDateSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         toFixedDateSteps.verifyPublicEventHearingChangesSaved();
+        verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(),
+                fixedCourtScheduleId,
+                fixedStartTime,
+                toFixedDate.getNonDefaultDays().get(0).getDuration().orElseThrow());
 
         final LocalDate laterMonday = monday.plusWeeks(3);
         final String weekCommencingCourtScheduleId = randomUUID().toString();
