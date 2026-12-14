@@ -1054,6 +1054,19 @@ public class ListCourtHearingSteps extends AbstractIT {
 
     public void verifyHearingListedWithWeekCommencingFromAPI(final boolean isAllocated, final LocalDate weekCommencingStartDate, final Integer weekCommencingDuration) {
         final HearingData hearingData = hearingsData.getHearingData().get(0);
+        final List<Matcher> matchers = new ArrayList<>(List.of(
+                withJsonPath("$.hearings[0].id",
+                        equalTo(hearingData.getId().toString())),
+                withJsonPath("$.hearings[0].weekCommencingStartDate", equalTo(FORMATTER.format(weekCommencingStartDate))),
+                withJsonPath("$.hearings[0].weekCommencingEndDate", equalTo(FORMATTER.format(weekCommencingStartDate.plusWeeks(weekCommencingDuration).minusDays(1)))),
+                withJsonPath("$.hearings[0].weekCommencingDurationInWeeks", equalTo(weekCommencingDuration)),
+                withJsonPath("$.hearings[0].allocated", equalTo(isAllocated))));
+        // A booked session gives the hearing one draft day (asserted in
+        // verifyCrownWeekCommencingHearingListedWithBookedSessionDayFromAPI); without one there are
+        // no hearing days, and withJsonPath also fails if hearingDays is missing altogether.
+        if (hearingData.getBookedSlots() == null || hearingData.getBookedSlots().isEmpty()) {
+            matchers.add(withJsonPath("$.hearings[0].hearingDays", hasSize(0)));
+        }
         //This is how we poll week commencing hearings from UI
         pollForHearingByWeekCommencing(
                 hearingData.getCourtCentreId().toString(),
@@ -1061,14 +1074,7 @@ public class ListCourtHearingSteps extends AbstractIT {
                 "1970-01-01", // weekCommencingStartDate
                 "2100-12-31", // weekCommencingEndDate
                 getLoggedInUser().toString(),
-                new Matcher[]{
-                        withJsonPath("$.hearings[0].id",
-                                equalTo(hearingData.getId().toString())),
-                        withJsonPath("$.hearings[0].weekCommencingStartDate", equalTo(FORMATTER.format(weekCommencingStartDate))),
-                        withJsonPath("$.hearings[0].weekCommencingEndDate", equalTo(FORMATTER.format(weekCommencingStartDate.plusWeeks(weekCommencingDuration).minusDays(1)))),
-                        withJsonPath("$.hearings[0].weekCommencingDurationInWeeks", equalTo(weekCommencingDuration)),
-                        withJsonPath("$.hearings[0].allocated", equalTo(isAllocated))
-                }
+                matchers.toArray(new Matcher[0])
         );
     }
 
