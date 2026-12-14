@@ -120,6 +120,16 @@ public class WeekCommencingHearingIT extends AbstractIT {
         updateHearingSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         updateHearingSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         updateHearingSteps.verifyPublicEventHearingChangesSaved();
+        verifyListHearingInCourtSessionsCalledOnce(hearingsData.getHearingData().get(0).getId().toString(),
+                courtScheduleId,
+                updatedStartTime,
+                updatedHearingDataForUnallocation.getNonDefaultDays().get(0).getDuration().orElseThrow());
+        pollForHearingById(getLoggedInUser(), hearingsData.getHearingData().get(0).getId(), allOf(
+                withJsonPath("$.allocated", equalTo(true)),
+                withoutJsonPath("$.weekCommencingStartDate"),
+                withoutJsonPath("$.weekCommencingEndDate"),
+                withoutJsonPath("$.weekCommencingDurationInWeeks"),
+                withJsonPath("$.hearingDays[0].isDraft", equalTo(false))));
     }
 
     @Test
@@ -197,6 +207,16 @@ public class WeekCommencingHearingIT extends AbstractIT {
         toFixedDateSteps.verifyHearingUpdatedWhenWeekCommencingDateRemovedResultsInMQ();
         toFixedDateSteps.verifyHearingUpdatedWhenQueryingFromAPI();
         toFixedDateSteps.verifyPublicEventHearingChangesSaved();
+        verifyListHearingInCourtSessionsCalledOnce(hearingData.getId().toString(),
+                fixedCourtScheduleId,
+                fixedStartTime,
+                toFixedDate.getNonDefaultDays().get(0).getDuration().orElseThrow());
+        pollForHearingById(getLoggedInUser(), hearingData.getId(), allOf(
+                withJsonPath("$.allocated", equalTo(true)),
+                withoutJsonPath("$.weekCommencingStartDate"),
+                withoutJsonPath("$.weekCommencingEndDate"),
+                withoutJsonPath("$.weekCommencingDurationInWeeks"),
+                withJsonPath("$.hearingDays[0].isDraft", equalTo(false))));
 
         final LocalDate laterMonday = monday.plusWeeks(3);
         final String weekCommencingCourtScheduleId = randomUUID().toString();
