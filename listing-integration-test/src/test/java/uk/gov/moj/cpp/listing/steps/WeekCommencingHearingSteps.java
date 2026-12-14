@@ -79,7 +79,11 @@ public class WeekCommencingHearingSteps extends AbstractIT {
                 withJsonPath(hearingIdFilter + ".weekCommencingEndDate",
                         hasItem(updatedHearingData.getWeekCommencingEndDate())),
                 withJsonPath(hearingIdFilter + ".weekCommencingDurationInWeeks",
-                        hasItem(updatedHearingData.getWeekCommencingDurationInWeeks().toString()))
+                        hasItem(updatedHearingData.getWeekCommencingDurationInWeeks().toString())),
+                // A week commencing hearing without a booked session has no hearing days: the
+                // matched hearing must carry hearingDays (required by the schema) and it must be empty.
+                withJsonPath(hearingIdFilter + ".hearingDays", hasSize(1)),
+                withJsonPath(hearingIdFilter + ".hearingDays[*]", hasSize(0))
         });
     }
 }
