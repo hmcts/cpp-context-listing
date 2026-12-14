@@ -9924,6 +9924,25 @@ class HearingAggregateTest {
         assertThat(stateOffence.getCount(), is(2));
     }
 
+    /**
+     * OffenceOrdering treats count 0 like no count, so a 0 in the state is filled by a positive count.
+     */
+    @Test
+    void shouldFillAZeroCountInTheAggregateStateWithAPositiveRestoredCount() {
+        final UUID caseId = randomUUID();
+        final UUID defendantId = randomUUID();
+        final UUID offenceId = randomUUID();
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId, 0);
+
+        hearing.restoreOffenceOrdering(hearingId, java.util.List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
+                .collect(Collectors.toList());
+
+        final uk.gov.justice.listing.events.Offence stateOffence = hearing.getCurrentHearingEventState().getListedCases().get(0)
+                .getDefendants().get(0).getOffences().get(0);
+        assertThat(stateOffence.getOrderIndex(), is(4));
+        assertThat(stateOffence.getCount(), is(2));
+    }
+
     @Test
     void shouldNotRaiseOffenceOrderingRestoredForADuplicateHearing() {
         final UUID caseId = randomUUID();
@@ -9946,6 +9965,10 @@ class HearingAggregateTest {
     }
 
     private void applyHearingListedWithOneOffence(final UUID caseId, final UUID defendantId, final UUID offenceId) {
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId, null);
+    }
+
+    private void applyHearingListedWithOneOffence(final UUID caseId, final UUID defendantId, final UUID offenceId, final Integer count) {
         hearing.apply(HearingListed.hearingListed()
                 .withHearing(uk.gov.justice.listing.events.Hearing.hearing()
                         .withId(hearingId)
@@ -9960,6 +9983,7 @@ class HearingAggregateTest {
                                         .withId(defendantId)
                                         .withOffences(new ArrayList<>(asList(uk.gov.justice.listing.events.Offence.offence()
                                                 .withId(offenceId)
+                                                .withCount(count)
                                                 .build())))
                                         .build())))
                                 .build())))

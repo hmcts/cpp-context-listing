@@ -3730,14 +3730,34 @@ public class Hearing implements Aggregate {
     }
 
     private static Offence withMissingOrderingFilled(final Offence offence, final RestoredOffences restored) {
-        if (nonNull(offence.getOrderIndex()) && nonNull(offence.getCount())) {
+        final Integer orderIndex = nonNull(offence.getOrderIndex()) ? offence.getOrderIndex() : restored.getOrderIndex();
+        final Integer count = filledCount(offence.getCount(), restored.getCount());
+        if (Objects.equals(orderIndex, offence.getOrderIndex()) && Objects.equals(count, offence.getCount())) {
             return offence;
         }
         return Offence.offence()
                 .withValuesFrom(offence)
-                .withOrderIndex(nonNull(offence.getOrderIndex()) ? offence.getOrderIndex() : restored.getOrderIndex())
-                .withCount(nonNull(offence.getCount()) ? offence.getCount() : restored.getCount())
+                .withOrderIndex(orderIndex)
+                .withCount(count)
                 .build();
+    }
+
+    /**
+     * OffenceOrdering treats a count of 0 like no count, so 0 is a gap as well as null: a positive
+     * restored count fills it. A positive stored count is never replaced.
+     */
+    private static Integer filledCount(final Integer stored, final Integer restored) {
+        if (isPositive(stored)) {
+            return stored;
+        }
+        if (isPositive(restored)) {
+            return restored;
+        }
+        return nonNull(stored) ? stored : restored;
+    }
+
+    private static boolean isPositive(final Integer value) {
+        return nonNull(value) && value > 0;
     }
 
     public Stream<Object> raiseHearingDaysWithoutCourtCentreCorrected(final UUID hearingId, final List<uk.gov.justice.listing.events.HearingDay> hearingDays) {

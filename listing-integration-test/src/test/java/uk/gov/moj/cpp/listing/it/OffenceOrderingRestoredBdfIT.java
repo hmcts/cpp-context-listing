@@ -40,7 +40,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * LPT-2698 BDF: the restore command fills orderIndex/count on stored offences that lost them
- * (LPT-2677), and never overwrites a value that is already there.
+ * (LPT-2677). An existing orderIndex or positive count is never overwritten; a count of 0 counts
+ * as missing, as it does in OffenceOrdering.
  */
 class OffenceOrderingRestoredBdfIT extends AbstractIT {
 
@@ -74,7 +75,8 @@ class OffenceOrderingRestoredBdfIT extends AbstractIT {
         final String hearing = pollForHearingUntilOrderIndex(hearingId, hearings, lostOrdering, 2);
 
         assertThat(JsonPath.read(hearing, offencePath(hearings, keptOrdering) + ".orderIndex"), contains(5));
-        assertThat(JsonPath.read(hearing, offencePath(hearings, keptOrdering) + ".count"), contains(0));
+        // count 0 means "no count" (OffenceOrdering), so the restored positive count fills it
+        assertThat(JsonPath.read(hearing, offencePath(hearings, keptOrdering) + ".count"), contains(3));
         assertThat(JsonPath.read(hearing, offencePath(hearings, lostOrdering) + ".count"), contains(0));
     }
 
