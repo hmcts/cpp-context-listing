@@ -27,8 +27,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  * linked to (case id and URN). A linked case that is itself restricted from the court list, for example a youth
  * case, must not show its URN there, in the same way that the case would not appear on the list itself.
  * <p>
- * A linked case is restricted when a hearing that lists it (and has not ejected it) marks it
- * {@code restrictFromCourtList}. A linked case that
+ * A linked case is restricted when any hearing that lists it marks it {@code restrictFromCourtList}, including a
+ * hearing it was ejected from: the restriction belongs to the case, not to the listing. A linked case that
  * is not listed in this context has no restriction recorded here, so it is kept.
  */
 @ApplicationScoped
@@ -40,7 +40,6 @@ public class LinkedCaseRestrictionService {
     private static final String CASE_ID = "caseId";
     private static final String ID = "id";
     private static final String RESTRICT_FROM_COURT_LIST = "restrictFromCourtList";
-    private static final String IS_EJECTED = "isEjected";
 
     @Inject
     private HearingRepository hearingRepository;
@@ -84,9 +83,7 @@ public class LinkedCaseRestrictionService {
                 continue;
             }
             for (final JsonNode listedCase : listedCases) {
-                // an ejected case is no longer listed on this hearing, so its flags here no longer apply
-                if (!listedCase.path(IS_EJECTED).asBoolean(false)
-                        && listedCase.path(RESTRICT_FROM_COURT_LIST).asBoolean(false)) {
+                if (listedCase.path(RESTRICT_FROM_COURT_LIST).asBoolean(false)) {
                     parse(listedCase.path(ID).asText(null)).filter(caseIds::contains).ifPresent(restricted::add);
                 }
             }

@@ -7,6 +7,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -161,6 +162,31 @@ public class EjectEventListenerTest {
     }
 
     @Test
+    public void shouldKeepTheCourtListRestrictionWhenEjectingACase() throws IOException {
+        final ObjectMapper objectMapper = new ObjectMapperProducer().objectMapper();
+        final JsonNode testCasesProperties = objectMapper.readTree(objectMapper.writeValueAsString(createListedCases(true)));
+        final JsonNode testApplicationProperties = objectMapper.readTree(objectMapper.writeValueAsString(createCourtApplications(singletonList(CASE_ID))));
+
+        given(ejectCaseEnvelopeForCase.payload()).willReturn(CaseEjected.caseEjected()
+                .withHearingId(HEARING_ID)
+                .withProsecutionCaseId(CASE_ID)
+                .build());
+        given(hearingRepository.findBy(HEARING_ID)).willReturn(hearing);
+        given(hearing.getProperties()).willReturn(properties);
+        given(properties.get(LISTED_CASES)).willReturn(testCasesProperties);
+        given(properties.get(COURT_APPLICATION_FIELD)).willReturn(testApplicationProperties);
+
+        ejectEventListener.caseEjected(ejectCaseEnvelopeForCase);
+
+        final ArgumentCaptor<ArrayNode> listedCasesCaptor = ArgumentCaptor.forClass(ArrayNode.class);
+        verify(properties).replace(eq(LISTED_CASES), listedCasesCaptor.capture());
+        final JsonNode ejectedCase = listedCasesCaptor.getValue().get(0);
+        assertThat(ejectedCase.get("id").asText(), equalTo(CASE_ID.toString()));
+        assertThat(ejectedCase.get("isEjected").asBoolean(), equalTo(true));
+        assertThat(ejectedCase.path("restrictFromCourtList").asBoolean(false), equalTo(true));
+    }
+
+    @Test
     public void shouldEjectCaseForListingWithoutLinkedCaseId() throws IOException {
         ObjectMapper objectMapper = new ObjectMapperProducer().objectMapper();
 
@@ -274,8 +300,13 @@ public class EjectEventListenerTest {
     }
 
     private List<ListedCase> createListedCases() {
+        return createListedCases(null);
+    }
+
+    private List<ListedCase> createListedCases(final Boolean restrictFromCourtList) {
 
         return singletonList(ListedCase.listedCase()
+                .withRestrictFromCourtList(restrictFromCourtList)
                 .withCaseIdentifier(CaseIdentifier.caseIdentifier()
                         .withAuthorityCode(STRING.next())
                         .withAuthorityId(randomUUID())
