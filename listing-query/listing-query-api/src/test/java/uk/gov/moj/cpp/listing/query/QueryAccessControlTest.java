@@ -43,6 +43,7 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
     private static final String ACTION_QUERY_SEARCH = "listing.search.hearings";
     private static final String ACTION_QUERY_UNSCHEDULED_SEARCH = "listing.unscheduled.search.hearings";
     private static final String ACTION_SEARCH_CROWN_LIST_PAYLOAD = "listing.search.crown.list.payload";
+    private static final String ACTION_SEARCH_DAILY_LIST_PAYLOAD = "listing.search.daily.list.payload";
     private static final String RANDOM_GROUP = "Random group";
     private static final String ACTION_ALLOCATED_AND_UNALLOCATED_HEARINGS = "listing.allocated.and.unallocated.hearings";
     private static final String ACTION_SEARCH_CASE_BY_PERSON_DEFENDANT_AND_HEARING_DATE = "listing.get.cases-by-person-defendant";
@@ -170,6 +171,20 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
         assertAccessAsExpected(ACTION_SEARCH_CROWN_LIST_PAYLOAD, LISTING_OFFICERS, COURT_CLERKS, LEGAL_ADVISERS,
                 CROWN_COURT_ADMIN, COURT_ADMINISTRATORS, YOTS, CPS, NPS, GROUP_VICTIMS_WITNESS_CARE_ADMIN,
                 GROUP_POLICE_ADMIN, COURT_ASSOCIATE, SYSTEM_USERS);
+    }
+
+    @Test
+    public void shouldAllowTheDailyListPayloadGroupsToGetDailyListPayload() {
+        assertAccessAsExpected(ACTION_SEARCH_DAILY_LIST_PAYLOAD, LISTING_OFFICERS, COURT_CLERKS, LEGAL_ADVISERS,
+                CROWN_COURT_ADMIN, COURT_ADMINISTRATORS, YOTS, CPS, NPS, GROUP_VICTIMS_WITNESS_CARE_ADMIN,
+                GROUP_POLICE_ADMIN, COURT_ASSOCIATE, SYSTEM_USERS);
+    }
+
+    @Test
+    public void shouldNotAllowUnauthorisedUserToGetDailyListPayload() {
+        final Action action = createActionFor(ACTION_SEARCH_DAILY_LIST_PAYLOAD);
+        final ExecutionResults results = executeRulesWith(action);
+        assertFailureOutcome(results);
     }
 
     @Test

@@ -62,6 +62,21 @@ public class WireMockStubUtils {
 
     }
 
+    /** Stubs the user as a member of {@code groupName} only, so the access rules decide on that one group. */
+    public static void setupAsUserInGroup(final UUID userId, final String groupName) {
+        stubPingFor("usersgroups-service");
+
+        stubFor(get(urlPathEqualTo(format("/usersgroups-service/query/api/rest/usersgroups/users/{0}/groups", userId)))
+                .willReturn(aResponse().withStatus(OK.getStatusCode())
+                        .withHeader(ID, randomUUID().toString())
+                        .withHeader(CONTENT_TYPE, APPLICATION_JSON)
+                        .withBody(String.valueOf(createObjectBuilder()
+                                .add("groups", createArrayBuilder().add(createObjectBuilder()
+                                        .add("groupId", randomUUID().toString())
+                                        .add("groupName", groupName)))
+                                .build()))));
+    }
+
     public static void setupAsUnauthorisedUser(final UUID userId) {
         stubPingFor("usersgroups-service");
 

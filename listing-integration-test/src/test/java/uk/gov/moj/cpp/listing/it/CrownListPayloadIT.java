@@ -4,6 +4,8 @@ import static java.util.UUID.randomUUID;
 import static uk.gov.justice.progression.courts.CaseLinked.caseLinked;
 import static uk.gov.justice.services.test.utils.core.messaging.MetadataBuilderFactory.metadataOf;
 import static uk.gov.justice.services.test.utils.core.random.RandomGenerator.STRING;
+import static uk.gov.moj.cpp.listing.domain.RuleConstants.COURT_CLERKS;
+import static uk.gov.moj.cpp.listing.domain.RuleConstants.CROWN_COURT_ADMIN;
 import static uk.gov.moj.cpp.listing.it.util.PublishRetryHelper.publishUntilReflected;
 import static uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData.updatedHearingDataForCrownAllocation;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetCourtSchedulesByIdWithSessions;
@@ -98,6 +100,18 @@ public class CrownListPayloadIT extends AbstractIT {
     @Test
     void shouldReturnTheDailyListDataAndJudiciaryNamePartsForFinal() {
         crownListPayloadSteps.verifyCrownListContainsTheDailyListDataAndJudiciaryNameParts("FINAL");
+    }
+
+    /**
+     * courtlistpublishing-service asks for the crown list with the publishing user's id, who may be Crown Court Admin:
+     * the crown list is returned to the daily list payload's groups and refused to anyone else. One test, as each runs
+     * the whole set-up; the refusal only shows the rule works because the same stub lets the other groups in.
+     */
+    @Test
+    void shouldReturnTheCrownListOnlyToTheDailyListGroups() {
+        crownListPayloadSteps.verifyCrownListIsReturnedToAUserInGroup("FINAL", CROWN_COURT_ADMIN);
+        crownListPayloadSteps.verifyCrownListIsReturnedToAUserInGroup("FINAL", COURT_CLERKS);
+        crownListPayloadSteps.verifyCrownListIsRefusedToAUserInGroup("FINAL", "Random Group");
     }
 
     @Test
