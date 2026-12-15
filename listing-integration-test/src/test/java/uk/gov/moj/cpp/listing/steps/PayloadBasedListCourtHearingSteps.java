@@ -203,6 +203,11 @@ public class PayloadBasedListCourtHearingSteps extends AbstractIT {
             stubSearchBookHearingSlots(values.hearingId,values.courtCentreId,values.hearingDate,values.hearingStartTime);
             if ("CROWN".equals(values.jurisdictionType) && values.courtRoomId != null) {
                 stubSearchBookHearingSlotsForCrown(values.hearingId, values.courtCentreId, values.courtRoomId);
+                // SPRDT-1159/SPRDT-1539: a CROWN list payload with a courtroom and no courtScheduleId now books
+                // through the single-day crown.search.and.book, not the MAGS-dialect search-and-book above.
+                // Without this answer courtscheduler has nothing to book and the hearing is listed unallocated.
+                stubCrownFallbackSearchAndBookForHearing(values.hearingId, values.courtScheduleId,
+                        UUID.fromString(values.courtRoomId), LocalDate.parse(values.hearingDate), values.hearingStartTime);
             }
         }
         
