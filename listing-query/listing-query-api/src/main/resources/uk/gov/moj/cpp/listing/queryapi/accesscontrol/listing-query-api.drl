@@ -77,6 +77,8 @@ rule "Query - API - listing.search.court.list.payload"
   then
     $outcome.setSuccess(true);
 end
+// Keep the groups the same as listing.search.crown.list.payload below: the crown list payload is this payload with
+// more detail, requested by the same users (courtlistpublishing-service asks for it with the publishing user's id).
 rule "Query - API - listing.search.daily.list.payload"
   when
     $outcome: Outcome();
@@ -85,11 +87,12 @@ rule "Query - API - listing.search.daily.list.payload"
   then
     $outcome.setSuccess(true);
 end
+// Keep the groups the same as listing.search.daily.list.payload above.
 rule "Query - API - listing.search.crown.list.payload"
   when
     $outcome: Outcome();
     $action: Action(name == "listing.search.crown.list.payload");
-    eval(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups($action, RuleConstants.LISTING_OFFICERS, RuleConstants.SYSTEM_USERS));
+    eval(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups($action, RuleConstants.LISTING_OFFICERS, RuleConstants.COURT_CLERKS, RuleConstants.LEGAL_ADVISERS, RuleConstants.CROWN_COURT_ADMIN, RuleConstants.COURT_ADMINISTRATORS, RuleConstants.YOTS, RuleConstants.CPS, RuleConstants.NPS, RuleConstants.GROUP_VICTIMS_WITNESS_CARE_ADMIN, RuleConstants.GROUP_POLICE_ADMIN, RuleConstants.COURT_ASSOCIATE, RuleConstants.SYSTEM_USERS));
   then
     $outcome.setSuccess(true);
 end

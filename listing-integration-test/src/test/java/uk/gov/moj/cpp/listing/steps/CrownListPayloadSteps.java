@@ -2,6 +2,8 @@ package uk.gov.moj.cpp.listing.steps;
 
 import static com.jayway.jsonpath.matchers.JsonPathMatchers.withJsonPath;
 import static java.text.MessageFormat.format;
+import static java.util.UUID.randomUUID;
+import static javax.ws.rs.core.Response.Status.FORBIDDEN;
 import static javax.ws.rs.core.Response.Status.OK;
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.is;
@@ -25,6 +27,7 @@ import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDat
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDataJudiciaries;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDataXhibitCourtRoomMappings;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubOrganisationUnit;
+import static uk.gov.moj.cpp.listing.utils.WireMockStubUtils.setupAsUserInGroup;
 
 import uk.gov.justice.services.test.utils.core.http.RequestParams;
 import uk.gov.moj.cpp.listing.it.AbstractIT;
@@ -33,6 +36,7 @@ import uk.gov.moj.cpp.listing.steps.data.HearingsData;
 import uk.gov.moj.cpp.listing.steps.data.UpdatedHearingData;
 
 import java.time.LocalTime;
+import java.util.UUID;
 
 /**
  * Steps for {@code application/vnd.listing.search.crown.list.payload+json}, which is requested from the daily list
@@ -165,12 +169,37 @@ public class CrownListPayloadSteps extends AbstractIT {
                         )));
     }
 
+    /**
+     * The crown list payload is returned to a user who is only in {@code groupName}: courtlistpublishing-service
+     * asks for it with the publishing user's id.
+     */
+    public void verifyCrownListIsReturnedToAUserInGroup(final String publishCourtListType, final String groupName) {
+        final UUID userId = randomUUID();
+        setupAsUserInGroup(userId, groupName);
+        pollWithDelayForJms(request(CROWN_MEDIA_TYPE, publishCourtListType, userId))
+                .until(
+                        status().is(OK),
+                        payload().isJson(withJsonPath("$.courtLists[0].crestCourtSite.courtCentrePostcode", is("SA13 1RU"))));
+    }
+
+    /** The crown list payload is refused to a user who is only in {@code groupName}. */
+    public void verifyCrownListIsRefusedToAUserInGroup(final String publishCourtListType, final String groupName) {
+        final UUID userId = randomUUID();
+        setupAsUserInGroup(userId, groupName);
+        pollWithDefaults(request(CROWN_MEDIA_TYPE, publishCourtListType, userId))
+                .until(status().is(FORBIDDEN));
+    }
+
     private RequestParams request(final String mediaType, final String publishCourtListType) {
+        return request(mediaType, publishCourtListType, getLoggedInUser());
+    }
+
+    private RequestParams request(final String mediaType, final String publishCourtListType, final UUID userId) {
         final String url = String.format("%s/%s", getBaseUri(),
                 format(readConfig().getProperty("listing.search.daily.list.payload"),
                         updatedHearingData.getCourtCentreId(),
                         updatedHearingData.getStartDate(),
                         publishCourtListType));
-        return requestParams(url, mediaType).withHeader(USER_ID, getLoggedInUser()).build();
+        return requestParams(url, mediaType).withHeader(USER_ID, userId).build();
     }
 }
