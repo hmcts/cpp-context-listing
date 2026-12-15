@@ -135,6 +135,7 @@ import uk.gov.justice.listing.events.OffencesToBeAdded;
 import uk.gov.justice.listing.events.OffencesToBeDeleted;
 import uk.gov.justice.listing.events.OffencesToBeUpdated;
 import uk.gov.justice.listing.events.PublicListNoteChangedForHearing;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.StartDateChangedForHearing;
 import uk.gov.justice.listing.events.TrialVacated;
 import uk.gov.justice.listing.events.TypeChangedForHearing;
@@ -4720,9 +4721,9 @@ class ListingCommandHandlerTest {
 
         listingCommandHandler.restoreOffenceOrderingBdf(createEnvelope("listing.command.restore-offence-ordering-bdf", payload));
 
-        final org.mockito.ArgumentCaptor<List> restoredOffences = org.mockito.ArgumentCaptor.forClass(List.class);
-        verify(hearing, times(1)).restoreOffenceOrdering(org.mockito.ArgumentMatchers.eq(hearingId), restoredOffences.capture());
-        final uk.gov.justice.listing.events.RestoredOffences restored = (uk.gov.justice.listing.events.RestoredOffences) restoredOffences.getValue().get(0);
+        final ArgumentCaptor<List> restoredOffences = ArgumentCaptor.forClass(List.class);
+        verify(hearing, times(1)).restoreOffenceOrdering(eq(hearingId), restoredOffences.capture());
+        final RestoredOffences restored = (RestoredOffences) restoredOffences.getValue().get(0);
         assertThat(restored.getCaseId(), is(caseId));
         assertThat(restored.getDefendantId(), is(defendantId));
         assertThat(restored.getOffenceId(), is(offenceId));

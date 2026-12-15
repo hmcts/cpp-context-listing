@@ -76,11 +76,13 @@ import uk.gov.justice.listing.events.Offence;
 import uk.gov.justice.listing.events.OffenceAdded;
 import uk.gov.justice.listing.events.OffenceDeleted;
 import uk.gov.justice.listing.events.OffenceIds;
+import uk.gov.justice.listing.events.OffenceOrderingRestored;
 import uk.gov.justice.listing.events.OffencesRemovedFromExistingAllocatedHearing;
 import uk.gov.justice.listing.events.OffencesRemovedFromExistingUnallocatedHearing;
 import uk.gov.justice.listing.events.OffencesRemovedFromHearing;
 import uk.gov.justice.listing.events.ProsecutionCaseDefendantOffenceIds;
 import uk.gov.justice.listing.events.ProsecutionCaseDefendantOffenceIdsV2;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.SeedingHearing;
 import uk.gov.justice.listing.events.SequencesResetOnHearingDays;
 import uk.gov.justice.listing.events.StartDateChangedForHearing;
@@ -9910,15 +9912,15 @@ class HearingAggregateTest {
         final UUID offenceId = randomUUID();
         applyHearingListedWithOneOffence(caseId, defendantId, offenceId);
 
-        final List<Object> events = hearing.restoreOffenceOrdering(hearingId, java.util.List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
+        final List<Object> events = hearing.restoreOffenceOrdering(hearingId, List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
                 .collect(Collectors.toList());
 
         assertThat(events.size(), is(1));
-        final uk.gov.justice.listing.events.OffenceOrderingRestored restored = (uk.gov.justice.listing.events.OffenceOrderingRestored) events.get(0);
+        final OffenceOrderingRestored restored = (OffenceOrderingRestored) events.get(0);
         assertThat(restored.getHearingId(), is(hearingId));
         assertThat(restored.getRestoredOffences().get(0).getOffenceId(), is(offenceId));
         assertThat(restored.getRestoredOffences().get(0).getOrderIndex(), is(4));
-        final uk.gov.justice.listing.events.Offence stateOffence = hearing.getCurrentHearingEventState().getListedCases().get(0)
+        final Offence stateOffence = hearing.getCurrentHearingEventState().getListedCases().get(0)
                 .getDefendants().get(0).getOffences().get(0);
         assertThat(stateOffence.getOrderIndex(), is(4));
         assertThat(stateOffence.getCount(), is(2));
@@ -9932,15 +9934,54 @@ class HearingAggregateTest {
         final UUID caseId = randomUUID();
         final UUID defendantId = randomUUID();
         final UUID offenceId = randomUUID();
-        applyHearingListedWithOneOffence(caseId, defendantId, offenceId, 0);
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId, null, 0);
 
-        hearing.restoreOffenceOrdering(hearingId, java.util.List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
+        hearing.restoreOffenceOrdering(hearingId, List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
                 .collect(Collectors.toList());
 
-        final uk.gov.justice.listing.events.Offence stateOffence = hearing.getCurrentHearingEventState().getListedCases().get(0)
+        final Offence stateOffence = hearing.getCurrentHearingEventState().getListedCases().get(0)
                 .getDefendants().get(0).getOffences().get(0);
         assertThat(stateOffence.getOrderIndex(), is(4));
         assertThat(stateOffence.getCount(), is(2));
+    }
+
+    @Test
+    void shouldNotOverwriteAnExistingOrderIndexOrPositiveCountInTheAggregateState() {
+        final UUID caseId = randomUUID();
+        final UUID defendantId = randomUUID();
+        final UUID offenceId = randomUUID();
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId, 1, 3);
+
+        final List<Object> events = hearing.restoreOffenceOrdering(hearingId, List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
+                .collect(Collectors.toList());
+
+        assertThat(events.size(), is(1));
+        final Offence stateOffence = hearing.getCurrentHearingEventState().getListedCases().get(0)
+                .getDefendants().get(0).getOffences().get(0);
+        assertThat(stateOffence.getOrderIndex(), is(1));
+        assertThat(stateOffence.getCount(), is(3));
+    }
+
+    @Test
+    void shouldNotRaiseOffenceOrderingRestoredForAnUnknownHearing() {
+        final List<Object> events = hearing.restoreOffenceOrdering(hearingId, List.of(restoredOffence(randomUUID(), randomUUID(), randomUUID(), 4, 2)))
+                .collect(Collectors.toList());
+
+        assertThat(events.size(), is(0));
+    }
+
+    @Test
+    void shouldNotRaiseOffenceOrderingRestoredForADeletedUnallocatedHearing() {
+        final UUID caseId = randomUUID();
+        final UUID defendantId = randomUUID();
+        final UUID offenceId = randomUUID();
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId);
+        hearing.apply(UnallocatedHearingDeleted.unallocatedHearingDeleted().withHearingId(hearingId).build());
+
+        final List<Object> events = hearing.restoreOffenceOrdering(hearingId, List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
+                .collect(Collectors.toList());
+
+        assertThat(events.size(), is(0));
     }
 
     @Test
@@ -9951,7 +9992,7 @@ class HearingAggregateTest {
         applyHearingListedWithOneOffence(caseId, defendantId, offenceId);
         hearing.apply(HearingMarkedAsDuplicate.hearingMarkedAsDuplicate().withHearingId(hearingId).build());
 
-        final List<Object> events = hearing.restoreOffenceOrdering(hearingId, java.util.List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
+        final List<Object> events = hearing.restoreOffenceOrdering(hearingId, List.of(restoredOffence(caseId, defendantId, offenceId, 4, 2)))
                 .collect(Collectors.toList());
 
         assertThat(events.size(), is(0));
@@ -9965,10 +10006,11 @@ class HearingAggregateTest {
     }
 
     private void applyHearingListedWithOneOffence(final UUID caseId, final UUID defendantId, final UUID offenceId) {
-        applyHearingListedWithOneOffence(caseId, defendantId, offenceId, null);
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId, null, null);
     }
 
-    private void applyHearingListedWithOneOffence(final UUID caseId, final UUID defendantId, final UUID offenceId, final Integer count) {
+    private void applyHearingListedWithOneOffence(final UUID caseId, final UUID defendantId, final UUID offenceId,
+                                                  final Integer orderIndex, final Integer count) {
         hearing.apply(HearingListed.hearingListed()
                 .withHearing(uk.gov.justice.listing.events.Hearing.hearing()
                         .withId(hearingId)
@@ -9981,8 +10023,9 @@ class HearingAggregateTest {
                                 .withCaseIdentifier(CaseIdentifier.caseIdentifier().withCaseReference("caseReference").build())
                                 .withDefendants(new ArrayList<>(asList(uk.gov.justice.listing.events.Defendant.defendant()
                                         .withId(defendantId)
-                                        .withOffences(new ArrayList<>(asList(uk.gov.justice.listing.events.Offence.offence()
+                                        .withOffences(new ArrayList<>(asList(Offence.offence()
                                                 .withId(offenceId)
+                                                .withOrderIndex(orderIndex)
                                                 .withCount(count)
                                                 .build())))
                                         .build())))
@@ -9991,9 +10034,9 @@ class HearingAggregateTest {
                 .build());
     }
 
-    private static uk.gov.justice.listing.events.RestoredOffences restoredOffence(final UUID caseId, final UUID defendantId, final UUID offenceId,
+    private static RestoredOffences restoredOffence(final UUID caseId, final UUID defendantId, final UUID offenceId,
                                                                                    final int orderIndex, final int count) {
-        return uk.gov.justice.listing.events.RestoredOffences.restoredOffences()
+        return RestoredOffences.restoredOffences()
                 .withCaseId(caseId)
                 .withDefendantId(defendantId)
                 .withOffenceId(offenceId)

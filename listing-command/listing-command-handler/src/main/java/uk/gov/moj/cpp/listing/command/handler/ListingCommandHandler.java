@@ -95,6 +95,7 @@ import uk.gov.justice.listing.event.PublishCourtListExportSuccessful;
 import uk.gov.justice.listing.event.PublishedCourtListStored;
 import uk.gov.justice.listing.events.HearingDayCourtSchedule;
 import uk.gov.justice.listing.events.ListedCase;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.UpdateHearingAddCaseBdf;
 import uk.gov.justice.services.common.converter.JsonObjectToObjectConverter;
 import uk.gov.justice.services.common.converter.ObjectToJsonObjectConverter;
@@ -1696,8 +1697,8 @@ public class ListingCommandHandler {
     public void restoreOffenceOrderingBdf(final JsonEnvelope command) throws EventStreamException {
         final RestoreOffenceOrderingBdf restoreOffenceOrderingBdf = jsonObjectConverter.convert(command.payloadAsJsonObject(), RestoreOffenceOrderingBdf.class);
         final UUID hearingId = restoreOffenceOrderingBdf.getHearingId();
-        final List<uk.gov.justice.listing.events.RestoredOffences> restoredOffences = restoreOffenceOrderingBdf.getRestoredOffences().stream()
-                .map(restored -> uk.gov.justice.listing.events.RestoredOffences.restoredOffences()
+        final List<RestoredOffences> restoredOffences = restoreOffenceOrderingBdf.getRestoredOffences().stream()
+                .map(restored -> RestoredOffences.restoredOffences()
                         .withCaseId(restored.getCaseId())
                         .withDefendantId(restored.getDefendantId())
                         .withOffenceId(restored.getOffenceId())

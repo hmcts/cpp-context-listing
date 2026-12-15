@@ -3,6 +3,7 @@ package uk.gov.moj.cpp.listing.event.listener;
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 import static java.util.Optional.of;
+import static uk.gov.moj.cpp.listing.domain.event.CourtToEventConverter.fillMissingOffenceOrdering;
 import static uk.gov.moj.cpp.listing.event.util.ReportingRestrictionHelper.dedupAllReportingRestrictions;
 import static uk.gov.moj.cpp.listing.event.util.ReportingRestrictionHelper.dedupReportingRestrictions;
 import static uk.gov.moj.cpp.listing.persistence.repository.JsonEntityFinder.using;
@@ -19,11 +20,11 @@ import uk.gov.justice.services.core.annotation.Component;
 import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.messaging.Envelope;
+import uk.gov.moj.cpp.listing.domain.event.CourtToEventConverter;
 import uk.gov.moj.cpp.listing.event.service.HearingSearchSyncService;
 import uk.gov.moj.cpp.listing.persistence.repository.HearingRepository;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -32,10 +33,14 @@ import javax.inject.Inject;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.google.common.collect.Iterables;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @SuppressWarnings("PMD.NullAssignment")
 @ServiceComponent(Component.EVENT_LISTENER)
 public class DefendantOffencesEventListener {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(DefendantOffencesEventListener.class);
 
     private static final String LISTED_CASES_FIELD = "listedCases";
 
@@ -112,67 +117,27 @@ public class DefendantOffencesEventListener {
     }
 
     /**
-     * LPT-2698 BDF: restores orderIndex/count wiped from stored offences. Only fills values that are
-     * missing — never overwrites, never reorders. Offences not on the hearing are ignored.
+     * LPT-2698 BDF: fills the orderIndex and count that stored offences lost, using the rule in
+     * {@link CourtToEventConverter#fillMissingOffenceOrdering}. Offences not on the hearing are ignored.
      */
     @Handles("listing.events.offence-ordering-restored")
     public void offenceOrderingRestored(final Envelope<OffenceOrderingRestored> event) {
         final OffenceOrderingRestored offenceOrderingRestored = event.payload();
         final UUID hearingId = offenceOrderingRestored.getHearingId();
+        final List<RestoredOffences> restoredOffences = offenceOrderingRestored.getRestoredOffences();
 
         if (nonNull(hearingRepository.findBy(hearingId))) {
             using(hearingRepository)
                     .find(hearingId)
-                    .putSubList(LISTED_CASES_FIELD, LISTED_CASE_TYPE, getRestoredOffenceOrderingFunction(offenceOrderingRestored.getRestoredOffences()))
+                    .putSubList(LISTED_CASES_FIELD, LISTED_CASE_TYPE, (final List<ListedCase> cases) -> {
+                        final int matched = fillMissingOffenceOrdering(cases, restoredOffences);
+                        LOGGER.info("LPT-2698 hearing {}: {} of {} restored offences found on the hearing", hearingId, matched, restoredOffences.size());
+                        return cases;
+                    })
                     .save();
+        } else {
+            LOGGER.info("LPT-2698 hearing {}: not in the view store, {} restored offences ignored", hearingId, restoredOffences.size());
         }
-    }
-
-    private Function<List<ListedCase>, List<ListedCase>> getRestoredOffenceOrderingFunction(final List<RestoredOffences> restoredOffences) {
-        return cases -> restoreOffenceOrdering(cases, restoredOffences);
-    }
-
-    private static List<ListedCase> restoreOffenceOrdering(final List<ListedCase> listedCases, final List<RestoredOffences> restoredOffences) {
-        listedCases.forEach(listedCase -> listedCase.getDefendants().forEach(defendant ->
-                defendant.getOffences().replaceAll(offence -> restoredOffences.stream()
-                        .filter(restored -> restored.getCaseId().equals(listedCase.getId())
-                                && restored.getDefendantId().equals(defendant.getId())
-                                && restored.getOffenceId().equals(offence.getId()))
-                        .findFirst()
-                        .map(restored -> withMissingOrderingFilled(offence, restored))
-                        .orElse(offence))));
-        return listedCases;
-    }
-
-    private static Offence withMissingOrderingFilled(final Offence offence, final RestoredOffences restored) {
-        final Integer orderIndex = nonNull(offence.getOrderIndex()) ? offence.getOrderIndex() : restored.getOrderIndex();
-        final Integer count = filledCount(offence.getCount(), restored.getCount());
-        if (Objects.equals(orderIndex, offence.getOrderIndex()) && Objects.equals(count, offence.getCount())) {
-            return offence;
-        }
-        return Offence.offence()
-                .withValuesFrom(offence)
-                .withOrderIndex(orderIndex)
-                .withCount(count)
-                .build();
-    }
-
-    /**
-     * OffenceOrdering treats a count of 0 like no count, so 0 is a gap as well as null: a positive
-     * restored count fills it. A positive stored count is never replaced.
-     */
-    private static Integer filledCount(final Integer stored, final Integer restored) {
-        if (isPositive(stored)) {
-            return stored;
-        }
-        if (isPositive(restored)) {
-            return restored;
-        }
-        return nonNull(stored) ? stored : restored;
-    }
-
-    private static boolean isPositive(final Integer value) {
-        return nonNull(value) && value > 0;
     }
 
     private Function<List<ListedCase>, List<ListedCase>> getAddedListedCaseFunction(UUID caseId, UUID defendantId, Offence offence) {

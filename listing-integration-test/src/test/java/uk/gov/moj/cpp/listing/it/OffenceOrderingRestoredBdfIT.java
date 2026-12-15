@@ -62,6 +62,8 @@ class OffenceOrderingRestoredBdfIT extends AbstractIT {
         steps.whenCaseIsSubmittedForListing();
         steps.verifyHearingListedFromAPIWithJmsDelay(UNALLOCATED);
         final UUID hearingId = hearings.getHearingData().get(0).getId();
+        final String listedHearing = pollForHearingUntilOrderIndex(hearingId, hearings, keptOrdering, 5);
+        assertThat(JsonPath.read(listedHearing, offencePath(hearings, keptOrdering) + ".count"), contains(0));
 
         final Response response = restClient.postCommand(
                 String.format("%s/%s", getBaseUri(), format(readConfig().getProperty("listing.update-related-hearing"), hearingId.toString())),

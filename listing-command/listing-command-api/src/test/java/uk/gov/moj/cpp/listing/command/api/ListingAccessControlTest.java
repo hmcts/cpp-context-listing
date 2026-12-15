@@ -229,6 +229,26 @@ public class ListingAccessControlTest extends BaseDroolsAccessControlTest {
     }
 
     @Test
+    public void shouldAllowSystemUserToRestoreOffenceOrdering() {
+        final Action action = createActionFor("listing.restore-offence-ordering-bdf");
+        given(userAndGroupProvider.isSystemUser(action)).willReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+
+        assertSuccessfulOutcome(results);
+    }
+
+    @Test
+    public void shouldNotAllowNonSystemUserToRestoreOffenceOrdering() {
+        final Action action = createActionFor("listing.restore-offence-ordering-bdf");
+        given(userAndGroupProvider.isSystemUser(action)).willReturn(false);
+
+        final ExecutionResults results = executeRulesWith(action);
+
+        assertFailureOutcome(results);
+    }
+
+    @Test
     public void shouldAllowSystemUserToCourtListRequestExport() {
         final Action action = createActionFor(ACTION_COURT_LIST_REQUEST_EXPORT);
         given(userAndGroupProvider.isSystemUser(action)).willReturn(true);

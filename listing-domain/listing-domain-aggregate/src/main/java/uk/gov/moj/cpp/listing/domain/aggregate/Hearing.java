@@ -53,6 +53,7 @@ import static uk.gov.moj.cpp.listing.domain.aggregate.HearingDaysCalculator.calc
 import static uk.gov.moj.cpp.listing.domain.aggregate.HearingDaysCalculator.calculateNewNonDefaultDaysForUnscheduled;
 import static uk.gov.moj.cpp.listing.domain.aggregate.NewDomainToEventConverter.updateEventDefendant;
 import static uk.gov.moj.cpp.listing.domain.event.CourtToEventConverter.buildListedCase;
+import static uk.gov.moj.cpp.listing.domain.event.CourtToEventConverter.fillMissingOffenceOrdering;
 import static uk.gov.moj.cpp.listing.domain.utils.HearingUtil.getAdjustedDuration;
 
 import uk.gov.justice.core.courts.CourtCentre;
@@ -3704,11 +3705,13 @@ public class Hearing implements Aggregate {
 
     /**
      * LPT-2698 BDF: restore orderIndex/count (taken from progression) on offences that lost them.
-     * Nothing for a deleted or duplicate hearing or an empty list. Which offences are actually on the
-     * hearing is decided by the listener, which ignores unknown ones.
+     * Nothing for an unknown, deleted or duplicate hearing, or an empty list, so a wrong hearing id
+     * never creates a stream. The event carries the restored offences as sent; the aggregate state
+     * and the view store both apply them with CourtToEventConverter.fillMissingOffenceOrdering, which
+     * ignores offences that are not on the hearing.
      */
     public Stream<Object> restoreOffenceOrdering(final UUID hearingId, final List<RestoredOffences> restoredOffences) {
-        if (this.duplicate || this.deleted || isEmpty(restoredOffences)) {
+        if (this.duplicate || this.deleted || isNull(this.hearingId) || isEmpty(restoredOffences)) {
             return Stream.empty();
         }
         return apply(Stream.of(OffenceOrderingRestored.offenceOrderingRestored()
@@ -3718,46 +3721,9 @@ public class Hearing implements Aggregate {
     }
 
     private void onOffenceOrderingRestored(final OffenceOrderingRestored offenceOrderingRestored) {
-        if (isNull(this.currentHearingEventState) || isNull(this.currentHearingEventState.getListedCases())) {
-            return;
+        if (nonNull(this.currentHearingEventState)) {
+            fillMissingOffenceOrdering(this.currentHearingEventState.getListedCases(), offenceOrderingRestored.getRestoredOffences());
         }
-        offenceOrderingRestored.getRestoredOffences().forEach(restored -> this.currentHearingEventState.getListedCases().stream()
-                .filter(listedCase -> listedCase.getId().equals(restored.getCaseId()))
-                .flatMap(listedCase -> listedCase.getDefendants().stream())
-                .filter(defendant -> defendant.getId().equals(restored.getDefendantId()))
-                .forEach(defendant -> defendant.getOffences().replaceAll(offence ->
-                        offence.getId().equals(restored.getOffenceId()) ? withMissingOrderingFilled(offence, restored) : offence)));
-    }
-
-    private static Offence withMissingOrderingFilled(final Offence offence, final RestoredOffences restored) {
-        final Integer orderIndex = nonNull(offence.getOrderIndex()) ? offence.getOrderIndex() : restored.getOrderIndex();
-        final Integer count = filledCount(offence.getCount(), restored.getCount());
-        if (Objects.equals(orderIndex, offence.getOrderIndex()) && Objects.equals(count, offence.getCount())) {
-            return offence;
-        }
-        return Offence.offence()
-                .withValuesFrom(offence)
-                .withOrderIndex(orderIndex)
-                .withCount(count)
-                .build();
-    }
-
-    /**
-     * OffenceOrdering treats a count of 0 like no count, so 0 is a gap as well as null: a positive
-     * restored count fills it. A positive stored count is never replaced.
-     */
-    private static Integer filledCount(final Integer stored, final Integer restored) {
-        if (isPositive(stored)) {
-            return stored;
-        }
-        if (isPositive(restored)) {
-            return restored;
-        }
-        return nonNull(stored) ? stored : restored;
-    }
-
-    private static boolean isPositive(final Integer value) {
-        return nonNull(value) && value > 0;
     }
 
     public Stream<Object> raiseHearingDaysWithoutCourtCentreCorrected(final UUID hearingId, final List<uk.gov.justice.listing.events.HearingDay> hearingDays) {

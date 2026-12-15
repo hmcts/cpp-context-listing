@@ -22,13 +22,17 @@ import uk.gov.justice.listing.events.ListedCase;
 import uk.gov.justice.listing.events.Marker;
 import uk.gov.justice.listing.events.Offence;
 import uk.gov.justice.listing.events.Prosecutor;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.SeedingHearing;
 import uk.gov.justice.listing.events.StatementOfOffence;
 import uk.gov.moj.cpp.listing.domain.HearingLanguageNeeds;
 import uk.gov.moj.cpp.listing.domain.ReportingRestriction;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -446,6 +450,62 @@ public class CourtToEventConverter {
                     .build();
         }
         return null;
+    }
+
+    /**
+     * LPT-2698 BDF, shared by the Hearing aggregate and the view-store listener so both apply the
+     * same rule. On each stored offence named by a restored offence (matched on case, defendant and
+     * offence id), fills orderIndex where it is null, and count where it is null, or 0 with a
+     * positive restored count (OffenceOrdering treats 0 as no count). Nothing is added, removed or
+     * reordered, and no other value changes. When an offence is named twice, the first entry wins.
+     *
+     * @return how many stored offences were named by a restored offence
+     */
+    public static int fillMissingOffenceOrdering(final List<ListedCase> listedCases, final List<RestoredOffences> restoredOffences) {
+        if (isNull(listedCases) || isNull(restoredOffences)) {
+            return 0;
+        }
+        final Map<List<UUID>, RestoredOffences> restoredByOffence = new HashMap<>();
+        restoredOffences.forEach(restored -> restoredByOffence.putIfAbsent(
+                offenceKey(restored.getCaseId(), restored.getDefendantId(), restored.getOffenceId()), restored));
+
+        int matched = 0;
+        for (final ListedCase listedCase : listedCases) {
+            for (final Defendant defendant : ofNullable(listedCase.getDefendants()).orElse(emptyList())) {
+                final List<Offence> offences = ofNullable(defendant.getOffences()).orElse(emptyList());
+                for (int i = 0; i < offences.size(); i++) {
+                    final Offence offence = offences.get(i);
+                    final RestoredOffences restored = restoredByOffence.get(offenceKey(listedCase.getId(), defendant.getId(), offence.getId()));
+                    if (nonNull(restored)) {
+                        offences.set(i, withMissingOrderingFilled(offence, restored));
+                        matched++;
+                    }
+                }
+            }
+        }
+        return matched;
+    }
+
+    private static List<UUID> offenceKey(final UUID caseId, final UUID defendantId, final UUID offenceId) {
+        return Arrays.asList(caseId, defendantId, offenceId);
+    }
+
+    private static Offence withMissingOrderingFilled(final Offence offence, final RestoredOffences restored) {
+        return Offence.offence()
+                .withValuesFrom(offence)
+                .withOrderIndex(nonNull(offence.getOrderIndex()) ? offence.getOrderIndex() : restored.getOrderIndex())
+                .withCount(filledCount(offence.getCount(), restored.getCount()))
+                .build();
+    }
+
+    private static Integer filledCount(final Integer stored, final Integer restored) {
+        if (isNull(stored)) {
+            return restored;
+        }
+        if (stored == 0 && nonNull(restored) && restored > 0) {
+            return restored;
+        }
+        return stored;
     }
 
 }
