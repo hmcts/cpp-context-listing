@@ -95,8 +95,6 @@ import uk.gov.justice.listing.events.HearingDaysCancelled;
 import uk.gov.justice.listing.events.HearingDaysChangedForHearing;
 import uk.gov.justice.listing.events.HearingDaysSequenced;
 import uk.gov.justice.listing.events.HearingDaysWithoutCourtCentreCorrected;
-import uk.gov.justice.listing.events.OffenceOrderingRestored;
-import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.HearingDeleted;
 import uk.gov.justice.listing.events.HearingLanguageChangedForHearing;
 import uk.gov.justice.listing.events.HearingListed;
@@ -129,6 +127,7 @@ import uk.gov.justice.listing.events.NonSittingDaysChangedForHearing;
 import uk.gov.justice.listing.events.Offence;
 import uk.gov.justice.listing.events.OffenceAdded;
 import uk.gov.justice.listing.events.OffenceDeleted;
+import uk.gov.justice.listing.events.OffenceOrderingRestored;
 import uk.gov.justice.listing.events.OffenceUpdated;
 import uk.gov.justice.listing.events.OffencesRemovedFromExistingAllocatedHearing;
 import uk.gov.justice.listing.events.OffencesRemovedFromExistingUnallocatedHearing;
@@ -137,6 +136,7 @@ import uk.gov.justice.listing.events.ProsecutionCaseDefendantOffenceIdsV2;
 import uk.gov.justice.listing.events.ProsecutionCases;
 import uk.gov.justice.listing.events.PublicListNoteChangedForHearing;
 import uk.gov.justice.listing.events.PublicListNoteRemovedFromHearing;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.SequencesResetOnHearingDays;
 import uk.gov.justice.listing.events.StartDateChangedForHearing;
 import uk.gov.justice.listing.events.StartDateRemovedForHearing;
@@ -3710,12 +3710,12 @@ public class Hearing implements Aggregate {
      * and the view store both apply them with CourtToEventConverter.fillMissingOffenceOrdering, which
      * ignores offences that are not on the hearing.
      */
-    public Stream<Object> restoreOffenceOrdering(final UUID hearingId, final List<RestoredOffences> restoredOffences) {
+    public Stream<Object> restoreOffenceOrdering(final List<RestoredOffences> restoredOffences) {
         if (this.duplicate || this.deleted || isNull(this.hearingId) || isEmpty(restoredOffences)) {
             return Stream.empty();
         }
         return apply(Stream.of(OffenceOrderingRestored.offenceOrderingRestored()
-                .withHearingId(hearingId)
+                .withHearingId(this.hearingId)
                 .withRestoredOffences(restoredOffences)
                 .build()));
     }

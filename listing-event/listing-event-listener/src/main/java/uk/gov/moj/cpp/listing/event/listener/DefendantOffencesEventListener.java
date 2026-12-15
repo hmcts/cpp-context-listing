@@ -20,7 +20,6 @@ import uk.gov.justice.services.core.annotation.Component;
 import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.messaging.Envelope;
-import uk.gov.moj.cpp.listing.domain.event.CourtToEventConverter;
 import uk.gov.moj.cpp.listing.event.service.HearingSearchSyncService;
 import uk.gov.moj.cpp.listing.persistence.repository.HearingRepository;
 
@@ -118,7 +117,7 @@ public class DefendantOffencesEventListener {
 
     /**
      * LPT-2698 BDF: fills the orderIndex and count that stored offences lost, using the rule in
-     * {@link CourtToEventConverter#fillMissingOffenceOrdering}. Offences not on the hearing are ignored.
+     * CourtToEventConverter.fillMissingOffenceOrdering. Offences not on the hearing are ignored.
      */
     @Handles("listing.events.offence-ordering-restored")
     public void offenceOrderingRestored(final Envelope<OffenceOrderingRestored> event) {
@@ -131,7 +130,7 @@ public class DefendantOffencesEventListener {
                     .find(hearingId)
                     .putSubList(LISTED_CASES_FIELD, LISTED_CASE_TYPE, (final List<ListedCase> cases) -> {
                         final int matched = fillMissingOffenceOrdering(cases, restoredOffences);
-                        LOGGER.info("LPT-2698 hearing {}: {} of {} restored offences found on the hearing", hearingId, matched, restoredOffences.size());
+                        LOGGER.info("LPT-2698 hearing {}: {} stored offences matched, {} restored offences sent", hearingId, matched, restoredOffences.size());
                         return cases;
                     })
                     .save();

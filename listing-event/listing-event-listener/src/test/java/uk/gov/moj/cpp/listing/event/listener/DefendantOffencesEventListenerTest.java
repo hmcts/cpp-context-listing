@@ -536,64 +536,6 @@ public class DefendantOffencesEventListenerTest {
     }
 
     @Test
-    public void shouldNotOverwriteAnExistingOrderIndexOrCountWhenOffenceOrderingIsRestored() throws Exception {
-        givenStoredListedCases(storedListedCases(1, 3));
-
-        defendantOffencesEventListener.offenceOrderingRestored(offenceOrderingRestored(OFFENCE_ID, 4, 2));
-
-        final JsonNode savedOffence = savedOffence();
-        assertThat(savedOffence.path("orderIndex").asInt(-1), equalTo(1));
-        assertThat(savedOffence.path("count").asInt(-1), equalTo(3));
-    }
-
-    /**
-     * OffenceOrdering treats count 0 like no count, so a stored 0 is filled by a positive count.
-     */
-    @Test
-    public void shouldFillAZeroCountWithAPositiveRestoredCount() throws Exception {
-        givenStoredListedCases(storedListedCases(1, 0));
-
-        defendantOffencesEventListener.offenceOrderingRestored(offenceOrderingRestored(OFFENCE_ID, 4, 2));
-
-        final JsonNode savedOffence = savedOffence();
-        assertThat(savedOffence.path("orderIndex").asInt(-1), equalTo(1));
-        assertThat(savedOffence.path("count").asInt(-1), equalTo(2));
-    }
-
-    @Test
-    public void shouldKeepAZeroCountWhenTheRestoredOffenceHasNoCount() throws Exception {
-        givenStoredListedCases(storedListedCases(null, 0));
-
-        defendantOffencesEventListener.offenceOrderingRestored(offenceOrderingRestored(OFFENCE_ID, 4, null));
-
-        final JsonNode savedOffence = savedOffence();
-        assertThat(savedOffence.path("orderIndex").asInt(-1), equalTo(4));
-        assertThat(savedOffence.path("count").asInt(-1), equalTo(0));
-    }
-
-    @Test
-    public void shouldFillAMissingCountWithARestoredZero() throws Exception {
-        givenStoredListedCases(storedListedCases(null, null));
-
-        defendantOffencesEventListener.offenceOrderingRestored(offenceOrderingRestored(OFFENCE_ID, 4, 0));
-
-        final JsonNode savedOffence = savedOffence();
-        assertThat(savedOffence.path("orderIndex").asInt(-1), equalTo(4));
-        assertThat(savedOffence.path("count").asInt(-1), equalTo(0));
-    }
-
-    @Test
-    public void shouldIgnoreARestoredOffenceThatIsNotOnTheHearing() throws Exception {
-        givenStoredListedCases(storedListedCases(null, null));
-
-        defendantOffencesEventListener.offenceOrderingRestored(offenceOrderingRestored(randomUUID(), 4, 2));
-
-        final JsonNode savedOffence = savedOffence();
-        assertThat(savedOffence.has("orderIndex"), equalTo(false));
-        assertThat(savedOffence.has("count"), equalTo(false));
-    }
-
-    @Test
     public void shouldDoNothingWhenTheHearingIsNotInTheViewStore() {
         given(hearingRepository.findBy(HEARING_ID)).willReturn(null);
 

@@ -6,6 +6,7 @@ import static java.util.UUID.randomUUID;
 import static javax.ws.rs.core.Response.Status.ACCEPTED;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static uk.gov.justice.services.common.http.HeaderConstants.USER_ID;
@@ -64,9 +65,11 @@ class OffenceOrderingRestoredBdfIT extends AbstractIT {
         final UUID hearingId = hearings.getHearingData().get(0).getId();
         final String listedHearing = pollForHearingUntilOrderIndex(hearingId, hearings, keptOrdering, 5);
         assertThat(JsonPath.read(listedHearing, offencePath(hearings, keptOrdering) + ".count"), contains(0));
+        assertThat(JsonPath.read(listedHearing, offencePath(hearings, lostOrdering) + ".orderIndex"), empty());
+        assertThat(JsonPath.read(listedHearing, offencePath(hearings, lostOrdering) + ".count"), empty());
 
         final Response response = restClient.postCommand(
-                String.format("%s/%s", getBaseUri(), format(readConfig().getProperty("listing.update-related-hearing"), hearingId.toString())),
+                String.format("%s/%s", getBaseUri(), format(readConfig().getProperty("listing.restore-offence-ordering-bdf"), hearingId.toString())),
                 MEDIA_TYPE_RESTORE_OFFENCE_ORDERING_BDF,
                 createObjectBuilder().add("restoredOffences", createArrayBuilder()
                         .add(restoredOffence(hearings, lostOrdering, 2, 0))

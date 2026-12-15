@@ -36,7 +36,6 @@ import uk.gov.justice.core.courts.ProsecutionCase;
 import uk.gov.justice.core.courts.UpdateCaseMarkersCommand;
 import uk.gov.justice.core.courts.UpdateCaseMarkersToHearingCommand;
 import uk.gov.justice.listing.commands.CourtCentreDetails;
-import uk.gov.justice.listing.commands.RestoreOffenceOrderingBdf;
 import uk.gov.justice.listing.commands.CourtListRequestExport;
 import uk.gov.justice.listing.commands.Defendant;
 import uk.gov.justice.listing.commands.HearingListingNeeds;
@@ -95,7 +94,7 @@ import uk.gov.justice.listing.event.PublishCourtListExportSuccessful;
 import uk.gov.justice.listing.event.PublishedCourtListStored;
 import uk.gov.justice.listing.events.HearingDayCourtSchedule;
 import uk.gov.justice.listing.events.ListedCase;
-import uk.gov.justice.listing.events.RestoredOffences;
+import uk.gov.justice.listing.events.OffenceOrderingRestored;
 import uk.gov.justice.listing.events.UpdateHearingAddCaseBdf;
 import uk.gov.justice.services.common.converter.JsonObjectToObjectConverter;
 import uk.gov.justice.services.common.converter.ObjectToJsonObjectConverter;
@@ -1695,18 +1694,9 @@ public class ListingCommandHandler {
      */
     @Handles("listing.command.restore-offence-ordering-bdf")
     public void restoreOffenceOrderingBdf(final JsonEnvelope command) throws EventStreamException {
-        final RestoreOffenceOrderingBdf restoreOffenceOrderingBdf = jsonObjectConverter.convert(command.payloadAsJsonObject(), RestoreOffenceOrderingBdf.class);
-        final UUID hearingId = restoreOffenceOrderingBdf.getHearingId();
-        final List<RestoredOffences> restoredOffences = restoreOffenceOrderingBdf.getRestoredOffences().stream()
-                .map(restored -> RestoredOffences.restoredOffences()
-                        .withCaseId(restored.getCaseId())
-                        .withDefendantId(restored.getDefendantId())
-                        .withOffenceId(restored.getOffenceId())
-                        .withOrderIndex(restored.getOrderIndex())
-                        .withCount(restored.getCount())
-                        .build())
-                .collect(toList());
-        updateHearingEventStream(command, hearingId, (Hearing hearing) -> hearing.restoreOffenceOrdering(hearingId, restoredOffences));
+        // the command payload {hearingId, restoredOffences} has the event's shape
+        final OffenceOrderingRestored restore = jsonObjectConverter.convert(command.payloadAsJsonObject(), OffenceOrderingRestored.class);
+        updateHearingEventStream(command, restore.getHearingId(), (Hearing hearing) -> hearing.restoreOffenceOrdering(restore.getRestoredOffences()));
     }
 
     @Handles("listing.command.update-hearing-add-case-bdf")

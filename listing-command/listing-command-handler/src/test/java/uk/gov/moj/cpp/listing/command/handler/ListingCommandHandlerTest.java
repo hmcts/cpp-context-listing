@@ -4721,8 +4721,9 @@ class ListingCommandHandlerTest {
 
         listingCommandHandler.restoreOffenceOrderingBdf(createEnvelope("listing.command.restore-offence-ordering-bdf", payload));
 
+        verify(eventSource).getStreamById(hearingId);
         final ArgumentCaptor<List> restoredOffences = ArgumentCaptor.forClass(List.class);
-        verify(hearing, times(1)).restoreOffenceOrdering(eq(hearingId), restoredOffences.capture());
+        verify(hearing, times(1)).restoreOffenceOrdering(restoredOffences.capture());
         final RestoredOffences restored = (RestoredOffences) restoredOffences.getValue().get(0);
         assertThat(restored.getCaseId(), is(caseId));
         assertThat(restored.getDefendantId(), is(defendantId));
