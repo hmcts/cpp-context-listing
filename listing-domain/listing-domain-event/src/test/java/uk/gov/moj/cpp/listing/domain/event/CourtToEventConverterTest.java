@@ -25,10 +25,12 @@ import uk.gov.justice.core.courts.ReportingRestriction;
 import uk.gov.justice.core.courts.SeedingHearing;
 import uk.gov.justice.listing.events.CaseIdentifier;
 import uk.gov.justice.listing.events.ListedCase;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.StatementOfOffence;
 
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -464,6 +466,127 @@ public class CourtToEventConverterTest {
                 .withSeedingHearingId(SEEDING_HEARING_ID)
                 .withJurisdictionType(JurisdictionType.CROWN)
                 .withSittingDay(SITTING_DAY)
+                .build();
+    }
+
+    // LPT-2698 BDF: fillMissingOffenceOrdering
+
+    @Test
+    public void shouldFillOrderIndexAndCountByTheRule() {
+        // stored orderIndex, stored count, restored count, expected count; restored orderIndex is always 4
+        final Integer[][] rows = {
+                {null, null, 2, 2},
+                {null, null, 0, 0},
+                {null, null, null, null},
+                {null, 0, 2, 2},
+                {null, 0, null, 0},
+                {null, 0, 0, 0},
+                {null, 3, 2, 3},
+                {null, -1, 2, -1},
+                {1, null, 2, 2},
+                {1, 0, 2, 2},
+                {1, 3, 2, 3}
+        };
+        for (final Integer[] row : rows) {
+            final UUID caseId = UUID.randomUUID();
+            final UUID defendantId = UUID.randomUUID();
+            final UUID offenceId = UUID.randomUUID();
+            final List<ListedCase> listedCases = listedCases(listedCase(caseId, defendant(defendantId, offence(offenceId, row[0], row[1]))));
+
+            final int matched = CourtToEventConverter.fillMissingOffenceOrdering(listedCases, Arrays.asList(restored(caseId, defendantId, offenceId, 4, row[2])));
+
+            final String rowText = Arrays.toString(row);
+            final uk.gov.justice.listing.events.Offence filled = listedCases.get(0).getDefendants().get(0).getOffences().get(0);
+            assertThat(rowText, matched, is(1));
+            assertThat(rowText, filled.getOrderIndex(), is(row[0] == null ? 4 : row[0]));
+            assertThat(rowText, filled.getCount(), is(row[3]));
+            assertThat(rowText, filled.getOffenceCode(), is("CODE-" + offenceId));
+        }
+    }
+
+    @Test
+    public void shouldOnlyChangeTheNamedOffence() {
+        final UUID caseA = UUID.randomUUID();
+        final UUID caseB = UUID.randomUUID();
+        final UUID defendant1 = UUID.randomUUID();
+        final UUID defendant2 = UUID.randomUUID();
+        final UUID target = UUID.randomUUID();
+        final UUID sibling = UUID.randomUUID();
+        // the target id also appears under another defendant and under another case: only (caseA, defendant1, target) is named
+        final List<ListedCase> listedCases = listedCases(
+                listedCase(caseA,
+                        defendant(defendant1, offence(target, null, null), offence(sibling, null, null)),
+                        defendant(defendant2, offence(target, null, null))),
+                listedCase(caseB, defendant(defendant1, offence(target, null, null))));
+        final List<ListedCase> before = listedCases(
+                listedCase(caseA,
+                        defendant(defendant1, offence(target, null, null), offence(sibling, null, null)),
+                        defendant(defendant2, offence(target, null, null))),
+                listedCase(caseB, defendant(defendant1, offence(target, null, null))));
+
+        final int matched = CourtToEventConverter.fillMissingOffenceOrdering(listedCases, Arrays.asList(restored(caseA, defendant1, target, 4, 2)));
+
+        assertThat(matched, is(1));
+        assertThat(listedCases.get(0).getDefendants().get(0).getOffences().get(0).getOrderIndex(), is(4));
+        assertThat(listedCases.get(0).getDefendants().get(0).getOffences().get(0).getCount(), is(2));
+        assertThat(listedCases.get(0).getDefendants().get(0).getOffences().size(), is(2));
+        assertThat(listedCases.get(0).getDefendants().get(0).getOffences().get(1), is(before.get(0).getDefendants().get(0).getOffences().get(1)));
+        assertThat(listedCases.get(0).getDefendants().get(1), is(before.get(0).getDefendants().get(1)));
+        assertThat(listedCases.get(1), is(before.get(1)));
+    }
+
+    @Test
+    public void shouldUseTheFirstEntryWhenAnOffenceIsNamedTwice() {
+        final UUID caseId = UUID.randomUUID();
+        final UUID defendantId = UUID.randomUUID();
+        final UUID offenceId = UUID.randomUUID();
+        final List<ListedCase> listedCases = listedCases(listedCase(caseId, defendant(defendantId, offence(offenceId, null, null))));
+
+        final int matched = CourtToEventConverter.fillMissingOffenceOrdering(listedCases,
+                Arrays.asList(restored(caseId, defendantId, offenceId, 1, null), restored(caseId, defendantId, offenceId, 2, 3)));
+
+        final uk.gov.justice.listing.events.Offence filled = listedCases.get(0).getDefendants().get(0).getOffences().get(0);
+        assertThat(matched, is(1));
+        assertThat(filled.getOrderIndex(), is(1));
+        assertThat(filled.getCount(), is(nullValue()));
+    }
+
+    @Test
+    public void shouldIgnoreUnknownOffencesAndMissingLists() {
+        final ListedCase noDefendants = ListedCase.listedCase().withId(UUID.randomUUID()).build();
+        final ListedCase defendantWithoutOffences = listedCase(UUID.randomUUID(),
+                uk.gov.justice.listing.events.Defendant.defendant().withId(UUID.randomUUID()).build());
+        final List<ListedCase> listedCases = listedCases(noDefendants, defendantWithoutOffences);
+
+        assertThat(CourtToEventConverter.fillMissingOffenceOrdering(listedCases,
+                Arrays.asList(restored(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 4, 2))), is(0));
+        assertThat(CourtToEventConverter.fillMissingOffenceOrdering(null, Arrays.asList()), is(0));
+        assertThat(listedCases.size(), is(2));
+    }
+
+    private static List<ListedCase> listedCases(final ListedCase... listedCases) {
+        return new ArrayList<>(Arrays.asList(listedCases));
+    }
+
+    private static ListedCase listedCase(final UUID id, final uk.gov.justice.listing.events.Defendant... defendants) {
+        return ListedCase.listedCase().withId(id).withDefendants(new ArrayList<>(Arrays.asList(defendants))).build();
+    }
+
+    private static uk.gov.justice.listing.events.Defendant defendant(final UUID id, final uk.gov.justice.listing.events.Offence... offences) {
+        return uk.gov.justice.listing.events.Defendant.defendant().withId(id).withOffences(new ArrayList<>(Arrays.asList(offences))).build();
+    }
+
+    private static uk.gov.justice.listing.events.Offence offence(final UUID id, final Integer orderIndex, final Integer count) {
+        return uk.gov.justice.listing.events.Offence.offence().withId(id).withOffenceCode("CODE-" + id).withOrderIndex(orderIndex).withCount(count).build();
+    }
+
+    private static RestoredOffences restored(final UUID caseId, final UUID defendantId, final UUID offenceId, final Integer orderIndex, final Integer count) {
+        return RestoredOffences.restoredOffences()
+                .withCaseId(caseId)
+                .withDefendantId(defendantId)
+                .withOffenceId(offenceId)
+                .withOrderIndex(orderIndex)
+                .withCount(count)
                 .build();
     }
 }

@@ -76,11 +76,13 @@ import uk.gov.justice.listing.events.Offence;
 import uk.gov.justice.listing.events.OffenceAdded;
 import uk.gov.justice.listing.events.OffenceDeleted;
 import uk.gov.justice.listing.events.OffenceIds;
+import uk.gov.justice.listing.events.OffenceOrderingRestored;
 import uk.gov.justice.listing.events.OffencesRemovedFromExistingAllocatedHearing;
 import uk.gov.justice.listing.events.OffencesRemovedFromExistingUnallocatedHearing;
 import uk.gov.justice.listing.events.OffencesRemovedFromHearing;
 import uk.gov.justice.listing.events.ProsecutionCaseDefendantOffenceIds;
 import uk.gov.justice.listing.events.ProsecutionCaseDefendantOffenceIdsV2;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.SeedingHearing;
 import uk.gov.justice.listing.events.SequencesResetOnHearingDays;
 import uk.gov.justice.listing.events.StartDateChangedForHearing;
@@ -9897,6 +9899,106 @@ class HearingAggregateTest {
                         .withJudiciaryType("JUDGE")
                         .withJudicialRoleTypeId(randomUUID())
                         .build())
+                .build();
+    }
+
+    /**
+     * LPT-2698 BDF: restore orderIndex/count wiped by the LPT-2677 bug. The fill rule itself is tested in
+     * CourtToEventConverterTest; these tests cover the aggregate's guard and its use of the rule.
+     */
+    @Test
+    void shouldRaiseOffenceOrderingRestoredAndFillTheAggregateStateWhereMissing() {
+        final UUID caseId = randomUUID();
+        final UUID defendantId = randomUUID();
+        final UUID offenceId = randomUUID();
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId);
+
+        final List<Object> events = hearing.restoreOffenceOrdering(List.of(restoredOffence(caseId, defendantId, offenceId)))
+                .collect(Collectors.toList());
+
+        assertThat(events.size(), is(1));
+        final OffenceOrderingRestored restored = (OffenceOrderingRestored) events.get(0);
+        assertThat(restored.getHearingId(), is(hearingId));
+        assertThat(restored.getRestoredOffences().get(0).getOffenceId(), is(offenceId));
+        assertThat(restored.getRestoredOffences().get(0).getOrderIndex(), is(4));
+        final Offence stateOffence = hearing.getCurrentHearingEventState().getListedCases().get(0)
+                .getDefendants().get(0).getOffences().get(0);
+        assertThat(stateOffence.getOrderIndex(), is(4));
+        assertThat(stateOffence.getCount(), is(2));
+    }
+
+    @Test
+    void shouldNotRaiseOffenceOrderingRestoredForAnUnknownHearing() {
+        final List<Object> events = hearing.restoreOffenceOrdering(List.of(restoredOffence(randomUUID(), randomUUID(), randomUUID())))
+                .collect(Collectors.toList());
+
+        assertThat(events.size(), is(0));
+    }
+
+    @Test
+    void shouldNotRaiseOffenceOrderingRestoredForADeletedHearing() {
+        final UUID caseId = randomUUID();
+        final UUID defendantId = randomUUID();
+        final UUID offenceId = randomUUID();
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId);
+        hearing.apply(HearingDeleted.hearingDeleted().withHearingIdToBeDeleted(hearingId).build());
+
+        final List<Object> events = hearing.restoreOffenceOrdering(List.of(restoredOffence(caseId, defendantId, offenceId)))
+                .collect(Collectors.toList());
+
+        assertThat(events.size(), is(0));
+    }
+
+    @Test
+    void shouldNotRaiseOffenceOrderingRestoredForADuplicateHearing() {
+        final UUID caseId = randomUUID();
+        final UUID defendantId = randomUUID();
+        final UUID offenceId = randomUUID();
+        applyHearingListedWithOneOffence(caseId, defendantId, offenceId);
+        hearing.apply(HearingMarkedAsDuplicate.hearingMarkedAsDuplicate().withHearingId(hearingId).build());
+
+        final List<Object> events = hearing.restoreOffenceOrdering(List.of(restoredOffence(caseId, defendantId, offenceId)))
+                .collect(Collectors.toList());
+
+        assertThat(events.size(), is(0));
+    }
+
+    @Test
+    void shouldNotRaiseOffenceOrderingRestoredWhenNothingIsToBeRestored() {
+        applyHearingListedWithOneOffence(randomUUID(), randomUUID(), randomUUID());
+
+        assertThat(hearing.restoreOffenceOrdering(emptyList()).collect(Collectors.toList()).size(), is(0));
+    }
+
+    private void applyHearingListedWithOneOffence(final UUID caseId, final UUID defendantId, final UUID offenceId) {
+        hearing.apply(HearingListed.hearingListed()
+                .withHearing(uk.gov.justice.listing.events.Hearing.hearing()
+                        .withId(hearingId)
+                        .withType(uk.gov.justice.listing.events.Type.type().build())
+                        .withHearingLanguage(HearingLanguage.ENGLISH)
+                        .withJurisdictionType(uk.gov.justice.core.courts.JurisdictionType.MAGISTRATES)
+                        .withHearingDays(emptyList())
+                        .withListedCases(new ArrayList<>(asList(uk.gov.justice.listing.events.ListedCase.listedCase()
+                                .withId(caseId)
+                                .withCaseIdentifier(CaseIdentifier.caseIdentifier().withCaseReference("caseReference").build())
+                                .withDefendants(new ArrayList<>(asList(Defendant.defendant()
+                                        .withId(defendantId)
+                                        .withOffences(new ArrayList<>(asList(Offence.offence()
+                                                .withId(offenceId)
+                                                .build())))
+                                        .build())))
+                                .build())))
+                        .build())
+                .build());
+    }
+
+    private static RestoredOffences restoredOffence(final UUID caseId, final UUID defendantId, final UUID offenceId) {
+        return RestoredOffences.restoredOffences()
+                .withCaseId(caseId)
+                .withDefendantId(defendantId)
+                .withOffenceId(offenceId)
+                .withOrderIndex(4)
+                .withCount(2)
                 .build();
     }
 }

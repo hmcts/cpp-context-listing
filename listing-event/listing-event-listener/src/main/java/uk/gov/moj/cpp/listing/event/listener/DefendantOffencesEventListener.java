@@ -3,6 +3,7 @@ package uk.gov.moj.cpp.listing.event.listener;
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 import static java.util.Optional.of;
+import static uk.gov.moj.cpp.listing.domain.event.CourtToEventConverter.fillMissingOffenceOrdering;
 import static uk.gov.moj.cpp.listing.event.util.ReportingRestrictionHelper.dedupAllReportingRestrictions;
 import static uk.gov.moj.cpp.listing.event.util.ReportingRestrictionHelper.dedupReportingRestrictions;
 import static uk.gov.moj.cpp.listing.persistence.repository.JsonEntityFinder.using;
@@ -12,7 +13,9 @@ import uk.gov.justice.listing.events.ListedCase;
 import uk.gov.justice.listing.events.Offence;
 import uk.gov.justice.listing.events.OffenceAdded;
 import uk.gov.justice.listing.events.OffenceDeleted;
+import uk.gov.justice.listing.events.OffenceOrderingRestored;
 import uk.gov.justice.listing.events.OffenceUpdated;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.services.core.annotation.Component;
 import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
@@ -29,10 +32,14 @@ import javax.inject.Inject;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.google.common.collect.Iterables;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @SuppressWarnings("PMD.NullAssignment")
 @ServiceComponent(Component.EVENT_LISTENER)
 public class DefendantOffencesEventListener {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(DefendantOffencesEventListener.class);
 
     private static final String LISTED_CASES_FIELD = "listedCases";
 
@@ -105,6 +112,30 @@ public class DefendantOffencesEventListener {
                     .find(hearingId)
                     .putSubList(LISTED_CASES_FIELD, LISTED_CASE_TYPE, getAddedListedCaseFunction(caseId, defendantId, offence))
                     .save();
+        }
+    }
+
+    /**
+     * LPT-2698 BDF: fills the orderIndex and count that stored offences lost, using the rule in
+     * CourtToEventConverter.fillMissingOffenceOrdering. Offences not on the hearing are ignored.
+     */
+    @Handles("listing.events.offence-ordering-restored")
+    public void offenceOrderingRestored(final Envelope<OffenceOrderingRestored> event) {
+        final OffenceOrderingRestored offenceOrderingRestored = event.payload();
+        final UUID hearingId = offenceOrderingRestored.getHearingId();
+        final List<RestoredOffences> restoredOffences = offenceOrderingRestored.getRestoredOffences();
+
+        if (nonNull(hearingRepository.findBy(hearingId))) {
+            using(hearingRepository)
+                    .find(hearingId)
+                    .putSubList(LISTED_CASES_FIELD, LISTED_CASE_TYPE, (final List<ListedCase> cases) -> {
+                        final int matched = fillMissingOffenceOrdering(cases, restoredOffences);
+                        LOGGER.info("LPT-2698 hearing {}: {} stored offences matched, {} restored offences sent", hearingId, matched, restoredOffences.size());
+                        return cases;
+                    })
+                    .save();
+        } else {
+            LOGGER.info("LPT-2698 hearing {}: not in the view store, {} restored offences ignored", hearingId, restoredOffences.size());
         }
     }
 

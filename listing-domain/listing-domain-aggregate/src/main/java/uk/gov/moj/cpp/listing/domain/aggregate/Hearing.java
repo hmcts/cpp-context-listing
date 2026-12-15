@@ -53,6 +53,7 @@ import static uk.gov.moj.cpp.listing.domain.aggregate.HearingDaysCalculator.calc
 import static uk.gov.moj.cpp.listing.domain.aggregate.HearingDaysCalculator.calculateNewNonDefaultDaysForUnscheduled;
 import static uk.gov.moj.cpp.listing.domain.aggregate.NewDomainToEventConverter.updateEventDefendant;
 import static uk.gov.moj.cpp.listing.domain.event.CourtToEventConverter.buildListedCase;
+import static uk.gov.moj.cpp.listing.domain.event.CourtToEventConverter.fillMissingOffenceOrdering;
 import static uk.gov.moj.cpp.listing.domain.utils.HearingUtil.getAdjustedDuration;
 
 import uk.gov.justice.core.courts.CourtCentre;
@@ -126,6 +127,7 @@ import uk.gov.justice.listing.events.NonSittingDaysChangedForHearing;
 import uk.gov.justice.listing.events.Offence;
 import uk.gov.justice.listing.events.OffenceAdded;
 import uk.gov.justice.listing.events.OffenceDeleted;
+import uk.gov.justice.listing.events.OffenceOrderingRestored;
 import uk.gov.justice.listing.events.OffenceUpdated;
 import uk.gov.justice.listing.events.OffencesRemovedFromExistingAllocatedHearing;
 import uk.gov.justice.listing.events.OffencesRemovedFromExistingUnallocatedHearing;
@@ -134,6 +136,7 @@ import uk.gov.justice.listing.events.ProsecutionCaseDefendantOffenceIdsV2;
 import uk.gov.justice.listing.events.ProsecutionCases;
 import uk.gov.justice.listing.events.PublicListNoteChangedForHearing;
 import uk.gov.justice.listing.events.PublicListNoteRemovedFromHearing;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.SequencesResetOnHearingDays;
 import uk.gov.justice.listing.events.StartDateChangedForHearing;
 import uk.gov.justice.listing.events.StartDateRemovedForHearing;
@@ -296,6 +299,7 @@ public class Hearing implements Aggregate {
                 when(CaseEjected.class).apply(this::onCaseEjected),
                 when(ApplicationEjected.class).apply(this::onApplicationEjected),
                 when(HearingDaysWithoutCourtCentreCorrected.class).apply(this::onHearingDaysWithoutCourtCentreCorrected),
+                when(OffenceOrderingRestored.class).apply(this::onOffenceOrderingRestored),
                 when(HearingMarkedAsDuplicate.class).apply(this::onHearingMarkedAsDuplicate),
                 when(AddedCasesForHearing.class).apply(this::onAddedCasesForHearing),
                 when(HearingDeleted.class).apply(this::onHearingDeleted),
@@ -3697,6 +3701,29 @@ public class Hearing implements Aggregate {
                         .collect(Collectors.toList()))
                 .withHearingId(hearingId)
                 .build()));
+    }
+
+    /**
+     * LPT-2698 BDF: restore orderIndex/count (taken from progression) on offences that lost them.
+     * Nothing for an unknown, deleted or duplicate hearing, or an empty list, so a wrong hearing id
+     * never creates a stream. The event carries the restored offences as sent; the aggregate state
+     * and the view store both apply them with CourtToEventConverter.fillMissingOffenceOrdering, which
+     * ignores offences that are not on the hearing.
+     */
+    public Stream<Object> restoreOffenceOrdering(final List<RestoredOffences> restoredOffences) {
+        if (this.duplicate || this.deleted || isNull(this.hearingId) || isEmpty(restoredOffences)) {
+            return Stream.empty();
+        }
+        return apply(Stream.of(OffenceOrderingRestored.offenceOrderingRestored()
+                .withHearingId(this.hearingId)
+                .withRestoredOffences(restoredOffences)
+                .build()));
+    }
+
+    private void onOffenceOrderingRestored(final OffenceOrderingRestored offenceOrderingRestored) {
+        if (nonNull(this.currentHearingEventState)) {
+            fillMissingOffenceOrdering(this.currentHearingEventState.getListedCases(), offenceOrderingRestored.getRestoredOffences());
+        }
     }
 
     public Stream<Object> raiseHearingDaysWithoutCourtCentreCorrected(final UUID hearingId, final List<uk.gov.justice.listing.events.HearingDay> hearingDays) {

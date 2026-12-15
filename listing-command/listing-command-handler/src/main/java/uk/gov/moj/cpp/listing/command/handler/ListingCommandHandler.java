@@ -94,6 +94,7 @@ import uk.gov.justice.listing.event.PublishCourtListExportSuccessful;
 import uk.gov.justice.listing.event.PublishedCourtListStored;
 import uk.gov.justice.listing.events.HearingDayCourtSchedule;
 import uk.gov.justice.listing.events.ListedCase;
+import uk.gov.justice.listing.events.OffenceOrderingRestored;
 import uk.gov.justice.listing.events.UpdateHearingAddCaseBdf;
 import uk.gov.justice.services.common.converter.JsonObjectToObjectConverter;
 import uk.gov.justice.services.common.converter.ObjectToJsonObjectConverter;
@@ -1686,6 +1687,16 @@ public class ListingCommandHandler {
             final Stream<Object> hearingDeleted = hearing.markHearingAsDeleted(deletedHearingId);
             return Stream.of(hearingDeleted).flatMap(i -> i);
         });
+    }
+
+    /**
+     * LPT-2698 BDF: restore orderIndex/count on the hearing's offences (temporary entry point).
+     */
+    @Handles("listing.command.restore-offence-ordering-bdf")
+    public void restoreOffenceOrderingBdf(final JsonEnvelope command) throws EventStreamException {
+        // the command payload {hearingId, restoredOffences} has the event's shape
+        final OffenceOrderingRestored restore = jsonObjectConverter.convert(command.payloadAsJsonObject(), OffenceOrderingRestored.class);
+        updateHearingEventStream(command, restore.getHearingId(), (Hearing hearing) -> hearing.restoreOffenceOrdering(restore.getRestoredOffences()));
     }
 
     @Handles("listing.command.update-hearing-add-case-bdf")

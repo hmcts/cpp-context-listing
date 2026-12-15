@@ -135,6 +135,7 @@ import uk.gov.justice.listing.events.OffencesToBeAdded;
 import uk.gov.justice.listing.events.OffencesToBeDeleted;
 import uk.gov.justice.listing.events.OffencesToBeUpdated;
 import uk.gov.justice.listing.events.PublicListNoteChangedForHearing;
+import uk.gov.justice.listing.events.RestoredOffences;
 import uk.gov.justice.listing.events.StartDateChangedForHearing;
 import uk.gov.justice.listing.events.TrialVacated;
 import uk.gov.justice.listing.events.TypeChangedForHearing;
@@ -4695,6 +4696,40 @@ class ListingCommandHandlerTest {
         listingCommandHandler.updateHearingAddCaseBdf(commandEnvelope);
 
         verify(hearing, times(1)).addCasesForHearing(any(List.class), any(List.class));
+    }
+
+    /**
+     * LPT-2698 BDF: the command's offences reach the aggregate unchanged.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    public void shouldRestoreOffenceOrderingBdf() throws EventStreamException {
+        final UUID hearingId = randomUUID();
+        final UUID caseId = randomUUID();
+        final UUID defendantId = randomUUID();
+        final UUID offenceId = randomUUID();
+
+        final JsonObject payload = createObjectBuilder()
+                .add("hearingId", hearingId.toString())
+                .add("restoredOffences", createArrayBuilder().add(createObjectBuilder()
+                        .add("caseId", caseId.toString())
+                        .add("defendantId", defendantId.toString())
+                        .add("offenceId", offenceId.toString())
+                        .add("orderIndex", 4)
+                        .add("count", 2)))
+                .build();
+
+        listingCommandHandler.restoreOffenceOrderingBdf(createEnvelope("listing.command.restore-offence-ordering-bdf", payload));
+
+        verify(eventSource).getStreamById(hearingId);
+        final ArgumentCaptor<List> restoredOffences = ArgumentCaptor.forClass(List.class);
+        verify(hearing, times(1)).restoreOffenceOrdering(restoredOffences.capture());
+        final RestoredOffences restored = (RestoredOffences) restoredOffences.getValue().get(0);
+        assertThat(restored.getCaseId(), is(caseId));
+        assertThat(restored.getDefendantId(), is(defendantId));
+        assertThat(restored.getOffenceId(), is(offenceId));
+        assertThat(restored.getOrderIndex(), is(4));
+        assertThat(restored.getCount(), is(2));
     }
 
     @Test
