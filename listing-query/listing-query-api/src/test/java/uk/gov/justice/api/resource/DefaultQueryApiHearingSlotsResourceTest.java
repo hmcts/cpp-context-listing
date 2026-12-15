@@ -3,9 +3,11 @@ package uk.gov.justice.api.resource;
 import static java.util.UUID.fromString;
 import static java.util.stream.Collectors.toList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.justice.services.common.converter.LocalDates.from;
 import static uk.gov.justice.services.test.utils.core.random.RandomGenerator.STRING;
@@ -99,7 +101,8 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 "1",
                 20,
                 null,
-                "MAGISTRATES");
+                "MAGISTRATES",
+                null); // LPT-2770
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(any(Map.class));
         verify(notesService).findNotes(any(List.class));
@@ -133,7 +136,8 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 "1",
                 20,
                 null,
-                "MAGISTRATES");
+                "MAGISTRATES",
+                null); // LPT-2770
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(any(Map.class));
         verify(notesService).findNotes(any(List.class));
@@ -166,7 +170,8 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 "1",
                 20,
                 null,
-                "MAGISTRATES");
+                "MAGISTRATES",
+                null); // LPT-2770
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(any(Map.class));
         verify(notesService).findNotes(any(List.class));
@@ -209,7 +214,8 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 "1",
                 20,
                 "FINAL",
-                "MAGISTRATES");
+                "MAGISTRATES",
+                null); // LPT-2770
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(paramsCaptor.capture());
         final Map<String, String> params = paramsCaptor.getValue();
@@ -238,7 +244,8 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 "1",
                 null,
                 null,
-                null);
+                null,
+                null); // LPT-2770
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(paramsCaptor.capture());
         final Map<String, String> params = paramsCaptor.getValue();
@@ -269,13 +276,109 @@ class DefaultQueryApiHearingSlotsResourceTest {
         final Response result = queryApiHearingSlotsResource.getHearingSlots("ADULT",
                 "2017-10-11", "2020-10-11", null, "BAOOUS", "BAOOUS",
                 "001c067d-eaca-4ce5-ad90-a366ef3e4bb6", "1234", "BYS", "AM",
-                null, null, "20", "1", 20, null, "CROWN");
+                null, null, "20", "1", 20, null, "CROWN", null); // LPT-2770
 
         verify(notesService).findNotes(notesCaptor.capture());
         assertEquals(1, notesCaptor.getValue().size());
         final JsonObject payload = (JsonObject) result.getEntity();
         assertNotNull(payload.getJsonArray("hearingSlots"));
         assertEquals(2, payload.getJsonArray("hearingSlots").size());
+    }
+
+    // LPT-2770: minAvailableSlots is forwarded unchanged when present
+    @Test
+    void searchHearingSlots_passesMinAvailableSlotsToAdapter() {
+        when(courtSchedulerServiceAdapter.hearingSlotsSearch(any(Map.class))).thenReturn(response);
+        when(notesService.findNotes(any(List.class))).thenReturn(new ArrayList());
+
+        queryApiHearingSlotsResource.getHearingSlots("ADULT",
+                "2017-10-11",
+                "2020-10-11",
+                null,
+                "BAOOUS",
+                "BAOOUS",
+                "001c067d-eaca-4ce5-ad90-a366ef3e4bb6",
+                "1234",
+                "BYS",
+                "AM",
+                true,
+                null,
+                "20",
+                "1",
+                null,
+                "FINAL",
+                "MAGISTRATES",
+                "25");
+
+        verify(courtSchedulerServiceAdapter).hearingSlotsSearch(paramsCaptor.capture());
+        final Map<String, String> params = paramsCaptor.getValue();
+        assertEquals("25", params.get("minAvailableSlots"));
+        assertEquals("FINAL", params.get("status"));
+        assertEquals("MAGISTRATES", params.get("jurisdiction"));
+    }
+
+    // LPT-2770: minAvailableSlots is left out of the forwarded parameters when absent
+    @Test
+    void searchHearingSlots_omitsMinAvailableSlotsWhenNull() {
+        when(courtSchedulerServiceAdapter.hearingSlotsSearch(any(Map.class))).thenReturn(response);
+        when(notesService.findNotes(any(List.class))).thenReturn(new ArrayList());
+
+        queryApiHearingSlotsResource.getHearingSlots("ADULT",
+                "2017-10-11",
+                "2020-10-11",
+                null,
+                "BAOOUS",
+                "BAOOUS",
+                "001c067d-eaca-4ce5-ad90-a366ef3e4bb6",
+                "1234",
+                "BYS",
+                "AM",
+                null,
+                null,
+                "20",
+                "1",
+                20,
+                "FINAL",
+                "MAGISTRATES",
+                null);
+
+        verify(courtSchedulerServiceAdapter).hearingSlotsSearch(paramsCaptor.capture());
+        final Map<String, String> params = paramsCaptor.getValue();
+        assertFalse(params.containsKey("minAvailableSlots"));
+        assertEquals("20", params.get("availableDurationMins"));
+    }
+
+    // LPT-2770: a courtscheduler 400 (e.g. invalid minAvailableSlots) is passed back unchanged
+    @Test
+    void searchHearingSlots_returnsDownstreamBadRequestUnchanged() {
+        final String errorBody = "{\"error\":\"minAvailableSlots must be 1 or more\"}";
+        final Response badRequest = Response.status(Response.Status.BAD_REQUEST).entity(errorBody).build();
+        when(courtSchedulerServiceAdapter.hearingSlotsSearch(any(Map.class))).thenReturn(badRequest);
+
+        final Response result = queryApiHearingSlotsResource.getHearingSlots("ADULT",
+                "2017-10-11",
+                "2020-10-11",
+                null,
+                null,
+                "BAOOUS",
+                null,
+                null,
+                null,
+                null,
+                true,
+                null,
+                "20",
+                "1",
+                null,
+                "FINAL",
+                "MAGISTRATES",
+                "0");
+
+        verify(courtSchedulerServiceAdapter).hearingSlotsSearch(paramsCaptor.capture());
+        assertEquals("0", paramsCaptor.getValue().get("minAvailableSlots"));
+        assertEquals(400, result.getStatus());
+        assertEquals(errorBody, result.getEntity());
+        verifyNoInteractions(notesService);
     }
 
     private JsonObject createJsonObject() {

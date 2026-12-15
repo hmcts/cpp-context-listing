@@ -481,6 +481,11 @@ protocols: [ HTTP, HTTPS ]
             type: string
             required: true
             enum: [CROWN, MAGISTRATES]
+        # LPT-2770
+        minAvailableSlots:
+            description: Minimum number of free slots a slot-based session must have (whole number, 1 or more; validated by courtscheduler)
+            type: string
+            required: false
     responses:
         200:
             description: OK

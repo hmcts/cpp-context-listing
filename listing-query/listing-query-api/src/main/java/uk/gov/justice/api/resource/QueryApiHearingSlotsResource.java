@@ -42,6 +42,8 @@ public interface QueryApiHearingSlotsResource {
     String PAGE_NUMBER = "pageNumber";
     String AVAILABLE_DURATION_MINS = "availableDurationMins";
     String DURATION = "duration";
+    // LPT-2770: optional filter forwarded unchanged to courtscheduler, which validates it
+    String MIN_AVAILABLE_SLOTS = "minAvailableSlots";
 
     @GET
     @Produces("application/vnd.listing.search.hearing.slots+json")
@@ -61,5 +63,6 @@ public interface QueryApiHearingSlotsResource {
                              @QueryParam(PAGE_NUMBER) String pageNumber,
                              @QueryParam(AVAILABLE_DURATION_MINS) Integer availableDurationMins,
                              @QueryParam(STATUS) String status,
-                             @QueryParam(JURISDICTION) String jurisdiction);
+                             @QueryParam(JURISDICTION) String jurisdiction,
+                             @QueryParam(MIN_AVAILABLE_SLOTS) String minAvailableSlots); // LPT-2770
 }
