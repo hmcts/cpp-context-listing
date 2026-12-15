@@ -202,7 +202,8 @@ public class PayloadBasedListCourtHearingSteps extends AbstractIT {
             stubGetProsecutorPoliceFlag(UUID.fromString(values.prosecutorId));
             stubSearchBookHearingSlots(values.hearingId,values.courtCentreId,values.hearingDate,values.hearingStartTime);
             if ("CROWN".equals(values.jurisdictionType) && values.courtRoomId != null) {
-                stubSearchBookHearingSlotsForCrown(values.hearingId, values.courtCentreId, values.courtRoomId);
+                stubCrownFallbackSearchAndBookForHearing(values.hearingId, values.courtScheduleId,
+                        UUID.fromString(values.courtRoomId), LocalDate.parse(values.hearingDate), values.hearingStartTime);
             }
         }
         
