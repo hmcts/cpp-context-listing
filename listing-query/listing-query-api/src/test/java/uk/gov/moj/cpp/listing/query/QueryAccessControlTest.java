@@ -164,9 +164,12 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
         assertFailureOutcome(results);
     }
 
+    /** The same groups as listing.search.daily.list.payload: the crown list is published by the same users. */
     @Test
-    public void shouldAllowOnlyListingOfficersAndSystemUsersToGetCrownListPayload() {
-        assertAccessAsExpected(ACTION_SEARCH_CROWN_LIST_PAYLOAD, LISTING_OFFICERS, SYSTEM_USERS);
+    public void shouldAllowTheDailyListPayloadGroupsToGetCrownListPayload() {
+        assertAccessAsExpected(ACTION_SEARCH_CROWN_LIST_PAYLOAD, LISTING_OFFICERS, COURT_CLERKS, LEGAL_ADVISERS,
+                CROWN_COURT_ADMIN, COURT_ADMINISTRATORS, YOTS, CPS, NPS, GROUP_VICTIMS_WITNESS_CARE_ADMIN,
+                GROUP_POLICE_ADMIN, COURT_ASSOCIATE, SYSTEM_USERS);
     }
 
     @Test
