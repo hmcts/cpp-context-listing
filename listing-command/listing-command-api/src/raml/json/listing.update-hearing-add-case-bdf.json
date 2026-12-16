@@ -1,36 +1,50 @@
 {
-  "prosecutionCase" : {
-    "caseIdentifier": {
-      "authorityCode": "bRWgGVFlMy",
-      "authorityId": "a81ebac0-0160-4ca7-abd4-ee58781851ea",
-      "caseReference": "VpQV3976109"
+  "prosecutionCase": {
+    "id": "badaef85-7d26-45eb-9c09-9c7e12e16069",
+    "initiationCode": "C",
+    "prosecutionCaseIdentifier": {
+      "prosecutionAuthorityId": "a81ebac0-0160-4ca7-abd4-ee58781851ea",
+      "prosecutionAuthorityCode": "bRWgGVFlMy",
+      "prosecutionAuthorityReference": "VpQV3976109"
     },
     "defendants": [
       {
-        "address": {
-          "address1": "address1",
-          "address2": "address2",
-          "address3": "address3",
-          "address4": "address4",
-          "address5": "address5",
-          "postcode": "CR1 4BX"
-        },
-        "bailStatus": {
-          "code": "P",
-          "description": "Custody or remanded into custody",
-          "id": "34443c87-fa6f-34c0-897f-0cce45773df5"
-        },
-        "courtProceedingsInitiated": "2020-04-17T13:32:50.964Z",
-        "dateOfBirth": "1999-04-17",
-        "firstName": "Oz2QCg3vJE",
         "id": "2ee17e85-442a-435d-9921-4a50b6dcb357",
-        "isYouth": true,
-        "lastName": "azeT8stGBb",
         "masterDefendantId": "006e79c9-0615-4a7a-bb2d-c80185883649",
-        "nationalityDescription": "British",
+        "prosecutionCaseId": "badaef85-7d26-45eb-9c09-9c7e12e16069",
+        "courtProceedingsInitiated": "2020-04-17T13:32:50.964Z",
+        "isYouth": true,
+        "personDefendant": {
+          "personDetails": {
+            "firstName": "Oz2QCg3vJE",
+            "lastName": "azeT8stGBb",
+            "dateOfBirth": "1999-04-17",
+            "gender": "NOT_KNOWN",
+            "nationalityDescription": "British",
+            "address": {
+              "address1": "address1",
+              "address2": "address2",
+              "address3": "address3",
+              "address4": "address4",
+              "address5": "address5",
+              "postcode": "CR1 4BX"
+            }
+          },
+          "bailStatus": {
+            "code": "P",
+            "description": "Custody or remanded into custody",
+            "id": "34443c87-fa6f-34c0-897f-0cce45773df5"
+          }
+        },
         "offences": [
           {
             "id": "497aa280-f8d1-4392-aa38-5743a208e6c8",
+            "offenceDefinitionId": "00000000-0000-0000-0000-000000000011",
+            "offenceCode": "oTD8dk57N4",
+            "offenceTitle": "oMFYFjh78b",
+            "offenceTitleWelsh": "oMFYFjh78b",
+            "wording": "22cREhTTKf",
+            "startDate": "2020-04-17",
             "laaApplnReference": {
               "applicationReference": "7I1fsDyL7D",
               "statusCode": "PEcAVAwqsK",
@@ -38,21 +52,20 @@
               "statusDescription": "ytg4qWtleY",
               "statusId": "c0e3aa00-b434-47bd-92e7-bbcd74ece2c0"
             },
-            "offenceCode": "oTD8dk57N4",
-            "offenceWording": "22cREhTTKf",
-            "restrictFromCourtList": false,
-            "startDate": "2020-04-17",
-            "statementOfOffence": {
-              "title": "oMFYFjh78b",
-              "welshTitle": "oMFYFjh78b"
-            },
-            "seedingHearing" : {
+            "seedingHearing": {
               "seedingHearingId": "ced2d8e5-9fe2-4003-a40b-cee8d1f235d8",
-              "jurisdictionType": "MAGISTRATES"
+              "jurisdictionType": "MAGISTRATES",
+              "sittingDay": "2020-04-17"
             }
           },
           {
             "id": "db32d247-161a-4715-baaf-0e414741785c",
+            "offenceDefinitionId": "00000000-0000-0000-0000-000000000012",
+            "offenceCode": "83CYoKjuce",
+            "offenceTitle": "9SI3klkGow",
+            "offenceTitleWelsh": "9SI3klkGow",
+            "wording": "Ydb6M7dpRv",
+            "startDate": "2020-04-17",
             "laaApplnReference": {
               "applicationReference": "2UhrVFJmLJ",
               "statusCode": "DMp0eBXsUD",
@@ -60,21 +73,20 @@
               "statusDescription": "AKC3oDRZK1",
               "statusId": "22ff54bf-160b-475e-b9d1-bf8a37a78189"
             },
-            "offenceCode": "83CYoKjuce",
-            "offenceWording": "Ydb6M7dpRv",
-            "restrictFromCourtList": false,
-            "startDate": "2020-04-17",
-            "statementOfOffence": {
-              "title": "9SI3klkGow",
-              "welshTitle": "9SI3klkGow"
-            },
-            "seedingHearing" : {
+            "seedingHearing": {
               "seedingHearingId": "ced2d8e5-9fe2-4003-a40b-cee8d1f235d8",
-              "jurisdictionType": "MAGISTRATES"
+              "jurisdictionType": "MAGISTRATES",
+              "sittingDay": "2020-04-17"
             }
           },
           {
             "id": "46c8b6e3-188c-4573-aa68-64b1984f4cb1",
+            "offenceDefinitionId": "00000000-0000-0000-0000-000000000013",
+            "offenceCode": "Wu080TLiem",
+            "offenceTitle": "9HN0B6gTm6",
+            "offenceTitleWelsh": "9HN0B6gTm6",
+            "wording": "1MxVKyBv1i",
+            "startDate": "2020-04-17",
             "laaApplnReference": {
               "applicationReference": "iZJcvdgpMA",
               "statusCode": "9nuvb6YdnF",
@@ -82,47 +94,51 @@
               "statusDescription": "Eviv14uKMx",
               "statusId": "19fad412-1282-4c4f-bf37-05166633e54b"
             },
-            "offenceCode": "Wu080TLiem",
-            "offenceWording": "1MxVKyBv1i",
-            "restrictFromCourtList": false,
-            "startDate": "2020-04-17",
-            "statementOfOffence": {
-              "title": "9HN0B6gTm6",
-              "welshTitle": "9HN0B6gTm6"
-            },
-            "seedingHearing" : {
+            "seedingHearing": {
               "seedingHearingId": "ced2d8e5-9fe2-4003-a40b-cee8d1f235d8",
-              "jurisdictionType": "MAGISTRATES"
+              "jurisdictionType": "MAGISTRATES",
+              "sittingDay": "2020-04-17"
             }
           }
-        ],
-        "restrictFromCourtList": false
+        ]
       },
       {
-        "address": {
-          "address1": "address1",
-          "address2": "address2",
-          "address3": "address3",
-          "address4": "address4",
-          "address5": "address5",
-          "postcode": "CR1 4BX"
-        },
-        "bailStatus": {
-          "code": "P",
-          "description": "Custody or remanded into custody",
-          "id": "34443c87-fa6f-34c0-897f-0cce45773df5"
-        },
-        "courtProceedingsInitiated": "2020-04-17T13:32:50.964Z",
-        "dateOfBirth": "1999-04-17",
-        "firstName": "E5mI4w3via",
         "id": "e1944e76-9696-481c-92ac-0f8655d4808a",
-        "isYouth": true,
-        "lastName": "64qPVDwfRZ",
         "masterDefendantId": "ae2e3a9b-307f-4b9c-9d47-f88a8588f3f5",
-        "nationalityDescription": "British",
+        "prosecutionCaseId": "badaef85-7d26-45eb-9c09-9c7e12e16069",
+        "courtProceedingsInitiated": "2020-04-17T13:32:50.964Z",
+        "isYouth": true,
+        "personDefendant": {
+          "personDetails": {
+            "firstName": "E5mI4w3via",
+            "lastName": "64qPVDwfRZ",
+            "dateOfBirth": "1999-04-17",
+            "gender": "NOT_KNOWN",
+            "nationalityDescription": "British",
+            "address": {
+              "address1": "address1",
+              "address2": "address2",
+              "address3": "address3",
+              "address4": "address4",
+              "address5": "address5",
+              "postcode": "CR1 4BX"
+            }
+          },
+          "bailStatus": {
+            "code": "P",
+            "description": "Custody or remanded into custody",
+            "id": "34443c87-fa6f-34c0-897f-0cce45773df5"
+          }
+        },
         "offences": [
           {
             "id": "deb64feb-1c7e-4082-8cb3-5f846a1da867",
+            "offenceDefinitionId": "00000000-0000-0000-0000-000000000021",
+            "offenceCode": "0oL5755xq6",
+            "offenceTitle": "ESZlI3GBFF",
+            "offenceTitleWelsh": "ESZlI3GBFF",
+            "wording": "ylMwpUmBkP",
+            "startDate": "2020-04-17",
             "laaApplnReference": {
               "applicationReference": "sMQ8fVYZr2",
               "statusCode": "quDhtQrEwK",
@@ -130,21 +146,20 @@
               "statusDescription": "CcoFRXkWNB",
               "statusId": "f208607e-aaf2-45fb-a050-dabe634d0a00"
             },
-            "offenceCode": "0oL5755xq6",
-            "offenceWording": "ylMwpUmBkP",
-            "restrictFromCourtList": false,
-            "startDate": "2020-04-17",
-            "statementOfOffence": {
-              "title": "ESZlI3GBFF",
-              "welshTitle": "ESZlI3GBFF"
-            },
-            "seedingHearing" : {
+            "seedingHearing": {
               "seedingHearingId": "ced2d8e5-9fe2-4003-a40b-cee8d1f235d8",
-              "jurisdictionType": "MAGISTRATES"
+              "jurisdictionType": "MAGISTRATES",
+              "sittingDay": "2020-04-17"
             }
           },
           {
             "id": "e4f3572a-e999-426e-b3f1-f44dea9deffd",
+            "offenceDefinitionId": "00000000-0000-0000-0000-000000000022",
+            "offenceCode": "xngPZDCHaF",
+            "offenceTitle": "8Bwr1w5Iwz",
+            "offenceTitleWelsh": "8Bwr1w5Iwz",
+            "wording": "MdhntvHGJh",
+            "startDate": "2020-04-17",
             "laaApplnReference": {
               "applicationReference": "k3p7Q0Nws2",
               "statusCode": "KjbINgvlHq",
@@ -152,21 +167,20 @@
               "statusDescription": "J2aHvLR4yO",
               "statusId": "f26099e9-b759-488f-9608-ea140a222d53"
             },
-            "offenceCode": "xngPZDCHaF",
-            "offenceWording": "MdhntvHGJh",
-            "restrictFromCourtList": false,
-            "startDate": "2020-04-17",
-            "statementOfOffence": {
-              "title": "8Bwr1w5Iwz",
-              "welshTitle": "8Bwr1w5Iwz"
-            },
-            "seedingHearing" : {
+            "seedingHearing": {
               "seedingHearingId": "ced2d8e5-9fe2-4003-a40b-cee8d1f235d8",
-              "jurisdictionType": "MAGISTRATES"
+              "jurisdictionType": "MAGISTRATES",
+              "sittingDay": "2020-04-17"
             }
           },
           {
             "id": "c4129731-40f9-4cfc-9d3b-d6c54d0a235f",
+            "offenceDefinitionId": "00000000-0000-0000-0000-000000000023",
+            "offenceCode": "ojnHP9uVlt",
+            "offenceTitle": "XnqFP9UPC0",
+            "offenceTitleWelsh": "XnqFP9UPC0",
+            "wording": "NnFFR156Gl",
+            "startDate": "2020-04-17",
             "laaApplnReference": {
               "applicationReference": "43HiVH9k6n",
               "statusCode": "rJqW7li4XD",
@@ -174,32 +188,22 @@
               "statusDescription": "1hkvjYyrKp",
               "statusId": "ad6576df-8ce3-4881-9e9e-6de89b3b1a0e"
             },
-            "offenceCode": "ojnHP9uVlt",
-            "offenceWording": "NnFFR156Gl",
-            "restrictFromCourtList": false,
-            "startDate": "2020-04-17",
-            "statementOfOffence": {
-              "title": "XnqFP9UPC0",
-              "welshTitle": "XnqFP9UPC0"
-            },
-            "seedingHearing" : {
+            "seedingHearing": {
               "seedingHearingId": "ced2d8e5-9fe2-4003-a40b-cee8d1f235d8",
-              "jurisdictionType": "MAGISTRATES"
+              "jurisdictionType": "MAGISTRATES",
+              "sittingDay": "2020-04-17"
             }
           }
-        ],
-        "restrictFromCourtList": false
+        ]
       }
     ],
-    "id": "badaef85-7d26-45eb-9c09-9c7e12e16069",
-    "markers": [
+    "caseMarkers": [
       {
         "id": "cf4d8654-d1ad-4007-9f48-b649caf52d27",
         "markerTypeCode": "C",
         "markerTypeDescription": "Description",
         "markerTypeid": "35d8b2d5-4a7e-40c0-8c06-eb1caa7ec753"
       }
-    ],
-    "restrictFromCourtList": false
+    ]
   }
 }
