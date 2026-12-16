@@ -499,7 +499,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
 
         deriveCommandLevelCourtRoomFromFinalSessions(hearing, enrichedHearingDays, hearingBuilder);
 
-        return hearingBuilder.build();
+        return withoutCourtRoomWhenBookedOnDraftSession(hearingBuilder.build());
     }
 
     /**
@@ -907,6 +907,26 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
                 .build();
     }
 
+    private static UpdateHearingForListing withoutCourtRoomWhenBookedOnDraftSession(final UpdateHearingForListing hearing) {
+        final boolean bookedOnDraftSession = !isEmpty(hearing.getHearingDays())
+                && hearing.getHearingDays().stream().anyMatch(day -> Boolean.TRUE.equals(day.getIsDraft()));
+        if (!bookedOnDraftSession || !commandCarriesCourtRoom(hearing)) {
+            return hearing;
+        }
+        LOGGER.info("CROWN update: hearingId {} is booked on a draft session, removing the command-level courtRoomId so the hearing is unallocated",
+                hearing.getHearingId());
+        final SelectedCourtCentre selectedCourtCentre = hearing.getSelectedCourtCentre();
+        final UUID courtCentreId = nonNull(selectedCourtCentre) && nonNull(selectedCourtCentre.getId())
+                ? selectedCourtCentre.getId()
+                : hearing.getCourtCentreId();
+        return UpdateHearingForListing.updateHearingForListing()
+                .withValuesFrom(hearing)
+                .withCourtCentreId(courtCentreId)
+                .withCourtRoomId(null)
+                .withSelectedCourtCentre(null)
+                .build();
+    }
+
     private static boolean commandCarriesCourtRoom(final UpdateHearingForListing hearing) {
         if (nonNull(hearing.getCourtRoomId())) {
             return true;
@@ -1144,7 +1164,7 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
         }
         LOGGER.info("[CROWN-NOID] block: hearingId {} booked {} sitting day(s): {}", hearingId, enrichedHearingDays.size(),
                 enrichedHearingDays.stream().map(HearingDay::getHearingDate).toList());
-        return hearingBuilder.build();
+        return withoutCourtRoomWhenBookedOnDraftSession(hearingBuilder.build());
     }
 
     /**
@@ -2996,10 +3016,10 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
                 hearing.getHearingId(), result.courtScheduleId(), result.isDraft(), result.overbooked(), result.source());
 
         final List<HearingDay> enrichedHearingDays = buildHearingDaysFromCrownFallback(hearing, result, durationInMinutes);
-        return UpdateHearingForListing.updateHearingForListing()
+        return withoutCourtRoomWhenBookedOnDraftSession(UpdateHearingForListing.updateHearingForListing()
                 .withValuesFrom(hearing)
                 .withHearingDays(enrichedHearingDays)
-                .build();
+                .build());
     }
 
     private static List<HearingDay> buildHearingDaysFromCrownFallback(final UpdateHearingForListing hearing,

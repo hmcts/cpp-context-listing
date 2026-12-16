@@ -339,14 +339,23 @@ public class CourtSchedulerServiceStub {
                                                                 final UUID courtRoomId,
                                                                 final LocalDate sessionDate,
                                                                 final ZonedDateTime sessionStartTime) {
+        stubCrownFallbackSearchAndBookForHearing(hearingId, courtScheduleId, courtRoomId, sessionDate, sessionStartTime, false);
+    }
+
+    public static void stubCrownFallbackSearchAndBookForHearing(final String hearingId,
+                                                                final String courtScheduleId,
+                                                                final UUID courtRoomId,
+                                                                final LocalDate sessionDate,
+                                                                final ZonedDateTime sessionStartTime,
+                                                                final boolean isDraft) {
         final String body = format(
                 "{\"hearingId\":\"%s\",\"courtScheduleId\":\"%s\",\"courtRoomId\":\"%s\"," +
                         "\"sessionDate\":\"%s\",\"sessionStartTime\":\"%s\",\"sessionEndTime\":\"%s\"," +
-                        "\"durationInMinutes\":360,\"isDraft\":false,\"businessType\":\"CR\"," +
+                        "\"durationInMinutes\":360,\"isDraft\":%s,\"businessType\":\"CR\"," +
                         "\"source\":\"CROWN_FB_LIST\",\"overbooked\":false,\"sessions\":[]}",
                 hearingId, courtScheduleId, courtRoomId, sessionDate,
                 sessionStartTime.withZoneSameInstant(java.time.ZoneOffset.UTC).toInstant(),
-                sessionDate + "T16:30:00Z");
+                sessionDate + "T16:30:00Z", isDraft);
         stubFor(post(urlPathMatching(COURT_SCHEDULER_ENDPOINT + HEARINGS_PATH + "/" + hearingId))
                 .withHeader(CONTENT_TYPE, containing(CROWN_SEARCH_AND_BOOK_TYPE))
                 .atPriority(1)

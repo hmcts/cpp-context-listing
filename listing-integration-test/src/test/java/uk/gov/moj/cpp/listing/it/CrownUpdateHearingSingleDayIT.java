@@ -1,11 +1,18 @@
 package uk.gov.moj.cpp.listing.it;
 
+import static com.jayway.jsonpath.matchers.JsonPathMatchers.withoutJsonPath;
 import static org.hamcrest.CoreMatchers.allOf;
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubCrownFallbackSearchAndBookForHearing;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessionsForCourtSchedule;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSearchCourtSchedulesByIdSession;
 import static uk.gov.moj.cpp.listing.utils.PropertyUtil.getBaseUri;
 import static uk.gov.moj.cpp.listing.utils.PropertyUtil.readConfig;
+import static uk.gov.moj.cpp.listing.utils.QueueUtil.publicEvents;
+import static uk.gov.moj.cpp.listing.utils.QueueUtil.retrieveMessage;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDataCourtCentre;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDataCourtCentreById;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.stubGetReferenceDataCourtMappings;
@@ -31,6 +38,8 @@ import javax.ws.rs.core.Response.Status;
 import org.junit.jupiter.api.Test;
 
 import com.jayway.jsonpath.matchers.JsonPathMatchers;
+import io.restassured.path.json.JsonPath;
+import uk.gov.justice.services.integrationtest.utils.jms.JmsMessageConsumerClient;
 import uk.gov.justice.services.common.http.HeaderConstants;
 import uk.gov.justice.services.test.utils.core.http.RequestParamsBuilder;
 import uk.gov.justice.services.test.utils.core.matchers.ResponsePayloadMatcher;
@@ -67,6 +76,12 @@ public class CrownUpdateHearingSingleDayIT extends AbstractIT {
             "application/vnd.listing.command.update-hearing-for-listing+json";
     private static final String UPDATE_HEARING_FOR_LISTING_ENDPOINT_KEY =
             "listing.command.update-hearing-for-listing";
+    private static final String PUBLIC_HEARING_UNALLOCATED_COURTROOM_REMOVED =
+            "public.listing.hearing-unallocated-courtroom-removed";
+    private static final String UPDATE_WITH_COURT_SCHEDULE_ID =
+            "test-data/CROWN/update-hearing-for-listing/update-hearing-for-listing-crown-singleday-reschedule.json";
+    private static final String UPDATE_WITHOUT_COURT_SCHEDULE_ID =
+            "test-data/CROWN/update-hearing-for-listing/update-hearing-for-listing-crown-singleday-no-courtscheduleid.json";
 
     @Test
     void shouldAllocateHearing_whenCrownSingleDayUpdatedWithNonDraftCourtScheduleId() throws Exception {
@@ -125,6 +140,117 @@ public class CrownUpdateHearingSingleDayIT extends AbstractIT {
         // would leave allocated=false and this poll would time out.
         awaitAllocatedProjection(hearingId, targetDate);
         seedSteps.verifyPublicEVentHearingChangesSaved(hearingId);
+    }
+
+    @Test
+    void shouldUnallocateAllocatedHearing_whenCrownSingleDayUpdatedWithDraftCourtScheduleId() throws Exception {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtCentreId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final UUID draftCourtScheduleId = UUID.randomUUID();
+        final LocalDate draftDate = ItClock.plusWorkingDays(ItClock.today(), 12);
+        final ZonedDateTime draftSessionStart = draftDate.atTime(9, 0).atZone(ZoneOffset.UTC);
+
+        givenAnAllocatedCrownHearing(hearingId, courtCentreId, courtRoomId);
+        final JmsMessageConsumerClient unallocatedConsumer = publicEvents.createPublicConsumer(PUBLIC_HEARING_UNALLOCATED_COURTROOM_REMOVED);
+
+        stubSearchCourtSchedulesByIdSession(draftCourtScheduleId.toString(), courtCentreId, null, draftDate, draftSessionStart, true);
+        stubListHearingInCourtSessionsForCourtSchedule(hearingId.toString(), draftCourtScheduleId.toString(), draftSessionStart);
+
+        final Map<String, String> placeholders = new HashMap<>();
+        placeholders.put("%%COURT_CENTRE_ID%%", courtCentreId.toString());
+        placeholders.put("%%COURT_ROOM_ID%%", courtRoomId.toString());
+        placeholders.put("%%TARGET_DATE%%", draftDate.toString());
+        placeholders.put("%%NEW_COURT_SCHEDULE_ID%%", draftCourtScheduleId.toString());
+
+        AbstractIT.restClient.postCommand(
+                buildUpdateHearingUrl(hearingId),
+                MEDIA_TYPE_UPDATE_HEARING_FOR_LISTING,
+                loadAndSubstitute(UPDATE_WITH_COURT_SCHEDULE_ID, placeholders),
+                getLoggedInHeader());
+
+        awaitUnallocatedOnDraftProjection(hearingId, draftDate, draftCourtScheduleId);
+        thenTheHearingUnallocatedPublicEventIsRaised(unallocatedConsumer, hearingId);
+    }
+
+    @Test
+    void shouldUnallocateAllocatedHearing_whenCrownSingleDayUpdatedWithoutCourtScheduleIdBooksADraftSession() throws Exception {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtCentreId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final UUID draftCourtScheduleId = UUID.randomUUID();
+        final LocalDate draftDate = ItClock.plusWorkingDays(ItClock.today(), 12);
+        final ZonedDateTime draftSessionStart = draftDate.atTime(9, 0).atZone(ZoneOffset.UTC);
+
+        givenAnAllocatedCrownHearing(hearingId, courtCentreId, courtRoomId);
+        final JmsMessageConsumerClient unallocatedConsumer = publicEvents.createPublicConsumer(PUBLIC_HEARING_UNALLOCATED_COURTROOM_REMOVED);
+
+        stubCrownFallbackSearchAndBookForHearing(hearingId.toString(), draftCourtScheduleId.toString(), courtRoomId, draftDate, draftSessionStart, true);
+
+        final Map<String, String> placeholders = new HashMap<>();
+        placeholders.put("%%COURT_CENTRE_ID%%", courtCentreId.toString());
+        placeholders.put("%%COURT_ROOM_ID%%", courtRoomId.toString());
+        placeholders.put("%%TARGET_DATE%%", draftDate.toString());
+
+        AbstractIT.restClient.postCommand(
+                buildUpdateHearingUrl(hearingId),
+                MEDIA_TYPE_UPDATE_HEARING_FOR_LISTING,
+                loadAndSubstitute(UPDATE_WITHOUT_COURT_SCHEDULE_ID, placeholders),
+                getLoggedInHeader());
+
+        awaitUnallocatedOnDraftProjection(hearingId, draftDate, draftCourtScheduleId);
+        thenTheHearingUnallocatedPublicEventIsRaised(unallocatedConsumer, hearingId);
+    }
+
+    private void givenAnAllocatedCrownHearing(final UUID hearingId, final UUID courtCentreId, final UUID courtRoomId) throws Exception {
+        final UUID finalCourtScheduleId = UUID.randomUUID();
+        final LocalDate finalDate = ItClock.plusWorkingDays(ItClock.today(), 10);
+        final ZonedDateTime finalSessionStart = finalDate.atTime(9, 0).atZone(ZoneOffset.UTC);
+
+        stubSearchCourtSchedulesByIdSession(finalCourtScheduleId.toString(), courtCentreId, courtRoomId, finalDate, finalSessionStart, false);
+        stubListHearingInCourtSessionsForCourtSchedule(hearingId.toString(), finalCourtScheduleId.toString(), finalSessionStart);
+
+        givenAUserHasLoggedInAsAListingOfficer(AbstractIT.USER_ID_VALUE);
+        givenARealHearingExists(hearingId);
+        givenReferenceDataStubsForUpdateHearing(courtCentreId, courtRoomId);
+
+        final Map<String, String> placeholders = new HashMap<>();
+        placeholders.put("%%COURT_CENTRE_ID%%", courtCentreId.toString());
+        placeholders.put("%%COURT_ROOM_ID%%", courtRoomId.toString());
+        placeholders.put("%%TARGET_DATE%%", finalDate.toString());
+        placeholders.put("%%NEW_COURT_SCHEDULE_ID%%", finalCourtScheduleId.toString());
+
+        AbstractIT.restClient.postCommand(
+                buildUpdateHearingUrl(hearingId),
+                MEDIA_TYPE_UPDATE_HEARING_FOR_LISTING,
+                loadAndSubstitute(UPDATE_WITH_COURT_SCHEDULE_ID, placeholders),
+                getLoggedInHeader());
+
+        awaitAllocatedProjection(hearingId, finalDate);
+    }
+
+    private void awaitUnallocatedOnDraftProjection(final UUID hearingId, final LocalDate expectedStartDate, final UUID draftCourtScheduleId) {
+        final String url = String.format("%s/%s", getBaseUri(),
+                MessageFormat.format(readConfig().getProperty("listing.search.hearing"), hearingId.toString()));
+        RestPollerHelper.pollWithDefaults(
+                RequestParamsBuilder
+                        .requestParams(url, "application/vnd.listing.search.hearing+json")
+                        .withHeader(HeaderConstants.USER_ID, getLoggedInUser())
+                        .build())
+                .until(
+                        ResponseStatusMatcher.status().is(Status.OK),
+                        ResponsePayloadMatcher.payload()
+                                .isJson(allOf(
+                                        JsonPathMatchers.withJsonPath("$.startDate", is(expectedStartDate.toString())),
+                                        JsonPathMatchers.withJsonPath("$.allocated", is(false)),
+                                        withoutJsonPath("$.courtRoomId"),
+                                        JsonPathMatchers.withJsonPath("$.hearingDays[*].courtScheduleId", hasItem(draftCourtScheduleId.toString())),
+                                        JsonPathMatchers.withJsonPath("$.hearingDays[*].isDraft", hasItem(true)))));
+    }
+
+    private static void thenTheHearingUnallocatedPublicEventIsRaised(final JmsMessageConsumerClient consumer, final UUID hearingId) {
+        final JsonPath unallocated = retrieveMessage(consumer, containsString(hearingId.toString()));
+        assertThat(unallocated.get("hearingId"), is(hearingId.toString()));
     }
 
     private void awaitAllocatedProjection(final UUID hearingId, final LocalDate expectedStartDate) {
