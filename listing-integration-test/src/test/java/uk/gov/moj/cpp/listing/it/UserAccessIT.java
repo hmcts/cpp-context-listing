@@ -54,11 +54,35 @@ public class UserAccessIT extends AbstractIT {
         assertThat(searchHearings(userId).getStatus(), is(SC_FORBIDDEN));
     }
 
+    @Test
+    public void shouldAllowUserWithOnlyBulkResultingPermissionToRangeSearchHearings() {
+        final UUID userId = randomUUID();
+        setupAsUnauthorisedUser(userId);
+        setupLoggedInUserPermission(userId, "Bulk resulting for Enforcement", "Home page link");
+
+        assertThat(rangeSearchHearings(userId).getStatus(), is(SC_OK));
+    }
+
+    @Test
+    public void shouldForbidUserWithoutGroupOrBulkResultingPermissionFromRangeSearchingHearings() {
+        final UUID userId = randomUUID();
+        setupAsUnauthorisedUser(userId);
+        setupLoggedInUserPermission(userId, "Some other object", "Some other action");
+
+        assertThat(rangeSearchHearings(userId).getStatus(), is(SC_FORBIDDEN));
+    }
+
     // GET /hearings/ is listing.search.hearings; /hearings/range-search is a different action with its own access rule
     private Response searchHearings(final UUID userId) {
         final String url = String.format("%s/%s", getBaseUri(),
                 format(readConfig().getProperty("listing.search.hearings.by.allocated.court-centre-id.search-date"),
                         ALLOCATED, randomUUID(), ItClock.today()));
+        return restClient.query(url, MEDIA_TYPE_SEARCH_HEARINGS_JSON, getLoggedInHeader(userId));
+    }
+
+    private Response rangeSearchHearings(final UUID userId) {
+        final String url = String.format("%s/%s", getBaseUri(),
+                format(readConfig().getProperty("listing.range.search.hearings"), randomUUID(), ALLOCATED));
         return restClient.query(url, MEDIA_TYPE_SEARCH_HEARINGS_JSON, getLoggedInHeader(userId));
     }
 }

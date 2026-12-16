@@ -2,6 +2,7 @@ package uk.gov.moj.cpp.listing.query;
 
 import static java.util.Collections.singletonMap;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.ADVOCATES;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.CHAMBERS_ADMIN;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.CHAMBERS_CLERK;
@@ -72,6 +73,25 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
     @Test
     public void shouldNotAllowUnauthorisedUserToListHearing() {
         final Action action = createActionFor(ACTION_QUERY_RANGE_SEARCH);
+        final ExecutionResults results = executeRulesWith(action);
+        assertFailureOutcome(results);
+    }
+
+    @Test
+    public void shouldAllowUserWithBulkResultingPermissionToRangeSearchHearings() {
+        final Action action = createActionFor(ACTION_QUERY_RANGE_SEARCH);
+        given(userAndGroupProvider.hasPermission(action, bulkResultingForEnforcementAccessPermission())).willReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertSuccessfulOutcome(results);
+    }
+
+    @Test
+    public void shouldNotAllowUserWithUnrelatedPermissionToRangeSearchHearings() {
+        final Action action = createActionFor(ACTION_QUERY_RANGE_SEARCH);
+        final String unrelatedPermission = "{\"object\":\"Some other object\",\"action\":\"Some other action\"}";
+        lenient().when(userAndGroupProvider.hasPermission(action, unrelatedPermission)).thenReturn(true);
+
         final ExecutionResults results = executeRulesWith(action);
         assertFailureOutcome(results);
     }
