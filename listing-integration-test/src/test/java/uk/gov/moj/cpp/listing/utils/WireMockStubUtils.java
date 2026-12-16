@@ -3,6 +3,7 @@ package uk.gov.moj.cpp.listing.utils;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.configureFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.reset;
@@ -19,6 +20,7 @@ import static javax.ws.rs.core.Response.Status.OK;
 import static org.apache.http.HttpHeaders.CONTENT_TYPE;
 import static uk.gov.justice.service.wiremock.testutil.InternalEndpointMockUtils.stubPingFor;
 import static uk.gov.justice.services.common.http.HeaderConstants.ID;
+import static uk.gov.justice.services.common.http.HeaderConstants.USER_ID;
 import static uk.gov.moj.cpp.listing.utils.FileUtil.getPayload;
 
 import java.util.UUID;
@@ -60,6 +62,27 @@ public class WireMockStubUtils {
                         .withHeader("Content-Type", "application/json")
                         .withBody(String.valueOf(createObjectBuilder().add("permissions", createArrayBuilder().build()).build()))));
 
+    }
+
+    /**
+     * Stubs the permissions lookup made by access control (UserAndGroupProvider.hasPermission) so that
+     * the given user holds exactly one permission.
+     */
+    public static void setupLoggedInUserPermission(final UUID userId, final String object, final String action) {
+        stubFor(get(urlPathEqualTo("/usersgroups-service/query/api/rest/usersgroups/users/logged-in-user/permissions"))
+                .withHeader("Accept", containing("application/vnd.usersgroups.get-logged-in-user-permissions+json"))
+                .withHeader(USER_ID, equalTo(userId.toString()))
+                .willReturn(aResponse().withStatus(OK.getStatusCode())
+                        .withHeader(ID, randomUUID().toString())
+                        .withHeader(CONTENT_TYPE, APPLICATION_JSON)
+                        .withBody(createObjectBuilder()
+                                .add("groups", createArrayBuilder())
+                                .add("switchableRoles", createArrayBuilder())
+                                .add("permissions", createArrayBuilder()
+                                        .add(createObjectBuilder()
+                                                .add("object", object)
+                                                .add("action", action)))
+                                .build().toString())));
     }
 
     public static void setupAsUnauthorisedUser(final UUID userId) {

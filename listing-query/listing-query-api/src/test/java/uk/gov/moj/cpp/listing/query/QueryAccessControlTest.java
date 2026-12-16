@@ -25,6 +25,7 @@ import static uk.gov.moj.cpp.listing.domain.RuleConstants.PRISON_ADMIN;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.RECORDERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.SYSTEM_USERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.YOTS;
+import static uk.gov.moj.cpp.listing.domain.RuleConstants.bulkResultingForEnforcementAccessPermission;
 
 import uk.gov.moj.cpp.accesscontrol.common.providers.UserAndGroupProvider;
 import uk.gov.moj.cpp.accesscontrol.drools.Action;
@@ -84,6 +85,15 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
         assertSuccessfulOutcome(results);
     }
 
+
+    @Test
+    public void shouldAllowUserWithBulkResultingPermissionToSearchHearing() {
+        final Action action = createActionFor(ACTION_QUERY_SEARCH);
+        given(userAndGroupProvider.hasPermission(action, bulkResultingForEnforcementAccessPermission())).willReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertSuccessfulOutcome(results);
+    }
 
     @Test
     public void shouldNotAllowAuthorisedUserToSearchHearing() {
