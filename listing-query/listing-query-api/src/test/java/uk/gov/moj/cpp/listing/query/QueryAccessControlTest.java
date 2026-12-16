@@ -2,6 +2,7 @@ package uk.gov.moj.cpp.listing.query;
 
 import static java.util.Collections.singletonMap;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.ADVOCATES;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.CHAMBERS_ADMIN;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.CHAMBERS_CLERK;
@@ -25,6 +26,7 @@ import static uk.gov.moj.cpp.listing.domain.RuleConstants.PRISON_ADMIN;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.RECORDERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.SYSTEM_USERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.YOTS;
+import static uk.gov.moj.cpp.listing.domain.RuleConstants.bulkResultingForEnforcementAccessPermission;
 
 import uk.gov.moj.cpp.accesscontrol.common.providers.UserAndGroupProvider;
 import uk.gov.moj.cpp.accesscontrol.drools.Action;
@@ -76,6 +78,25 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
     }
 
     @Test
+    public void shouldAllowUserWithBulkResultingPermissionToRangeSearchHearings() {
+        final Action action = createActionFor(ACTION_QUERY_RANGE_SEARCH);
+        given(userAndGroupProvider.hasPermission(action, bulkResultingForEnforcementAccessPermission())).willReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertSuccessfulOutcome(results);
+    }
+
+    @Test
+    public void shouldNotAllowUserWithUnrelatedPermissionToRangeSearchHearings() {
+        final Action action = createActionFor(ACTION_QUERY_RANGE_SEARCH);
+        final String unrelatedPermission = "{\"object\":\"Some other object\",\"action\":\"Some other action\"}";
+        lenient().when(userAndGroupProvider.hasPermission(action, unrelatedPermission)).thenReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertFailureOutcome(results);
+    }
+
+    @Test
     public void shouldAllowAuthorisedUserToSearchHearing() {
         final Action action = createActionFor(ACTION_QUERY_SEARCH);
         given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, LISTING_OFFICERS, COURT_CLERKS, LEGAL_ADVISERS, COURT_ADMINISTRATORS, CROWN_COURT_ADMIN, YOTS, CPS, NPS, COURT_ASSOCIATE, NON_CPS_PROSECUTOR_GROUP,OPERATIONAL_DELIVERY_ADMIN)).willReturn(true);
@@ -84,6 +105,15 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
         assertSuccessfulOutcome(results);
     }
 
+
+    @Test
+    public void shouldNotAllowUserWithOnlyBulkResultingPermissionToSearchHearing() {
+        final Action action = createActionFor(ACTION_QUERY_SEARCH);
+        lenient().when(userAndGroupProvider.hasPermission(action, bulkResultingForEnforcementAccessPermission())).thenReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertFailureOutcome(results);
+    }
 
     @Test
     public void shouldNotAllowAuthorisedUserToSearchHearing() {
