@@ -37,19 +37,10 @@ public class UserAccessIT extends AbstractIT {
     }
 
     @Test
-    public void shouldAllowUserWithOnlyBulkResultingPermissionToSearchHearings() {
+    public void shouldForbidUserWithOnlyBulkResultingPermissionFromSearchingHearings() {
         final UUID userId = randomUUID();
         setupAsUnauthorisedUser(userId);
         setupLoggedInUserPermission(userId, "Bulk resulting for Enforcement", "Home page link");
-
-        assertThat(searchHearings(userId).getStatus(), is(SC_OK));
-    }
-
-    @Test
-    public void shouldForbidUserWithoutGroupOrBulkResultingPermissionFromSearchingHearings() {
-        final UUID userId = randomUUID();
-        setupAsUnauthorisedUser(userId);
-        setupLoggedInUserPermission(userId, "Some other object", "Some other action");
 
         assertThat(searchHearings(userId).getStatus(), is(SC_FORBIDDEN));
     }

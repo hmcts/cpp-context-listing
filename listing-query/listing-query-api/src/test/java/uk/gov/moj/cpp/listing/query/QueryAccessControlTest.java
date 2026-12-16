@@ -107,12 +107,12 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
 
 
     @Test
-    public void shouldAllowUserWithBulkResultingPermissionToSearchHearing() {
+    public void shouldNotAllowUserWithOnlyBulkResultingPermissionToSearchHearing() {
         final Action action = createActionFor(ACTION_QUERY_SEARCH);
-        given(userAndGroupProvider.hasPermission(action, bulkResultingForEnforcementAccessPermission())).willReturn(true);
+        lenient().when(userAndGroupProvider.hasPermission(action, bulkResultingForEnforcementAccessPermission())).thenReturn(true);
 
         final ExecutionResults results = executeRulesWith(action);
-        assertSuccessfulOutcome(results);
+        assertFailureOutcome(results);
     }
 
     @Test
