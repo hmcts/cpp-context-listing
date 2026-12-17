@@ -2939,6 +2939,16 @@ public class CourtScheduleEnrichmentService implements EnrichmentService {
             LOGGER.error("[CROWN-FB] No bookable session for hearingId={} (source={}); proceeding unallocated: {}",
                     hearing.getId(), fallbackSource, e.getMessage());
             return hearing;
+        } catch (final CrownMultiDayExtensionException e) {
+            if ("COURTROOM_NOT_FOUND".equals(e.getErrorCode())) {
+                // SPRDT-1673: the named courtroom does not belong to the court centre.
+                // Fail open the same way as CrownFallbackNoSessionException on the list path —
+                // the hearing proceeds unallocated rather than rejecting the whole command.
+                LOGGER.error("[CROWN-FB] Courtroom not found for hearingId={} (source={}); proceeding unallocated: {}",
+                        hearing.getId(), fallbackSource, e.getMessage());
+                return hearing;
+            }
+            throw e;
         }
 
         LOGGER.info("[CROWN-FB] hearingId={} booked courtScheduleId={} isDraft={} overbooked={} source={}",

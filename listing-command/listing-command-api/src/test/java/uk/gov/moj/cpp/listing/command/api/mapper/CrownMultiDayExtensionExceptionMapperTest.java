@@ -75,6 +75,22 @@ class CrownMultiDayExtensionExceptionMapperTest {
     }
 
     @Test
+    void courtroomNotFound_returns422_withErrorCodeOnly() {
+        final JsonObject body = createObjectBuilder()
+                .add("errorCode", "COURTROOM_NOT_FOUND")
+                .add("message", "Courtroom abc does not belong to court centre xyz")
+                .build();
+
+        final Response response = mapper.toResponse(
+                new CrownMultiDayExtensionException(422, body, "rejected"));
+
+        assertThat(response.getStatus(), is(422));
+        final String entity = response.getEntity().toString();
+        assertThat(entity, containsString("\"errorCode\":\"COURTROOM_NOT_FOUND\""));
+        assertThat(entity, not(containsString("unavailableDates")));
+    }
+
+    @Test
     void preservesUnderlyingHttpStatus_for500() {
         final JsonObject body = createObjectBuilder().build();
 

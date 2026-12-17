@@ -96,6 +96,7 @@ public class CourtSchedulerServiceAdapter {
     // no-session normalisation (422 NO_SESSION_FOUND) constants
     public static final String NO_SESSION_FOUND = "NO_SESSION_FOUND";
     private static final String NO_AVAILABILITY = "NO_AVAILABILITY";
+    private static final String COURTROOM_NOT_FOUND = "COURTROOM_NOT_FOUND";
     // Fixed user-facing copy (ported from main) replacing whatever diagnostic message courtscheduler
     // itself supplies, on both the legacy-404 normalisation and a genuine 422 NO_SESSION_FOUND passthrough.
     public static final String NO_SESSION_FOUND_MESSAGE =
@@ -305,14 +306,23 @@ public class CourtSchedulerServiceAdapter {
 
     /**
      * SPRDT-1539: a hearing that already holds a booking is MOVED by courtscheduler's single-day path;
-     * when nothing is bookable it answers 422 NO_AVAILABILITY and keeps the old booking. That is a
-     * rejection for the caller, not a "no session" to fail open on. Any other 422 returns normally.
+     * when nothing is bookable it answers 422 NO_AVAILABILITY and keeps the old booking.
+     * SPRDT-1673: 422 COURTROOM_NOT_FOUND is similarly a hard rejection that must propagate.
+     * Both codes are rejections for the caller, not "no session" to fail open on.
      */
     private void throwIfNoAvailability(final Response response, final UUID hearingId) {
         final JsonObject errorBody = jsonBodyOrNull(response);
-        if (errorBody != null && NO_AVAILABILITY.equals(errorBody.getString(ERROR_CODE, null))) {
+        if (errorBody == null) {
+            return;
+        }
+        final String errorCode = errorBody.getString(ERROR_CODE, null);
+        if (NO_AVAILABILITY.equals(errorCode)) {
             throw new CrownMultiDayExtensionException(response.getStatus(), errorBody,
                     "Crown single-day search-and-book rejected (" + NO_AVAILABILITY + ") for hearingId " + hearingId);
+        }
+        if (COURTROOM_NOT_FOUND.equals(errorCode)) {
+            throw new CrownMultiDayExtensionException(response.getStatus(), errorBody,
+                    "Crown search-and-book rejected (" + COURTROOM_NOT_FOUND + ") for hearingId " + hearingId);
         }
     }
 
