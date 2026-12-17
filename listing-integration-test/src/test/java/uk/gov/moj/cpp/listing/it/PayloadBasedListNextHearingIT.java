@@ -27,6 +27,7 @@ import static com.jayway.jsonpath.matchers.JsonPathMatchers.withJsonPath;
 import static org.hamcrest.Matchers.hasSize;
 import static uk.gov.moj.cpp.listing.endpoint.UnscheduledHearingsEndpoint.pollForUnscheduledHearings;
 import static uk.gov.moj.cpp.listing.utils.ReferenceDataStub.getRandomCourtRoomId;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubCrownFallbackSearchAndBookForHearing;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubDeleteAvailableHearingSlotsServiceForAnyHearing;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubListHearingInCourtSessions;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubProvisionalBookingWithCustomParams;
@@ -134,11 +135,23 @@ class PayloadBasedListNextHearingIT extends AbstractIT {
                 "list-court-hearing", "spi_allocated", new HashMap<>(Map.of("%%JURISDICTION_TYPE%%", "CROWN")));
         listCourtHearingSteps.verifyHearingListedFromAPI(AbstractIT.ALLOCATED);
 
+        // a CROWN update without a courtScheduleId is rejected at a weekend, so update onto a working day
+        // (the payload default, today + 30, is a Saturday or Sunday two days a week)
+        final LocalDate hearingDate = ItClock.nextWorkingDay(ItClock.today().plusDays(30));
+        final ZonedDateTime hearingStartTime = hearingDate.atTime(10, 0).atZone(ZoneOffset.UTC);
+        hearingValues.hearingDate = hearingDate.toString();
+        hearingValues.hearingStartTime = hearingStartTime;
+        stubCrownFallbackSearchAndBookForHearing(hearingValues.hearingId, hearingValues.courtScheduleId,
+                UUID.fromString(hearingValues.courtRoomId), hearingDate, hearingStartTime);
+
         final PayloadBasedUpdateHearingSteps updateHearingSteps = new PayloadBasedUpdateHearingSteps(hearingValues.hearingId, hearingValues);
         // keep the hearing in its listed room: the update template otherwise picks a different random room
         final PayloadGenerator.PayloadValues updatedValues = updateHearingSteps.whenUpdateHearingSubmittedWithScenario(
                 "update-hearing-for-listing", "update-hearing-for-listing-assign-judiciary",
-                new HashMap<>(Map.of("MAGISTRATES", "CROWN", "%%COURT_ROOM_ID%%", hearingValues.courtRoomId)));
+                new HashMap<>(Map.of("MAGISTRATES", "CROWN", "%%COURT_ROOM_ID%%", hearingValues.courtRoomId,
+                        "%%HEARING_START_DATE%%", hearingValues.hearingDate,
+                        "%%HEARING_END_DATE%%", hearingValues.hearingDate,
+                        "%%LISTED_START_DATE_TIME%%", hearingStartTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))));
         updateHearingSteps.verifyJudiciaryAssignedToHearing();
         updateHearingSteps.verifyJudiciarySearch(updatedValues);
     }
