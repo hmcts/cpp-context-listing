@@ -15,6 +15,7 @@ import uk.gov.moj.cpp.listing.steps.VacatingTrialSteps;
 import uk.gov.moj.cpp.listing.it.util.ItClock;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -38,8 +39,12 @@ import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubProvisi
  */
 class PayloadBasedListNextHearingIT extends AbstractIT {
 
-    // fixed date and judiciary in test-data/MAGS/update-hearing-for-listing/update-hearing-for-listing-unallocated-to-allocated.json
+    // fixed date, start time, session and judiciary in test-data/MAGS/update-hearing-for-listing/update-hearing-for-listing-unallocated-to-allocated.json
     private static final String JUDICIARY_SEARCH_DATE = "2025-05-27";
+    private static final String JUDICIARY_SEARCH_START_TIME = "T13:00:00.000Z";
+    private static final String JUDICIARY_SEARCH_SESSION = "PM";
+    // JudiciarySessionRepository puts a hearing day starting at or after 13:00 UK time in PM
+    private static final LocalTime PM_START_UK = LocalTime.of(13, 0);
     private static final List<String> UNALLOCATED_TO_ALLOCATED_JUDICIAL_IDS = List.of(
             "96d362ac-5b2f-4aa3-a4de-9d2969fa3404", "5ad14972-4584-48b4-ab1b-cef786093c2b", "5818a055-35da-4c62-b0aa-a98c85698378");
 
@@ -111,20 +116,28 @@ class PayloadBasedListNextHearingIT extends AbstractIT {
 
     @Test
     void shouldSearchJudiciaryWithoutVacatedTrial() {
-        // TS-1a: an allocated hearing with judiciary contributes until its trial is vacated, then nothing
+        // TS-1a: an allocated hearing with judiciary contributes to its session (10:00 UK in AM, 13:00 UK in PM)
+        // until its trial is vacated. A BST date, so UK time differs from UTC.
         final String searchDate = "2025-06-03";
-        final PayloadGenerator.PayloadValues hearingValues = givenMagistratesHearingAllocated(
-                "update-hearing-for-listing-unallocated-to-allocated", Map.of(JUDICIARY_SEARCH_DATE, searchDate));
-        final PayloadBasedUpdateHearingSteps searchSteps = new PayloadBasedUpdateHearingSteps(hearingValues.hearingId, hearingValues);
-        searchSteps.verifyJudiciarySearchCourtSessions(hearingValues.courtCentreId, hearingValues.courtRoomId, searchDate,
-                UNALLOCATED_TO_ALLOCATED_JUDICIAL_IDS, List.of());
+        final String courtRoomId = getRandomCourtRoomId().toString();
+        final PayloadGenerator.PayloadValues amHearing = givenMagistratesHearingAllocatedAt(searchDate, LocalTime.of(10, 0), null, courtRoomId);
+        final PayloadBasedUpdateHearingSteps searchSteps = new PayloadBasedUpdateHearingSteps(amHearing.hearingId, amHearing);
+        // the steps' allocated check reads hearings[0], so it holds only while this is the one allocated hearing
+        searchSteps.verifyHearingUpdatedFromAPI(AbstractIT.ALLOCATED);
+        final PayloadGenerator.PayloadValues pmHearing = givenMagistratesHearingAllocatedAt(searchDate, PM_START_UK,
+                amHearing.courtCentreId, courtRoomId);
+        // the search counts allocated hearings only, so polling it until both sessions are filled also waits
+        // for the PM hearing's allocation
+        searchSteps.verifyJudiciarySearchCourtSessions(amHearing.courtCentreId, courtRoomId, searchDate,
+                UNALLOCATED_TO_ALLOCATED_JUDICIAL_IDS, UNALLOCATED_TO_ALLOCATED_JUDICIAL_IDS);
 
         stubDeleteAvailableHearingSlotsServiceForAnyHearing();
-        final VacatingTrialSteps vacatingTrialSteps = new VacatingTrialSteps(hearingValues.hearingId);
+        final VacatingTrialSteps vacatingTrialSteps = new VacatingTrialSteps(amHearing.hearingId);
         vacatingTrialSteps.whenHearingIsVacatedFromWithinListing();
         vacatingTrialSteps.verifyVacatedTrialWhenQueryingFromAPI();
 
-        searchSteps.verifyJudiciarySearchCourtSessions(hearingValues.courtCentreId, hearingValues.courtRoomId, searchDate, List.of(), List.of());
+        searchSteps.verifyJudiciarySearchCourtSessions(pmHearing.courtCentreId, courtRoomId, searchDate,
+                List.of(), UNALLOCATED_TO_ALLOCATED_JUDICIAL_IDS);
     }
 
     @Test
@@ -156,22 +169,39 @@ class PayloadBasedListNextHearingIT extends AbstractIT {
         updateHearingSteps.verifyJudiciarySearch(updatedValues);
     }
 
-    private PayloadGenerator.PayloadValues givenMagistratesHearingAllocated(final String updateTestCase, final Map<String, String> replacements) {
+    /**
+     * Lists an unallocated magistrates hearing, then allocates it with the template's three magistrates into
+     * {@code courtRoomId} (an unallocated hearing has no room yet, so the caller picks one the reference data
+     * stubs know) on {@code searchDate} at {@code ukStartTime}. {@code courtCentreId} puts it in another
+     * hearing's court centre; null keeps the random one it was listed in.
+     */
+    private PayloadGenerator.PayloadValues givenMagistratesHearingAllocatedAt(final String searchDate, final LocalTime ukStartTime,
+                                                                            final String courtCentreId, final String courtRoomId) {
         final PayloadBasedListCourtHearingSteps listCourtHearingSteps = new PayloadBasedListCourtHearingSteps();
         final PayloadGenerator.PayloadValues hearingValues = listCourtHearingSteps.whenListCourtHearingSubmittedWithSpiUnallocated();
         listCourtHearingSteps.verifyHearingListedFromAPI(AbstractIT.UNALLOCATED);
-        allocate(hearingValues, updateTestCase, new HashMap<>(replacements));
-        return hearingValues;
-    }
+        if (courtCentreId != null) {
+            hearingValues.courtCentreId = courtCentreId;
+        }
 
-    private void allocate(final PayloadGenerator.PayloadValues hearingValues, final String updateTestCase, final Map<String, String> customValues) {
-        // allocate into a known room with the template's three magistrates; an unallocated hearing has no
-        // room yet, so pick one the reference data stubs know
-        hearingValues.courtRoomId = getRandomCourtRoomId().toString();
+        // the template carries a courtScheduleId, so enrichWithCourtSchedules takes the day's start time from
+        // Court Scheduler's list.hearings-in-sessions answer, not from the payload; the listing step stubbed that
+        // at today + 30, so re-register it on the search date at the UK start time
+        final ZonedDateTime startTime = LocalDate.parse(searchDate).atTime(ukStartTime).atZone(ItClock.LONDON)
+                .withZoneSameInstant(ZoneOffset.UTC);
+        stubListHearingInCourtSessions(hearingValues.hearingId, hearingValues.courtScheduleId, startTime);
+
+        // keep the payload in step with that answer: date, start time and session
+        hearingValues.courtRoomId = courtRoomId;
+        final Map<String, String> customValues = new HashMap<>(Map.of(
+                JUDICIARY_SEARCH_DATE, searchDate,
+                JUDICIARY_SEARCH_START_TIME, "T" + startTime.format(DateTimeFormatter.ofPattern("HH:mm:ss.SSS")) + "Z",
+                JUDICIARY_SEARCH_SESSION, ukStartTime.isBefore(PM_START_UK) ? "AM" : "PM",
+                "%%COURT_ROOM_ID%%", courtRoomId));
         final PayloadBasedUpdateHearingSteps updateHearingSteps = new PayloadBasedUpdateHearingSteps(hearingValues.hearingId, hearingValues);
-        customValues.put("%%COURT_ROOM_ID%%", hearingValues.courtRoomId);
-        updateHearingSteps.whenUpdateHearingSubmittedWithScenario("update-hearing-for-listing", updateTestCase, customValues);
-        updateHearingSteps.verifyHearingUpdatedFromAPI(AbstractIT.ALLOCATED);
+        updateHearingSteps.whenUpdateHearingSubmittedWithScenario("update-hearing-for-listing",
+                "update-hearing-for-listing-unallocated-to-allocated", customValues);
+        return hearingValues;
     }
 
     @Test
