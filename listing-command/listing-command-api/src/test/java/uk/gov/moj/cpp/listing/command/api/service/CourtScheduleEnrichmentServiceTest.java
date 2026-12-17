@@ -1501,6 +1501,42 @@ class CourtScheduleEnrichmentServiceTest {
     }
 
     @Test
+    void shouldPropagate422WhenCrownUpdateFallbackGivesCourtroomNotFound() {
+        // SPRDT-1673: COURTROOM_NOT_FOUND on the update path propagates as CrownMultiDayExtensionException
+        // — it must NOT be swallowed. The command handler surfaces it as 422 to the caller.
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtCentreId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final LocalDate tuesday = LocalDate.of(2026, 11, 17);
+
+        final UpdateHearingForListing update = UpdateHearingForListing.updateHearingForListing()
+                .withHearingId(hearingId)
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withCourtCentreId(courtCentreId)
+                .withCourtRoomId(courtRoomId)
+                .withStartDate(tuesday)
+                .withEndDate(tuesday)
+                .withHearingDays(Collections.singletonList(
+                        HearingDay.hearingDay()
+                                .withHearingDate(tuesday)
+                                .withDurationMinutes(240)
+                                .build()))
+                .build();
+
+        final javax.json.JsonObject errorBody = javax.json.Json.createObjectBuilder()
+                .add("errorCode", "COURTROOM_NOT_FOUND")
+                .add("message", "Courtroom " + courtRoomId + " does not belong to court centre " + courtCentreId)
+                .build();
+        when(courtSchedulerServiceAdapter.crownFallbackSearchAndBook(any(), any(), any(), anyInt(), any(), any(), any(), any(), any(), any()))
+                .thenThrow(new uk.gov.moj.cpp.listing.common.crownfallback.CrownMultiDayExtensionException(
+                        422, errorBody, "Crown search-and-book rejected (COURTROOM_NOT_FOUND) for hearingId " + hearingId));
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                uk.gov.moj.cpp.listing.common.crownfallback.CrownMultiDayExtensionException.class,
+                () -> courtScheduleEnrichmentService.enrichWithCourtSchedules(update, mock(JsonEnvelope.class)));
+    }
+
+    @Test
     void shouldEnrichCrownUpdateSingleDay() {
         final UUID hearingId = UUID.randomUUID();
         final UUID courtScheduleId = UUID.randomUUID();
@@ -4621,6 +4657,47 @@ class CourtScheduleEnrichmentServiceTest {
         final HearingListingNeeds result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
 
         assertThat(result, is(hearing));
+    }
+
+    @Test
+    void enrichCrownCourtScheduleFirst_shouldReturnUnchanged_whenFallbackGivesCourtroomNotFound() {
+        // SPRDT-1673: 422 COURTROOM_NOT_FOUND on the list path must fail open — the hearing proceeds
+        // unallocated rather than rejecting the whole list-court-hearing command.
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtCentreId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final LocalDate hearingDate = LocalDate.of(2026, 4, 21);
+        final java.time.ZonedDateTime listedStart = hearingDate.atStartOfDay(java.time.ZoneOffset.UTC).plusHours(9);
+
+        final uk.gov.justice.core.courts.CourtCentre courtCentre = uk.gov.justice.core.courts.CourtCentre.courtCentre()
+                .withId(courtCentreId)
+                .withCode("C01CY00")
+                .withRoomId(courtRoomId)
+                .build();
+
+        final HearingListingNeeds hearing = HearingListingNeeds.hearingListingNeeds()
+                .withId(hearingId)
+                .withJurisdictionType(JurisdictionType.CROWN)
+                .withCourtCentre(courtCentre)
+                .withListedStartDateTime(listedStart)
+                .withEstimatedMinutes(10)
+                .build();
+
+        final javax.json.JsonObject errorBody = javax.json.Json.createObjectBuilder()
+                .add("errorCode", "COURTROOM_NOT_FOUND")
+                .add("message", "Courtroom " + courtRoomId + " does not belong to court centre " + courtCentreId)
+                .build();
+        when(courtSchedulerServiceAdapter.crownFallbackSearchAndBook(
+                eq(hearingId), eq(courtCentreId), eq(hearingDate),
+                org.mockito.ArgumentMatchers.anyInt(),
+                any(), any(),
+                eq(uk.gov.moj.cpp.listing.common.crownfallback.CrownFallbackSource.LIST_COURT_HEARING), any(), any(), any()))
+                .thenThrow(new uk.gov.moj.cpp.listing.common.crownfallback.CrownMultiDayExtensionException(
+                        422, errorBody, "Crown search-and-book rejected (COURTROOM_NOT_FOUND) for hearingId " + hearingId));
+
+        final HearingListingNeeds result = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(hearing);
+
+        assertThat("list path with COURTROOM_NOT_FOUND must return hearing unchanged (unallocated)", result, is(hearing));
     }
 
     @Test

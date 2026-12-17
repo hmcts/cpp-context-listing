@@ -12,6 +12,7 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubFinalCrownAdSessionsInCourtRoom;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubMultiDaySearchAndBookFailure;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubMultiDaySearchAndBookForHearing;
@@ -300,6 +301,38 @@ public class CrownUpdateHearingMultidayIT extends AbstractIT {
         final String body = response.readEntity(String.class);
         assertThat(body, containsString("\"errorCode\":\"NO_AVAILABILITY\""));
         assertThat(body, containsString("\"unavailableDates\""));
+        verifyMultiDaySearchAndBookCalledForHearing(hearingId.toString(), MULTI_DAY_TOTAL_DURATION_MINUTES);
+    }
+
+    @Test
+    @ExpectedServerErrors("SPRDT-1673: courtscheduler returns 422 COURTROOM_NOT_FOUND -> propagated through update path as CrownMultiDayExtensionException")
+    void shouldReturn422CourtroomNotFound_whenCourtschedulerRejectsDueToCourtroomMismatch() throws Exception {
+        final UUID hearingId = UUID.randomUUID();
+        final UUID courtCentreId = UUID.randomUUID();
+        final UUID courtRoomId = UUID.randomUUID();
+        final UUID startingCourtScheduleId = UUID.randomUUID();
+        final LocalDate startDate = ItClock.today().plusDays(30);
+        final LocalDate endDate = startDate.plusDays(57);
+        final ZonedDateTime sessionStart = startDate.atTime(9, 0).atZone(ZoneOffset.UTC);
+
+        stubMultiDaySearchAndBookFailure(hearingId.toString(), 422, "COURTROOM_NOT_FOUND", List.of());
+        givenReferenceDataStubsForUpdateHearing(courtCentreId, courtRoomId);
+        givenAUserHasLoggedInAsAListingOfficer(AbstractIT.USER_ID_VALUE);
+
+        final String payload = loadAndSubstitute(
+                "test-data/CROWN/update-hearing-for-listing/update-hearing-for-listing-crown-multiday-no-courtscheduleid.json",
+                basePlaceholders(hearingId, courtCentreId, courtRoomId, startingCourtScheduleId, startDate, endDate, sessionStart));
+
+        final javax.ws.rs.core.Response response = AbstractIT.restClient.postCommand(
+                buildUpdateHearingUrl(hearingId),
+                MEDIA_TYPE_UPDATE_HEARING_FOR_LISTING,
+                payload,
+                getLoggedInHeader());
+
+        assertThat(response.getStatus(), is(422));
+        final String responseBody = response.readEntity(String.class);
+        assertThat(responseBody, containsString("\"errorCode\":\"COURTROOM_NOT_FOUND\""));
+        assertThat(responseBody, not(containsString("unavailableDates")));
         verifyMultiDaySearchAndBookCalledForHearing(hearingId.toString(), MULTI_DAY_TOTAL_DURATION_MINUTES);
     }
 
