@@ -37,6 +37,7 @@ import uk.gov.justice.services.common.converter.LocalDates;
 import uk.gov.justice.services.common.converter.ObjectToJsonObjectConverter;
 import uk.gov.justice.services.common.converter.ZonedDateTimes;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.common.offence.OffenceOrdering;
 import uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType;
 import uk.gov.moj.cpp.listing.domain.CourtListType;
@@ -185,7 +186,7 @@ public class StandardPublicCourtListTemplateAssembler {
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("{} CourtList courtCentreId:{}, payload:{}", courtListType, courtCentreId, envelope.toObfuscatedDebugString());
+            LOGGER.info("{} CourtList courtCentreId:{}, payload:{}", courtListType, courtCentreId, LogFormat.compactObfuscated(envelope));
         }
 
         if (!payload.getJsonArray(HEARINGS).isEmpty()) {

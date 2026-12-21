@@ -39,6 +39,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.MDC;
 
 @ExtendWith(MockitoExtension.class)
 class HearingSlotsServiceTest {
@@ -46,6 +47,9 @@ class HearingSlotsServiceTest {
     private static final String BASE_URI = "http://test-uri";
     private static final UUID TEST_USER_ID = UUID.randomUUID();
     private static final UUID TEST_HEARING_ID = UUID.randomUUID();
+    private static final String FRAMEWORK_REQUEST_DATA = "frameworkRequestData";
+    private static final String CLIENT_CORRELATION_ID = "c0ffee00-1234-4abc-8def-0123456789ab";
+    private static final String REQUEST_ID = "0b6d1f3a-6a8e-4d4b-9b0e-1c2d3e4f5a6b";
 
     @Mock
     private ObjectMapper objectMapper;
@@ -76,6 +80,86 @@ class HearingSlotsServiceTest {
     @BeforeEach
     void setUp() {
         hearingSlotsService.baseUri = BASE_URI;
+    }
+
+    /**
+     * Stands in for the framework, which puts the incoming request's metadata in the MDC before any
+     * handler runs. Mocked because this module's tests have no SLF4J binding, so a real MDC.put is a no-op.
+     */
+    private static MockedStatic<MDC> handlingRequestWithClientCorrelationId() {
+        final MockedStatic<MDC> mdc = Mockito.mockStatic(MDC.class);
+        mdc.when(() -> MDC.get(FRAMEWORK_REQUEST_DATA)).thenReturn("{\"metadata\":{\"id\":\"" + REQUEST_ID
+                + "\",\"name\":\"listing.command.update-hearing-for-listing\",\"correlation\":{\"client\":\""
+                + CLIENT_CORRELATION_ID + "\"}}}");
+        return mdc;
+    }
+
+    @Test
+    void getCourtSchedulesByIdSendsTheIncomingRequestsCorrelationHeaders() throws Exception {
+        when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
+
+        try (MockedStatic<MDC> mdc = handlingRequestWithClientCorrelationId();
+             MockedStatic<HttpClientBuilder> mockedStatic = Mockito.mockStatic(HttpClientBuilder.class)) {
+            mockedStatic.when(HttpClientBuilder::create).thenReturn(httpClientBuilder);
+            when(httpClientBuilder.build()).thenReturn(httpClient);
+            when(httpClient.execute(any(HttpGet.class))).thenReturn(httpResponse);
+            when(httpResponse.getStatusLine()).thenReturn(statusLine);
+            when(statusLine.getStatusCode()).thenReturn(Response.Status.OK.getStatusCode());
+            when(httpResponse.getEntity()).thenReturn(mock(org.apache.http.HttpEntity.class));
+            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(javax.json.JsonObject.class));
+
+            hearingSlotsService.getCourtSchedulesById(Map.of("courtScheduleIds", "cs-1"));
+
+            verify(httpClient).execute(httpGetCaptor.capture());
+            final HttpGet sent = httpGetCaptor.getValue();
+            assertThat(sent.getFirstHeader("CPPCLIENTCORRELATIONID").getValue(), is(CLIENT_CORRELATION_ID));
+            assertThat(sent.getFirstHeader("CPPCAUSATION").getValue(), is(REQUEST_ID));
+            assertThat(sent.getFirstHeader("CJSCPPUID").getValue(), is(TEST_USER_ID.toString()));
+        }
+    }
+
+    @Test
+    void crownSearchAndBookSendsTheIncomingRequestsCorrelationHeaders() throws Exception {
+        when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
+
+        try (MockedStatic<MDC> mdc = handlingRequestWithClientCorrelationId();
+             MockedStatic<HttpClientBuilder> mockedStatic = Mockito.mockStatic(HttpClientBuilder.class)) {
+            mockedStatic.when(HttpClientBuilder::create).thenReturn(httpClientBuilder);
+            when(httpClientBuilder.build()).thenReturn(httpClient);
+            when(httpClient.execute(any(HttpPost.class))).thenReturn(httpResponse);
+            when(httpResponse.getStatusLine()).thenReturn(statusLine);
+            when(statusLine.getStatusCode()).thenReturn(Response.Status.OK.getStatusCode());
+            when(httpResponse.getEntity()).thenReturn(null);
+
+            hearingSlotsService.multiDaySearchAndBook(Map.of("hearingId", TEST_HEARING_ID.toString(), "durationInMinutes", "720"));
+
+            verify(httpClient).execute(httpPostCaptor.capture());
+            final HttpPost sent = httpPostCaptor.getValue();
+            assertThat(sent.getFirstHeader("CPPCLIENTCORRELATIONID").getValue(), is(CLIENT_CORRELATION_ID));
+            assertThat(sent.getFirstHeader("CPPCAUSATION").getValue(), is(REQUEST_ID));
+        }
+    }
+
+    @Test
+    void noCorrelationHeadersAreSentWhenTheRequestHasNone() throws Exception {
+        when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
+
+        try (MockedStatic<HttpClientBuilder> mockedStatic = Mockito.mockStatic(HttpClientBuilder.class)) {
+            mockedStatic.when(HttpClientBuilder::create).thenReturn(httpClientBuilder);
+            when(httpClientBuilder.build()).thenReturn(httpClient);
+            when(httpClient.execute(any(HttpPost.class))).thenReturn(httpResponse);
+            when(httpResponse.getStatusLine()).thenReturn(statusLine);
+            when(statusLine.getStatusCode()).thenReturn(Response.Status.OK.getStatusCode());
+            when(httpResponse.getEntity()).thenReturn(null);
+
+            hearingSlotsService.multiDaySearchAndBook(Map.of("hearingId", TEST_HEARING_ID.toString(), "durationInMinutes", "720"));
+
+            verify(httpClient).execute(httpPostCaptor.capture());
+            final HttpPost sent = httpPostCaptor.getValue();
+            assertThat(sent.getFirstHeader("CPPCLIENTCORRELATIONID"), is(nullValue()));
+            assertThat(sent.getFirstHeader("CPPCAUSATION"), is(nullValue()));
+            assertThat(sent.getFirstHeader("CJSCPPUID").getValue(), is(TEST_USER_ID.toString()));
+        }
     }
 
     @Test

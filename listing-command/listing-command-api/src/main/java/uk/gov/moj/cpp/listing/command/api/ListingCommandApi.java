@@ -40,7 +40,9 @@ import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.moj.cpp.listing.command.api.courtcentre.CourtCentreFactory;
+import uk.gov.moj.cpp.listing.command.api.service.EnrichmentLog;
 import uk.gov.moj.cpp.listing.command.api.service.HearingEnrichmentOrchestrator;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.justice.core.courts.HearingType;
 import uk.gov.justice.core.courts.JurisdictionType;
 import uk.gov.justice.core.courts.SeedingHearing;
@@ -187,7 +189,7 @@ public class ListingCommandApi {
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.list-court-hearing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.list-court-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
         //your hearingdays in listcourthearing should match nondefault days.
         final ListCourtHearing listCourtHearing = jsonObjectConverter.convert(payload, ListCourtHearing.class);
@@ -213,7 +215,7 @@ public class ListingCommandApi {
     @Handles("listing.list-next-hearings-v2")
     public void listNextHearings(final JsonEnvelope envelope) {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.list-next-hearings-v2' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.list-next-hearings-v2' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         final JsonObject payload = envelope.payloadAsJsonObject();
@@ -243,7 +245,7 @@ public class ListingCommandApi {
     public void updateRelatedHearing(final JsonEnvelope envelope) {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.update-related-hearing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.update-related-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         final JsonObject payload = envelope.payloadAsJsonObject();
@@ -307,7 +309,7 @@ public class ListingCommandApi {
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.list-unscheduled-court-hearing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.list-unscheduled-court-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         final ListUnscheduledCourtHearing listCourtHearing = jsonObjectConverter.convert(payload, ListUnscheduledCourtHearing.class);
@@ -331,7 +333,7 @@ public class ListingCommandApi {
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.list-unscheduled-next-hearings' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.list-unscheduled-next-hearings' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         final ListUnscheduledNextHearings unscheduledNextHearings = jsonObjectConverter.convert(payload, ListUnscheduledNextHearings.class);
@@ -359,7 +361,7 @@ public class ListingCommandApi {
     public void handleDeleteNextHearings(final JsonEnvelope envelope) {
         final JsonObject payload = envelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.delete-next-hearings' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.delete-next-hearings' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(LISTING_COMMAND_DELETE_NEXT_HEARINGS),
@@ -372,7 +374,7 @@ public class ListingCommandApi {
     @Handles("listing.delete-previous-hearings-and-create-next-hearing")
     public void handleDeletePreviousHearingsAndCreateNextHearing(final JsonEnvelope envelope) {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.delete-previous-hearings-and-create-next-hearing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.delete-previous-hearings-and-create-next-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(LISTING_COMMAND_DELETE_PREVIOUS_HEARINGS_AND_CREATE_NEXT_HEARING),
                 envelope.payload()));
@@ -382,10 +384,12 @@ public class ListingCommandApi {
     public void handleUpdateHearingForListing(final JsonEnvelope envelope) {
         final JsonObject payload = envelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-hearing-for-listing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-hearing-for-listing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         UpdateHearingForListing updateHearingForListing = jsonObjectConverter.convert(payload, UpdateHearingForListing.class);
+        LOGGER.info("update-hearing-for-listing received {} metadata={} summary={}",
+                correlationForLog(envelope), LogFormat.metadata(envelope), EnrichmentLog.summary(updateHearingForListing));
 
         if (updateHearingForListing.getStartDate() != null &&
                 updateHearingForListing.getEndDate() != null &&
@@ -399,7 +403,6 @@ public class ListingCommandApi {
             throw new BadRequestException(WEEK_COMMENCING_START_DATE_MUST_BE_SMALLER_THAN_WEEK_COMMENCING_END_DATE);
         }
 
-        LOGGER.info("HandleUpdateHearingForListing for the hearing: {} ", updateHearingForListing.getHearingId());
         final CourtCentreDetails courtCentre =
                 courtCentreFactory.getCourtCentre(getCourtCentreId(updateHearingForListing), envelope);
         updateHearingForListing = hearingEnrichmentOrchestrator.enrichUpdateHearingForListing(updateHearingForListing, envelope, courtCentre);
@@ -423,7 +426,7 @@ public class ListingCommandApi {
     public void handleSplitHearing(final JsonEnvelope envelope) {
         final JsonObject payload = envelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.split-hearing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.split-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         final String hearingId = payload.getString(HEARING_ID);
@@ -477,14 +480,17 @@ public class ListingCommandApi {
     public void handleUpdateHearingsForListing(final JsonEnvelope envelope) {
         final JsonObject hearingsPayload = envelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-hearings-for-listing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-hearings-for-listing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
+        LOGGER.info("update-hearings-for-listing received {} metadata={} hearings={}", correlationForLog(envelope),
+                LogFormat.metadata(envelope), hearingsPayload.containsKey("hearings") ? hearingsPayload.getJsonArray("hearings").size() : 0);
 
         final List<UpdateHearingForListingPayloadWrapper> updateHearingsForListing = new ArrayList<>();
         final Set<UUID> courtCenterIds = new HashSet<>();
         hearingsPayload.getJsonArray("hearings").forEach(element -> {
             final JsonObject hearingJsonObj = (JsonObject) element;
             final UpdateHearingForListing updateHearing = jsonObjectConverter.convert(hearingJsonObj, UpdateHearingForListing.class);
+            LOGGER.info("update-hearings-for-listing hearing {} summary={}", correlationForLog(envelope), EnrichmentLog.summary(updateHearing));
             updateHearingsForListing.add(new UpdateHearingForListingPayloadWrapper(updateHearing, hearingJsonObj));
             courtCenterIds.add(getCourtCentreId(updateHearing));
         });
@@ -512,7 +518,7 @@ public class ListingCommandApi {
     public void handleVacateTrial(final JsonEnvelope envelope) {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.vacate-trial' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.vacate-trial' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
         final VacateTrialEnriched vacateTrialEnriched = jsonObjectConverter.convert(envelope.payloadAsJsonObject(), VacateTrialEnriched.class);
 
@@ -538,7 +544,7 @@ public class ListingCommandApi {
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.move-hearing-to-past-date' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.move-hearing-to-past-date' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         final UUID hearingId = fromString(payload.getString(HEARING_ID));
@@ -706,7 +712,7 @@ public class ListingCommandApi {
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.change-court-room-for-multiday-hearing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.change-court-room-for-multiday-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         final UUID hearingId = fromString(payload.getString(HEARING_ID));
@@ -906,7 +912,7 @@ public class ListingCommandApi {
         final String unAllocatedHearingId = payload.getString(HEARING_ID, null);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.extend-hearing-for-hearing' received with payload {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.extend-hearing-for-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
 
         final ExtendHearingForHearing extendHearingForHearing = jsonObjectConverter.convert(payload, ExtendHearingForHearing.class);
@@ -1055,5 +1061,10 @@ public class ListingCommandApi {
 
     record UpdateHearingForListingPayloadWrapper(UpdateHearingForListing updateHearingForListing,
                                                  JsonObject fullPayload) {
+    }
+
+    private static String correlationForLog(final JsonEnvelope envelope) {
+        final String correlationId = envelope.metadata() == null ? null : envelope.metadata().clientCorrelationId().orElse(null);
+        return "correlationId=" + (correlationId == null ? "none" : correlationId);
     }
 }

@@ -4,6 +4,7 @@ import static uk.gov.moj.cpp.listing.domain.utils.DateAndTimeUtils.convertHoursA
 
 import uk.gov.justice.listing.commands.CourtCentreDetails;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.event.processor.service.ReferenceDataService;
 
 import java.time.LocalTime;
@@ -23,7 +24,7 @@ public class CourtCentreFactory {
         final JsonEnvelope courtCentreEnvelope = referenceDataService.getCourtCentreById(courtCentreId, envelope);
         final JsonObject jsonObject = courtCentreEnvelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("courtCentreEnvelope response: {}", courtCentreEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("courtCentreEnvelope response: {}", LogFormat.compactObfuscated(courtCentreEnvelope));
         }
 
         final String defaultDurationHoursMins = getJsonObjectString("defaultDurationHrs", jsonObject, courtCentreId);

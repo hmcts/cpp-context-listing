@@ -43,6 +43,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.MDC;
 
 @ExtendWith(MockitoExtension.class)
 class CourtSchedulerServiceTest {
@@ -80,6 +81,35 @@ class CourtSchedulerServiceTest {
     @BeforeEach
     void setUp() {
         courtSchedulerService.baseUri = BASE_URI;
+    }
+
+    @Test
+    void getCourtSchedulesByIdSendsTheIncomingRequestsCorrelationHeaders() throws Exception {
+        when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
+
+        // the framework puts the incoming request's metadata in the MDC; mocked as tests have no SLF4J binding
+        try (MockedStatic<MDC> mdc = Mockito.mockStatic(MDC.class);
+             MockedStatic<HttpClientBuilder> mockedStatic = Mockito.mockStatic(HttpClientBuilder.class);
+             MockedStatic<EntityUtils> entityUtilsMockedStatic = Mockito.mockStatic(EntityUtils.class)) {
+            mdc.when(() -> MDC.get("frameworkRequestData")).thenReturn("{\"metadata\":{\"id\":\"0b6d1f3a-6a8e-4d4b-9b0e-1c2d3e4f5a6b\","
+                    + "\"correlation\":{\"client\":\"c0ffee00-1234-4abc-8def-0123456789ab\"}}}");
+            mockedStatic.when(HttpClientBuilder::create).thenReturn(httpClientBuilder);
+            when(httpClientBuilder.build()).thenReturn(httpClient);
+            when(httpClient.execute(any(HttpGet.class))).thenReturn(httpResponse);
+            when(httpResponse.getStatusLine()).thenReturn(statusLine);
+            when(statusLine.getStatusCode()).thenReturn(Response.Status.OK.getStatusCode());
+            final org.apache.http.HttpEntity entity = mock(org.apache.http.HttpEntity.class);
+            when(httpResponse.getEntity()).thenReturn(entity);
+            entityUtilsMockedStatic.when(() -> EntityUtils.toString(entity)).thenReturn("{}");
+            when(stringToJsonObjectConverter.convert(any())).thenReturn(mock(javax.json.JsonObject.class));
+
+            courtSchedulerService.getCourtSchedulesById(Map.of("courtScheduleIds", "id1"));
+
+            verify(httpClient).execute(httpGetCaptor.capture());
+            final HttpGet sent = httpGetCaptor.getValue();
+            assertThat(sent.getFirstHeader("CPPCLIENTCORRELATIONID").getValue(), is("c0ffee00-1234-4abc-8def-0123456789ab"));
+            assertThat(sent.getFirstHeader("CPPCAUSATION").getValue(), is("0b6d1f3a-6a8e-4d4b-9b0e-1c2d3e4f5a6b"));
+        }
     }
 
     @Test

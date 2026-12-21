@@ -14,6 +14,7 @@ import uk.gov.justice.services.eventsourcing.source.core.EventSource;
 import uk.gov.justice.services.eventsourcing.source.core.EventStream;
 import uk.gov.justice.services.eventsourcing.source.core.exception.EventStreamException;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.aggregate.Case;
 import uk.gov.moj.cpp.listing.domain.aggregate.Hearing;
 
@@ -48,7 +49,7 @@ public class HearingMarkedAsDuplicateCommandHandler {
     public void handleMarkHearingAsDuplicate(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.mark-hearing-as-duplicate' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.mark-hearing-as-duplicate' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final MarkHearingAsDuplicate markHearingAsDuplicate = jsonObjectConverter.convert(command.payloadAsJsonObject(), MarkHearingAsDuplicate.class);
@@ -75,7 +76,7 @@ public class HearingMarkedAsDuplicateCommandHandler {
     public void handleMarkHearingAsDuplicateForCase(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.mark-hearing-as-duplicate-for-case' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.mark-hearing-as-duplicate-for-case' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final MarkHearingAsDuplicateForCase markHearingAsDuplicateForCase = jsonObjectConverter.convert(command.payloadAsJsonObject(), MarkHearingAsDuplicateForCase.class);

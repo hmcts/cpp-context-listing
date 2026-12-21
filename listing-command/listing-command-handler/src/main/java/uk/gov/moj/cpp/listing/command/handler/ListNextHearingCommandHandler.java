@@ -30,6 +30,7 @@ import uk.gov.justice.services.eventsourcing.source.core.exception.EventStreamEx
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.moj.cpp.listing.command.utils.CommandToDomainConverter;
 import uk.gov.moj.cpp.listing.command.utils.HearingListingNeedsConverterCommandToCore;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.common.service.HearingSlotsService;
 import uk.gov.moj.cpp.listing.domain.CourtCentreDefaults;
 import uk.gov.moj.cpp.listing.domain.aggregate.Hearing;
@@ -73,7 +74,7 @@ public class ListNextHearingCommandHandler {
     @Handles("listing.command.list-next-hearings-enriched-v2")
     public void listNextHearings(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.list-next-hearings-enriched' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.list-next-hearings-enriched' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final JsonObject payload = command.payloadAsJsonObject();
@@ -101,7 +102,7 @@ public class ListNextHearingCommandHandler {
     @Handles("listing.command.list-next-hearing")
     public void listNextCourtHearing(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.list-next-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.list-next-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final ListNextHearing listNextHearing = jsonObjectConverter.convert(command.payloadAsJsonObject(), ListNextHearing.class);
@@ -169,7 +170,7 @@ public class ListNextHearingCommandHandler {
     @Handles("listing.command.delete-seeded-hearing")
     public void deleteSeededHearing(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.delete-seeded-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.delete-seeded-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final DeleteSeededHearing deleteSeededHearing = jsonObjectConverter.convert(command.payloadAsJsonObject(), DeleteSeededHearing.class);
         final UUID hearingId = deleteSeededHearing.getHearingId();
@@ -214,7 +215,7 @@ public class ListNextHearingCommandHandler {
     public void removeOffencesFromExistingHearing(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.remove-offences-from-existing-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.remove-offences-from-existing-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final RemoveOffencesFromExistingHearing removeOffencesFromExistingHearing = jsonObjectConverter.convert(command.payloadAsJsonObject(), RemoveOffencesFromExistingHearing.class);
@@ -228,7 +229,7 @@ public class ListNextHearingCommandHandler {
     public void removeSelectedOffencesFromExistingHearing(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.remove-selected-offences-from-existing-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.remove-selected-offences-from-existing-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final RemoveSelectedOffencesFromExistingHearing removeSelectedOffencesFromExistingHearing = jsonObjectConverter.convert(command.payloadAsJsonObject(), RemoveSelectedOffencesFromExistingHearing.class);

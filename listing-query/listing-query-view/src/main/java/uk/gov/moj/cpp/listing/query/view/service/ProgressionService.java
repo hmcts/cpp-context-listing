@@ -15,6 +15,7 @@ import uk.gov.justice.services.core.requester.Requester;
 import uk.gov.justice.services.messaging.Envelope;
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.justice.services.messaging.Metadata;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.query.view.dto.ProsecutionCase;
 
 import java.util.Optional;
@@ -75,7 +76,7 @@ public class ProgressionService {
         final JsonEnvelope response = requester.request(Envelope.envelopeFrom(metadataFrom(envelope.metadata()).withName(PROGRESSION_QUERY_CASE_EXISTS_BY_CASEURN), requestParameter));
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("search for case detail response {}", response.toObfuscatedDebugString());
+            LOGGER.debug("search for case detail response {}", LogFormat.compactObfuscated(response));
         }
 
         return Optional.of(response.payloadAsJsonObject());

@@ -129,6 +129,7 @@ import uk.gov.moj.cpp.listing.command.utils.ProsecutionCaseDefendantOffenceIdsBu
 import uk.gov.moj.cpp.listing.command.utils.ProsecutionCasesBuilder;
 import uk.gov.moj.cpp.listing.command.utils.hearing.ExtendHearingUtils;
 import uk.gov.moj.cpp.listing.command.utils.hearing.HearingUpdateOperationType;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.CaseMarker;
 import uk.gov.moj.cpp.listing.domain.CaseOffences;
 import uk.gov.moj.cpp.listing.domain.CaseSimpleOffences;
@@ -307,11 +308,11 @@ public class ListingCommandHandler {
         final JsonObject payload = command.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.list-court-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.list-court-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final ListCourtHearingEnriched listCourtHearingEnriched = jsonObjectConverter.convert(payload, ListCourtHearingEnriched.class);
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.list-court-hearing' listCourtHearingV2 received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.list-court-hearing' listCourtHearingV2 received with payload {}", LogFormat.compactObfuscated(command));
         }
         LOGGER.debug("'listing.command.list-court-hearing' listCourtHearingV2: {}", listCourtHearingEnriched);
         final Optional<String> adjournedFromDate = ofNullable(listCourtHearingEnriched.getAdjournedFromDate());
@@ -427,7 +428,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.vacate-trial-enriched")
     public void vacateTrial(final JsonEnvelope command) throws EventStreamException {
 
-        LOGGER.info("'listing.command.vacate-trial-enriched' received with payload {}", command.toObfuscatedDebugString());
+        LOGGER.info("'listing.command.vacate-trial-enriched' received with payload {}", LogFormat.compactObfuscated(command));
 
         final VacateTrialEnriched vacateTrialEnriched = jsonObjectConverter.convert(command.payloadAsJsonObject(), VacateTrialEnriched.class);
 
@@ -437,7 +438,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.move-hearing-to-past-date-enriched")
     public void moveHearingToPastDate(final JsonEnvelope command) throws EventStreamException {
 
-        LOGGER.info("'listing.command.move-hearing-to-past-date-enriched' received with payload {}", command.toObfuscatedDebugString());
+        LOGGER.info("'listing.command.move-hearing-to-past-date-enriched' received with payload {}", LogFormat.compactObfuscated(command));
 
         final JsonObject payload = command.payloadAsJsonObject();
         final UUID hearingId = fromString(payload.getString(HEARING_ID));
@@ -571,7 +572,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.change-court-room-for-multiday-hearing-enriched")
     public void changeCourtRoomForMultidayHearing(final JsonEnvelope command) throws EventStreamException {
         LOGGER.info("'listing.command.change-court-room-for-multiday-hearing-enriched' received with payload {}",
-                command.toObfuscatedDebugString());
+                LogFormat.compactObfuscated(command));
 
         final JsonObject payload = command.payloadAsJsonObject();
         final UUID hearingId = fromString(payload.getString(HEARING_ID));
@@ -633,7 +634,7 @@ public class ListingCommandHandler {
 
     @Handles("listing.command.hearing-vacate-trial")
     public void hearingVacateTrial(final JsonEnvelope command) throws EventStreamException {
-        LOGGER.info("'listing.command.hearing-vacate-trial' received with payload {}", command.toObfuscatedDebugString());
+        LOGGER.info("'listing.command.hearing-vacate-trial' received with payload {}", LogFormat.compactObfuscated(command));
         final HearingVacateTrial hearingVacateTrial = jsonObjectConverter.convert(command.payloadAsJsonObject(), HearingVacateTrial.class);
 
         updateHearingEventStream(command, hearingVacateTrial.getHearingId(), (Hearing hearing) -> hearing.hearingVacateTrial(ofNullable(hearingVacateTrial.getVacatedTrialReasonId())));
@@ -642,7 +643,7 @@ public class ListingCommandHandler {
     @SuppressWarnings({"squid:S3776", "squid:S106"})
     @Handles("listing.command.update-hearing-for-listing-enriched")
     public void updateHearingForListing(final JsonEnvelope command) throws EventStreamException {
-        LOGGER.info("'listing.command.handler.update-hearing-for-listing-enriched' received with payload {}", command.toObfuscatedDebugString());
+        LOGGER.info("'listing.command.handler.update-hearing-for-listing-enriched' received with payload {}", LogFormat.compactObfuscated(command));
         final UpdateHearingForListingEnriched enrichedUpdateHearingForListing = jsonObjectConverter.convert(command.payloadAsJsonObject(), UpdateHearingForListingEnriched.class);
         updateHearingForListingEnriched(command, enrichedUpdateHearingForListing);
     }
@@ -650,7 +651,7 @@ public class ListingCommandHandler {
     @SuppressWarnings({"squid:S3776", "squid:S106"})
     @Handles("listing.command.update-hearings-for-listing-enriched")
     public void updateHearingsForListing(final JsonEnvelope command) throws EventStreamException {
-        LOGGER.info("listing.command.handler.update-hearings-for-listing-enriched' received with payload {}", command.toObfuscatedDebugString());
+        LOGGER.info("listing.command.handler.update-hearings-for-listing-enriched' received with payload {}", LogFormat.compactObfuscated(command));
         final JsonArray updateHearingsForListingJsonArr = command.payloadAsJsonObject().getJsonArray("updateHearingsForListing");
         if (!updateHearingsForListingJsonArr.isEmpty()) {
             final Set<UUID> failedHearingIds = new LinkedHashSet<>();
@@ -832,7 +833,7 @@ public class ListingCommandHandler {
     public void extendHearingForHearing(final JsonEnvelope command) throws EventStreamException {
         final JsonObject payload = command.payloadAsJsonObject();
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.extend-hearing-for-hearing-enriched' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.extend-hearing-for-hearing-enriched' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final ExtendHearingForHearingEnriched extendHearingForHearingEnriched = jsonObjectConverter.convert(payload, ExtendHearingForHearingEnriched.class);
@@ -908,7 +909,7 @@ public class ListingCommandHandler {
     public void handleRemovePartiallyMergedOffencesFromOriginalHearing(final JsonEnvelope command) throws EventStreamException {
         final JsonObject payload = command.payloadAsJsonObject();
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.remove-partially-merged-offences-from-original-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.remove-partially-merged-offences-from-original-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final RemovePartiallyMergedOffencesFromOriginalHearing removePartiallyMergedOffencesFromOriginalHearing = jsonObjectConverter.convert(payload, RemovePartiallyMergedOffencesFromOriginalHearing.class);
@@ -937,7 +938,7 @@ public class ListingCommandHandler {
     public void handleAddCasesToHearing(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.add-cases-to-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.add-cases-to-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final AddCasesToHearing addCasesToHearing = jsonObjectConverter.convert
@@ -955,7 +956,7 @@ public class ListingCommandHandler {
     public void updateCaseDefendantDetails(final JsonEnvelope command) throws EventStreamException {
         final JsonObject payload = command.payloadAsJsonObject();
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.update-case-defendant-details' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.update-case-defendant-details' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final UpdateCaseDefendantDetails updateCaseDefendantDetails = jsonObjectConverter.convert(payload, UpdateCaseDefendantDetails.class);
 
@@ -971,7 +972,7 @@ public class ListingCommandHandler {
     public void updateCaseDefendantOffences(final JsonEnvelope command) throws EventStreamException {
         final JsonObject payload = command.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-case-defendant-offences' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-case-defendant-offences' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final UpdateCaseDefendantOffences updateCaseDefendantOffences = jsonObjectConverter.convert(payload, UpdateCaseDefendantOffences.class);
@@ -1012,7 +1013,7 @@ public class ListingCommandHandler {
     public void updateDefendantsForHearing(final JsonEnvelope command) throws EventStreamException {
         final JsonObject payload = command.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-defendants-for-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-defendants-for-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final UpdateDefendantsForHearing updateDefendantsForHearing = jsonObjectConverter.convert(payload, UpdateDefendantsForHearing.class);
         final UUID hearingId = updateDefendantsForHearing.getHearingId();
@@ -1027,7 +1028,7 @@ public class ListingCommandHandler {
     public void updateOffencesForHearing(final JsonEnvelope command) throws EventStreamException {
         final JsonObject payload = command.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-offences-for-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-offences-for-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final UpdateOffencesForHearing updateOffencesForHearing = jsonObjectConverter.convert(payload, UpdateOffencesForHearing.class);
@@ -1044,7 +1045,7 @@ public class ListingCommandHandler {
     public void deleteOffencesForHearing(final JsonEnvelope command) throws EventStreamException {
         final JsonObject payload = command.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-offences-for-hearing' received with payload %{}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-offences-for-hearing' received with payload %{}", LogFormat.compactObfuscated(command));
         }
         final DeleteOffencesForHearing deleteOffencesForHearing = jsonObjectConverter.convert(payload, DeleteOffencesForHearing.class);
         final UUID hearingId = deleteOffencesForHearing.getHearingId();
@@ -1060,7 +1061,7 @@ public class ListingCommandHandler {
     public void addOffencesForHearing(final JsonEnvelope command) throws EventStreamException {
         final JsonObject payload = command.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-offences-for-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-offences-for-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final AddOffencesForHearing addOffencesForHearing = jsonObjectConverter.convert(payload, AddOffencesForHearing.class);
         final UUID hearingId = addOffencesForHearing.getHearingId();
@@ -1075,7 +1076,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.change-judiciary-for-hearings")
     public void changeJudiciaryForHearings(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.change-judiciary-for-hearings' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.change-judiciary-for-hearings' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final ChangeJudiciaryForHearings changeJudiciaryForHearings = jsonObjectConverter.convert(command.payloadAsJsonObject(), ChangeJudiciaryForHearings.class);
         final List<UUID> hearingIds = changeJudiciaryForHearings.getHearings();
@@ -1104,7 +1105,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.sequence-hearings")
     public void sequenceHearings(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.sequence-hearings' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.sequence-hearings' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final SequenceHearings sequenceHearings = jsonObjectConverter.convert(command.payloadAsJsonObject(), SequenceHearings.class);
         final List<uk.gov.moj.cpp.listing.domain.SequenceHearing> sequenceHearingList = convertSequenceHearingsToDomain(sequenceHearings);
@@ -1117,7 +1118,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-court-application-for-hearings")
     public void updateCourtApplicationForHearings(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-court-application-for-hearings' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-court-application-for-hearings' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final UpdateCourtApplicationForHearings updateCourtApplicationForHearings = jsonObjectConverter.convert
@@ -1134,7 +1135,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.add-court-application-for-hearing")
     public void addCourtApplicationForHearing(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.add-court-application-for-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.add-court-application-for-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final AddCourtApplicationForHearing addCourtApplicationToHearing = jsonObjectConverter.convert
@@ -1150,7 +1151,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.add-court-application-to-hearing")
     public void addCourtApplicationToHearing(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.add-court-application-to-hearing' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.add-court-application-to-hearing' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final AddCourtApplicationToHearingCommand command = getAddApplicationToHearingCommand(commandEnvelope);
 
@@ -1163,7 +1164,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-case-markers-to-hearing")
     public void updateCaseMarkersToHearing(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.update-case-markers-to-hearing' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.update-case-markers-to-hearing' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
 
         final UpdateCaseMarkersToHearingCommand command =
@@ -1180,7 +1181,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-court-application")
     public void updateCourtApplication(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.update-court-application' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.update-court-application' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final UpdateCourtApplicationCommand command = getUpdateCourtApplicationCommand(commandEnvelope);
         final uk.gov.moj.cpp.listing.domain.CourtApplication courtApplicationDomain = courtApplicationToDomainConverter.convert(command.getCourtApplication());
@@ -1206,7 +1207,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-case-markers")
     public void updateCaseMarker(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.update-case-markers' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.update-case-markers' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final UpdateCaseMarkersCommand command = getUpdateCaseMarkersCommand(commandEnvelope);
         final List<CaseMarker> caseMarkers = caseMarkersToDomainConverter.convert(command.getCaseMarkers());
@@ -1218,7 +1219,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-linked-cases")
     public void updateLinkedCases(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.update-linked-cases' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.update-linked-cases' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final UpdateLinkedCases command = jsonObjectConverter.convert(commandEnvelope.payloadAsJsonObject(), UpdateLinkedCases.class);
         for (final Cases cases : command.getCases()) {
@@ -1231,7 +1232,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-linked-case-in-hearing")
     public void updateLinkedCaseInHearing(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("'listing.command.update-linked-case-in-hearing' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.info("'listing.command.update-linked-case-in-hearing' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final UpdateLinkedCaseInHearing command = jsonObjectConverter.convert(commandEnvelope.payloadAsJsonObject(), UpdateLinkedCaseInHearing.class);
 
@@ -1252,7 +1253,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.add-defendants-to-court-proceedings")
     public void addDefendantsToCourtProceedings(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.add-defendants-to-court-proceedings' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.add-defendants-to-court-proceedings' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final AddDefendantsToCourtProceedings addDefendantsToCourtProceedings = jsonObjectConverter.convert
@@ -1272,7 +1273,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.add-defendants-to-court-proceedings-for-hearing")
     public void addDefendantsToCourtProceedingsForHearing(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.add-defendants-to-court-proceedings-for-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.add-defendants-to-court-proceedings-for-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final AddDefendantsToCourtProceedingsForHearing addDefendantsToCourtProceedingsForHearing = jsonObjectConverter.convert
@@ -1289,7 +1290,7 @@ public class ListingCommandHandler {
     public void restrictFromCourtList(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.restrict-court-list' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.restrict-court-list' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final RestrictCourtList restrictCourtList = jsonObjectConverter.convert(command.payloadAsJsonObject(), RestrictCourtList.class);
@@ -1303,7 +1304,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.add-hearing-to-case")
     public void addHearingToCase(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.add-hearing-to-case' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.add-hearing-to-case' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final AddHearingToCaseCommand command = getAddHearingToCaseCommand(commandEnvelope);
 
@@ -1316,7 +1317,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-hearing-to-case")
     public void updateHearingToCase(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-hearing-to-case' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-hearing-to-case' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final UpdateHearingToCaseCommand command = getUpdateHearingToCaseCommand(commandEnvelope);
 
@@ -1331,7 +1332,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.eject-case-or-application")
     public void ejectCaseOrApplication(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.eject-case-or-application' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.eject-case-or-application' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
 
         final CaseOrApplicationEjected command = jsonObjectConverter.convert(commandEnvelope.payloadAsJsonObject(), CaseOrApplicationEjected.class);
@@ -1352,7 +1353,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.eject-case")
     public void ejectCase(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.eject-case' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.eject-case' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final JsonObject commandPayload = commandEnvelope.payloadAsJsonObject();
         final UUID caseId = fromString(commandPayload.getString(PROSECUTION_CASE_ID));
@@ -1365,7 +1366,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.eject-application")
     public void ejectApplication(final JsonEnvelope commandEnvelope) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.eject-application' received with payload {}", commandEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.eject-application' received with payload {}", LogFormat.compactObfuscated(commandEnvelope));
         }
         final JsonObject commandPayload = commandEnvelope.payloadAsJsonObject();
         final UUID applicationId = fromString(commandPayload.getString(APPLICATION_ID));
@@ -1379,7 +1380,7 @@ public class ListingCommandHandler {
     public void updateDefendantLegalAidStatus(final JsonEnvelope envelope) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("listing.command.update-defendant-legalaid-status event received {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("listing.command.update-defendant-legalaid-status event received {}", LogFormat.compactObfuscated(envelope));
         }
         final JsonObject payload = envelope.payloadAsJsonObject();
         final UUID defendantId = fromString(payload.getString(DEFENDANT_ID));
@@ -1393,7 +1394,7 @@ public class ListingCommandHandler {
     public void updateDefendantLegalAidStatusForHearing(final JsonEnvelope envelope) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("listing.command.update-defendant-legalaid-status-for-hearing event received {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("listing.command.update-defendant-legalaid-status-for-hearing event received {}", LogFormat.compactObfuscated(envelope));
         }
         final JsonObject payload = envelope.payloadAsJsonObject();
         final UUID defendantId = fromString(payload.getString(DEFENDANT_ID));
@@ -1408,7 +1409,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-case-resulted-defendant-proceedings-concluded")
     public void updateDefendantHearingResultedAndCaseResulted(final JsonEnvelope envelope) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("listing.command.update-case-resulted-defendant-proceedings-concluded event received {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("listing.command.update-case-resulted-defendant-proceedings-concluded event received {}", LogFormat.compactObfuscated(envelope));
         }
 
         final ProsecutionCase prosecutionCase = jsonObjectConverter.convert(envelope.payloadAsJsonObject().getJsonObject(PROSECUTION_CASE), ProsecutionCase.class);
@@ -1419,7 +1420,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-defendant-court-proceedings")
     public void updateDefendantCourtProceedings(final JsonEnvelope envelope) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("listing.command.update-defendant-court-proceedings event received {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("listing.command.update-defendant-court-proceedings event received {}", LogFormat.compactObfuscated(envelope));
         }
         final UUID hearingId = fromString(envelope.payloadAsJsonObject().getString(HEARING_ID));
         final ProsecutionCase prosecutionCase = jsonObjectConverter.convert(envelope.payloadAsJsonObject().getJsonObject(PROSECUTION_CASE), ProsecutionCase.class);
@@ -1594,7 +1595,7 @@ public class ListingCommandHandler {
         final JsonObject payload = commandEnvelope.payloadAsJsonObject();
 
         LOGGER.info("'listing.command.handler.modify-hearing-counsel' received with payload {}",
-                commandEnvelope.toObfuscatedDebugString());
+                LogFormat.compactObfuscated(commandEnvelope));
 
         final ModifyHearingCounselCommand modifyHearingCounsels = jsonObjectConverter.convert(payload, ModifyHearingCounselCommand.class);
         final EventStream eventStream = eventSource.getStreamById(modifyHearingCounsels.getHearingId());
@@ -1656,7 +1657,7 @@ public class ListingCommandHandler {
     @Handles("listing.command.update-cps-prosecutor-with-associated-hearings")
     public void updateProsecutorForAssociatedHearings(final JsonEnvelope envelope) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("listing.command.update-cps-prosecutor-with-associated-hearings event received {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("listing.command.update-cps-prosecutor-with-associated-hearings event received {}", LogFormat.compactObfuscated(envelope));
         }
 
         final UpdateCaseIdentifierWithHearings updateCpsProsecutorWithHearings = jsonObjectConverter.convert(envelope.payloadAsJsonObject(), UpdateCaseIdentifierWithHearings.class);
@@ -1674,7 +1675,7 @@ public class ListingCommandHandler {
     public void deleteHearing(final JsonEnvelope envelope) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("listing.command.delete-hearing event received {}", envelope.toObfuscatedDebugString());
+            LOGGER.debug("listing.command.delete-hearing event received {}", LogFormat.compactObfuscated(envelope));
         }
 
         final JsonObject payload = envelope.payloadAsJsonObject();

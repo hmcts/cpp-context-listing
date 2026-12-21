@@ -26,6 +26,7 @@ import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.moj.cpp.listing.command.factory.HearingTypeFactory;
 import uk.gov.moj.cpp.listing.command.utils.CommandToDomainConverter;
 import uk.gov.moj.cpp.listing.common.duration.HearingDurationDefaults;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.CourtCentreDefaults;
 import uk.gov.moj.cpp.listing.domain.PtphDetail;
 import uk.gov.moj.cpp.listing.domain.aggregate.Hearing;
@@ -86,7 +87,7 @@ public class UnscheduledListingCommandHandler {
     @Handles("listing.command.list-unscheduled-next-hearings-enriched")
     public void handleListUnscheduledNextHearings(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.list-unscheduled-next-hearings-enriched' listCourtHearing: {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.list-unscheduled-next-hearings-enriched' listCourtHearing: {}", LogFormat.compactObfuscated(command));
         }
 
         final ListUnscheduledNextHearingsEnriched listUnscheduledNextHearingsEnriched = jsonObjectConverter.convert(command.payloadAsJsonObject(), ListUnscheduledNextHearingsEnriched.class);
@@ -112,7 +113,7 @@ public class UnscheduledListingCommandHandler {
     @Handles("listing.command.list-unscheduled-next-hearing")
     public void handleListUnscheduledNextHearing(final JsonEnvelope command) throws EventStreamException {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.list-unscheduled-next-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.list-unscheduled-next-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final Map<String, Integer> hearingTypesIdDurationMap = hearingTypeFactory.getHearingTypesIdDurationMap(command);
         final ListUnscheduledNextHearing listUnscheduledNextHearing = jsonObjectConverter.convert(command.payloadAsJsonObject(), ListUnscheduledNextHearing.class);

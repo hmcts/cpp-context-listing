@@ -8,6 +8,7 @@ import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 
 import javax.inject.Inject;
 
@@ -29,7 +30,7 @@ public class HearingSequencedEventProcessor {
     @Handles(LISTING_EVENTS_HEARING_SEQUENCED)
     public void handleHearingSequencedEvent(JsonEnvelope jsonEnvelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info(EVENT_PAYLOAD_INFO_STRING, LISTING_EVENTS_HEARING_SEQUENCED, jsonEnvelope.toObfuscatedDebugString());
+            LOGGER.info(EVENT_PAYLOAD_INFO_STRING, LISTING_EVENTS_HEARING_SEQUENCED, LogFormat.compactObfuscated(jsonEnvelope));
         }
 
         this.sender.send(envelopeFrom

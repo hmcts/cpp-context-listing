@@ -100,7 +100,7 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
         LOGGER.debug("Enriching hearing {} with court centre details", updateHearingForListing.getHearingId());
         //week commencing, no enrichment needed
         if (isWeekCommencingHearing(updateHearingForListing)) {
-            LOGGER.info("Week commencing hearing {}", updateHearingForListing.getHearingId());
+            LOGGER.debug("Week commencing hearing {}", updateHearingForListing.getHearingId());
             return updateHearingForListing;
         }
 
@@ -130,18 +130,6 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
 
     private void calculateStartAndEndDates(HearingListingNeeds.Builder builder) {
         final HearingListingNeeds tempBuilt = builder.build();
-        //**CLEANUP
-        LOGGER.info("CalculatingStartAndEndDates tempBuilt {}", tempBuilt);
-        if (tempBuilt.getHearingDays() != null) {
-            LOGGER.info("Hearing days count: {}", tempBuilt.getHearingDays().size());
-            tempBuilt.getHearingDays().forEach(hearingDay ->
-                    LOGGER.info("Hearing day: {}", hearingDay));
-        }
-        if (tempBuilt.getNonSittingDays() != null) {
-            LOGGER.info("Non-sitting days count: {}", tempBuilt.getNonSittingDays().size());
-            tempBuilt.getNonSittingDays().forEach(nonSittingDay ->
-                    LOGGER.info("Non-sitting day: {}", nonSittingDay));
-        }
         // Get hearing days and non-sitting days
         final List<HearingDay> hearingDays = tempBuilt.getHearingDays();
         final List<LocalDate> nonSittingDays = isNotEmpty(tempBuilt.getNonSittingDays())
@@ -229,7 +217,7 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
         //startdate and enddate are mandatory on schema if not weekcommencing.
         LocalDate startDate = updateHearingForListing.getStartDate();
         LocalDate endDate = updateHearingForListing.getEndDate();
-        LOGGER.info("Enriching hearingDays for Crown for hearingid: {} startDate: {} endDate: {}", updateHearingForListing.getHearingId(), startDate, endDate);
+        LOGGER.debug("Enriching hearingDays for Crown for hearingid: {} startDate: {} endDate: {}", updateHearingForListing.getHearingId(), startDate, endDate);
 
         LocalDate currentDate = startDate;
         final UUID courtCentreIdForDefaultDays = getCourtCentreIdForDefaultDays(updateHearingForListing);
@@ -375,7 +363,7 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
 
     private void enrichByBookedSlotsIfPresent(HearingListingNeeds hearing, HearingListingNeeds.Builder builder) {
         if (isNotEmpty(hearing.getBookedSlots())) {
-            LOGGER.info("enriching HearingDays by BookedSlots hearingid: {}", hearing.getId());
+            LOGGER.debug("enriching HearingDays by BookedSlots hearingid: {}", hearing.getId());
             builder.withHearingDays(convertBookedSlotsToHearingDays(hearing.getBookedSlots()));
         }
     }
@@ -383,14 +371,14 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
 
     private void enrichByNonDefaultDaysIfPresent(HearingListingNeeds hearing, HearingListingNeeds.Builder builder) {
         if (isNotEmpty(hearing.getNonDefaultDays())) {
-            LOGGER.info("enriching HearingDays by NonDefaultDays hearingid: {}", hearing.getId());
+            LOGGER.debug("enriching HearingDays by NonDefaultDays hearingid: {}", hearing.getId());
             builder.withHearingDays(convertCoreNonDefaultDaysToHearingDays(hearing.getNonDefaultDays()));
         }
     }
 
     private void enrichByNonDefaultDaysIfPresent(UpdateHearingForListing hearing, UpdateHearingForListing.Builder builder) {
         if (isNotEmpty(hearing.getNonDefaultDays())) {
-            LOGGER.info("enriching HearingDays by NonDefaultDays hearingid: {}", hearing.getHearingId());
+            LOGGER.debug("enriching HearingDays by NonDefaultDays hearingid: {}", hearing.getHearingId());
             builder.withHearingDays(convertNonDefaultDaysToHearingDays(hearing.getNonDefaultDays()));
         }
     }
@@ -416,7 +404,7 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
     private void enrichByHearingDaysIfPresent(HearingListingNeeds hearing, HearingListingNeeds.Builder builder) {
         //If any additional logic needed for hearingdays to hearingdays
         if (isNotEmpty(hearing.getHearingDays())) {
-            LOGGER.info("enriching HearingDays by Supplied HearingDays hearingid: {}", hearing.getId());
+            LOGGER.debug("enriching HearingDays by Supplied HearingDays hearingid: {}", hearing.getId());
             builder.withHearingDays(hearing.getHearingDays());
         }
     }
@@ -424,7 +412,7 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
     private void enrichByHearingDaysIfPresent(UpdateHearingForListing hearing, UpdateHearingForListing.Builder builder) {
         //If any additional logic needed for hearingdays to hearingdays
         if (isNotEmpty(hearing.getHearingDays())) {
-            LOGGER.info("enriching HearingDays by Supplied HearingDays hearingid: {}", hearing.getHearingId());
+            LOGGER.debug("enriching HearingDays by Supplied HearingDays hearingid: {}", hearing.getHearingId());
             builder.withHearingDays(hearing.getHearingDays());
         }
     }
@@ -436,7 +424,7 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
                 LOGGER.warn("Cannot enrich hearing days for hearing {}: both listedStartDateTime and earliestStartDateTime are null", hearing.getId());
                 return;
             }
-            LOGGER.info("enriching HearingDays by By AllocationCandidate hearingid: {}", hearing.getId());
+            LOGGER.debug("enriching HearingDays by By AllocationCandidate hearingid: {}", hearing.getId());
             builder.withHearingDays(List.of(HearingDay.hearingDay()
                     .withHearingDate(startTime.toLocalDate())
                     .withStartTime(startTime)
@@ -463,7 +451,7 @@ public class HearingDaysEnrichmentService implements EnrichmentService {
 
     private List<NonDefaultDay> enrichValidNonDefaultDays(UpdateHearingForListing updateHearingForListing, List<NonDefaultDay> validNonDefaultDays) {
         return validNonDefaultDays.stream().map(nonDefaultDay -> {
-            LOGGER.info("enriching NonDefaultDays by NonDefaultDays hearingid: {}", updateHearingForListing.getHearingId());
+            LOGGER.debug("enriching NonDefaultDays by NonDefaultDays hearingid: {}", updateHearingForListing.getHearingId());
             final UUID courtCentreId = nonNull(nonDefaultDay.getCourtCentreId()) ? fromString(nonDefaultDay.getCourtCentreId()) : getCourtCentreId(updateHearingForListing);
             final UUID courtRoomId = nonNull(nonDefaultDay.getRoomId()) ? fromString(nonDefaultDay.getRoomId()) : getCourtRoomId(updateHearingForListing);
             NonDefaultDay.Builder builder = NonDefaultDay.nonDefaultDay().withValuesFrom(nonDefaultDay);

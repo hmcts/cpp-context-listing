@@ -27,10 +27,10 @@ public class DefaultXhibitService implements XhibitService {
 
     @SuppressWarnings({"squid:S1166", "squid:S1162", "squid:S2139", "squid:S2629"})
     private void send(final InputStream inputStream, final String fileName, final UUID fileId) throws ExportFailedException {
-        logger.info(format("Listing: Sending file '%s' to Xhibit", fileName));
+        logger.info("Listing: Sending file '{}' to Xhibit", fileName);
         try (final XhibitSession xhibitSession = xhibitSessionFactory.createSession()) {
             xhibitSession.exportFile(fileName, inputStream);
-            logger.info(format("Listing: File '%s' successfully exported to Xhibit", fileName));
+            logger.info("Listing: File '{}' successfully exported to Xhibit", fileName);
         } catch (final ExportFailedException | IOException e) {
             final String message = fileId != null ?
                     format("Failed to send to Xhibit,%s, for document with id: %s and name: %s", e.getMessage(), fileId, fileName) :
