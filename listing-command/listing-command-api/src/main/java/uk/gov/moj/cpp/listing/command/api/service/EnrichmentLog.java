@@ -42,6 +42,8 @@ public final class EnrichmentLog {
     private static final Logger LOGGER = LoggerFactory.getLogger(EnrichmentLog.class);
     private static final String NONE = "none";
     private static final String UNAVAILABLE = "unavailable";
+    private static final String COURT_CENTRE_ID = "courtCentreId";
+    private static final String COURT_ROOM_ID = "courtRoomId";
 
     /** Room for the scheduling fields of a hearing of about 25 days; longer summaries are truncated. */
     static final int SUMMARY_MAX_LENGTH = 8000;
@@ -107,8 +109,8 @@ public final class EnrichmentLog {
         final JsonObjectBuilder builder = Json.createObjectBuilder();
         add(builder, "hearingId", hearing.getHearingId());
         add(builder, "jurisdictionType", hearing.getJurisdictionType());
-        add(builder, "courtCentreId", hearing.getCourtCentreId());
-        add(builder, "courtRoomId", hearing.getCourtRoomId());
+        add(builder, COURT_CENTRE_ID, hearing.getCourtCentreId());
+        add(builder, COURT_ROOM_ID, hearing.getCourtRoomId());
         add(builder, "startDate", hearing.getStartDate());
         add(builder, "endDate", hearing.getEndDate());
         add(builder, "weekCommencingStartDate", hearing.getWeekCommencingStartDate());
@@ -141,8 +143,8 @@ public final class EnrichmentLog {
         final JsonObjectBuilder builder = Json.createObjectBuilder();
         add(builder, "hearingId", hearing.getId());
         add(builder, "jurisdictionType", hearing.getJurisdictionType());
-        add(builder, "courtCentreId", hearing.getCourtCentre() == null ? null : hearing.getCourtCentre().getId());
-        add(builder, "courtRoomId", hearing.getCourtCentre() == null ? null : hearing.getCourtCentre().getRoomId());
+        add(builder, COURT_CENTRE_ID, hearing.getCourtCentre() == null ? null : hearing.getCourtCentre().getId());
+        add(builder, COURT_ROOM_ID, hearing.getCourtCentre() == null ? null : hearing.getCourtCentre().getRoomId());
         add(builder, "listedStartDateTime", hearing.getListedStartDateTime());
         add(builder, "endDate", hearing.getEndDate());
         add(builder, "estimatedMinutes", hearing.getEstimatedMinutes());
@@ -176,8 +178,8 @@ public final class EnrichmentLog {
             add(dayBuilder, "endTime", day.getEndTime());
             add(dayBuilder, "durationMinutes", day.getDurationMinutes());
             add(dayBuilder, "courtScheduleId", day.getCourtScheduleId());
-            add(dayBuilder, "courtCentreId", day.getCourtCentreId());
-            add(dayBuilder, "courtRoomId", day.getCourtRoomId());
+            add(dayBuilder, COURT_CENTRE_ID, day.getCourtCentreId());
+            add(dayBuilder, COURT_ROOM_ID, day.getCourtRoomId());
             add(dayBuilder, "isDraft", day.getIsDraft());
             days.add(dayBuilder);
         });
@@ -194,7 +196,7 @@ public final class EnrichmentLog {
             add(dayBuilder, "startTime", day.getStartTime());
             add(dayBuilder, "duration", day.getDuration());
             add(dayBuilder, "courtScheduleId", day.getCourtScheduleId());
-            add(dayBuilder, "courtRoomId", day.getCourtRoomId());
+            add(dayBuilder, COURT_ROOM_ID, day.getCourtRoomId());
             days.add(dayBuilder);
         });
         builder.add("nonDefaultDays", days);

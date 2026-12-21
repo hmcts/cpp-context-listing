@@ -56,39 +56,7 @@ public class HearingEnrichmentOrchestrator {
                 HearingListingNeeds withCourtSchedules = courtScheduleEnrichmentService.enrichWithCourtSchedules(withDurations, envelope);
                 enrichedHearings.add(withCourtSchedules);
             } else if (JurisdictionType.CROWN.equals(hearing.getJurisdictionType())) {
-                // CROWN list paths carry the bookingId courtscheduler minted at slot-pick time in
-                // bookingReference — the same identity magistrates has always carried. Resolve it against
-                // courtscheduler's provisional booking endpoint and promote the resolved session onto a
-                // bookedSlot so the CourtSchedule-first flow below lists/allocates it.
-                final HearingListingNeeds crownHearing = courtScheduleEnrichmentService.promoteCrownBookingReferenceToBookedSlot(hearing, envelope);
-                if (hasCourtScheduleId(crownHearing) || isCrownFallbackCandidate(crownHearing)) {
-                    EnrichmentLog.path(EnrichmentPath.CROWN_LIST_COURT_SCHEDULE_FIRST, crownHearing.getId(), (hasCourtScheduleId(crownHearing)
-                            ? "courtScheduleId on bookedSlots or hearingDays"
-                            : "single day without courtScheduleId, Crown fallback search-and-book") + ", fallbackSource=" + crownFallbackSource);
-                    // CROWN with courtScheduleId (bookedSlots or hearingDays): CourtSchedule-first flow
-                    // expands multi-day into N hearingDays, then HearingDays computes start/end,
-                    // then Duration runs.
-                    // CROWN single-day without any courtScheduleId (COEW review meetings, DLRM — flows
-                    // whose prompts carry only courthouse/courtroom/date) takes the same flow: its no-id
-                    // branch applies the Crown fallback search-and-book (SPRDT-1159), which pins the
-                    // booking to the requested courtroom and date.
-                    HearingListingNeeds withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
-                            crownHearing, crownFallbackSource);
-                    HearingListingNeeds withHearingDays = hearingDaysEnrichmentService.enrichHearings(withCourtSchedules, envelope);
-                    HearingListingNeeds withDurations = hearingDurationEnrichmentService.enrichWithDurations(withHearingDays, envelope);
-                    enrichedHearings.add(stripRoomInfoIfAnyDraft(withDurations));
-                } else {
-                    EnrichmentLog.path(EnrichmentPath.CROWN_LIST_LEGACY, crownHearing.getId(), isWeekCommencingHearing(crownHearing)
-                            ? "week commencing, excluded from court schedule integration"
-                            : "multi-day without courtScheduleId");
-                    // CROWN week-commencing (excluded from court schedule integration) and multi-day
-                    // without courtScheduleId (fallback is single-day only — upstream must supply session
-                    // ids for multi-day): legacy HearingDays -> Duration -> CourtSchedule order.
-                    HearingListingNeeds withHearingDays = hearingDaysEnrichmentService.enrichHearings(crownHearing, envelope);
-                    HearingListingNeeds withDurations = hearingDurationEnrichmentService.enrichWithDurations(withHearingDays, envelope);
-                    HearingListingNeeds withCourtSchedules = courtScheduleEnrichmentService.enrichWithCourtSchedules(withDurations, envelope);
-                    enrichedHearings.add(stripRoomInfoIfAnyDraft(withCourtSchedules));
-                }
+                enrichedHearings.add(enrichCrownListHearing(hearing, envelope, crownFallbackSource));
             } else {
                 throw new IllegalArgumentException(UNSUPPORTED_JURISDICTION_TYPE + hearing.getJurisdictionType());
             }
@@ -96,6 +64,44 @@ public class HearingEnrichmentOrchestrator {
         final List<HearingListingNeeds> result = recalculateDurationSequenceAndEndDatesForHearingDays(enrichedHearings);
         result.forEach(EnrichmentLog::result);
         return result;
+    }
+
+    private HearingListingNeeds enrichCrownListHearing(final HearingListingNeeds hearing,
+                                                       final JsonEnvelope envelope,
+                                                       final CrownFallbackSource crownFallbackSource) {
+        // CROWN list paths carry the bookingId courtscheduler minted at slot-pick time in
+        // bookingReference — the same identity magistrates has always carried. Resolve it against
+        // courtscheduler's provisional booking endpoint and promote the resolved session onto a
+        // bookedSlot so the CourtSchedule-first flow below lists/allocates it.
+        final HearingListingNeeds crownHearing = courtScheduleEnrichmentService.promoteCrownBookingReferenceToBookedSlot(hearing, envelope);
+        if (hasCourtScheduleId(crownHearing) || isCrownFallbackCandidate(crownHearing)) {
+            EnrichmentLog.path(EnrichmentPath.CROWN_LIST_COURT_SCHEDULE_FIRST, crownHearing.getId(), (hasCourtScheduleId(crownHearing)
+                    ? "courtScheduleId on bookedSlots or hearingDays"
+                    : "single day without courtScheduleId, Crown fallback search-and-book") + ", fallbackSource=" + crownFallbackSource);
+            // CROWN with courtScheduleId (bookedSlots or hearingDays): CourtSchedule-first flow
+            // expands multi-day into N hearingDays, then HearingDays computes start/end,
+            // then Duration runs.
+            // CROWN single-day without any courtScheduleId (COEW review meetings, DLRM — flows
+            // whose prompts carry only courthouse/courtroom/date) takes the same flow: its no-id
+            // branch applies the Crown fallback search-and-book (SPRDT-1159), which pins the
+            // booking to the requested courtroom and date.
+            HearingListingNeeds withCourtSchedules = courtScheduleEnrichmentService.enrichCrownCourtScheduleFirst(
+                    crownHearing, crownFallbackSource);
+            HearingListingNeeds withHearingDays = hearingDaysEnrichmentService.enrichHearings(withCourtSchedules, envelope);
+            HearingListingNeeds withDurations = hearingDurationEnrichmentService.enrichWithDurations(withHearingDays, envelope);
+            return stripRoomInfoIfAnyDraft(withDurations);
+        } else {
+            EnrichmentLog.path(EnrichmentPath.CROWN_LIST_LEGACY, crownHearing.getId(), isWeekCommencingHearing(crownHearing)
+                    ? "week commencing, excluded from court schedule integration"
+                    : "multi-day without courtScheduleId");
+            // CROWN week-commencing (excluded from court schedule integration) and multi-day
+            // without courtScheduleId (fallback is single-day only — upstream must supply session
+            // ids for multi-day): legacy HearingDays -> Duration -> CourtSchedule order.
+            HearingListingNeeds withHearingDays = hearingDaysEnrichmentService.enrichHearings(crownHearing, envelope);
+            HearingListingNeeds withDurations = hearingDurationEnrichmentService.enrichWithDurations(withHearingDays, envelope);
+            HearingListingNeeds withCourtSchedules = courtScheduleEnrichmentService.enrichWithCourtSchedules(withDurations, envelope);
+            return stripRoomInfoIfAnyDraft(withCourtSchedules);
+        }
     }
 
     public UpdateHearingForListing enrichUpdateHearingForListing(UpdateHearingForListing hearing, JsonEnvelope envelope) {

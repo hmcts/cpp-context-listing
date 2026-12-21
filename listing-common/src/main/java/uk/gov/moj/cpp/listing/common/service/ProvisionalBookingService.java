@@ -49,8 +49,9 @@ public class ProvisionalBookingService {
             throw new DataValidationException("Params for search ProvisionalSlots is null ....");
         }
         final String action = "courtscheduler.get.unconfirmed.booking";
+        final String correlation = correlationForLog();
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("-> {} {} params={}", action, correlationForLog(), params(params));
+            LOGGER.info("-> {} {} params={}", action, correlation, params(params));
         }
 
         try {
@@ -73,21 +74,21 @@ public class ProvisionalBookingService {
             if (statusCode == Response.Status.OK.getStatusCode()) {
                 final String body = EntityUtils.toString(httpResponse.getEntity());
                 if (LOGGER.isInfoEnabled()) {
-                    LOGGER.info("<- {} status={} {} tookMs={} response={}", action, statusCode, correlationForLog(), tookMs, compact(body));
+                    LOGGER.info("<- {} status={} {} tookMs={} response={}", action, statusCode, correlation, tookMs, compact(body));
                 }
                 return Response
                         .status(HttpStatus.SC_OK)
                         .entity(stringToJsonObjectConverter.convert(body))
                         .build();
             } else {
-                LOGGER.error("<- {} status={} {} tookMs={}", action, statusCode, correlationForLog(), tookMs);
+                LOGGER.error("<- {} status={} {} tookMs={}", action, statusCode, correlation, tookMs);
                 return Response
                         .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                         .entity(httpResponse.getEntity())
                         .build();
             }
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("<- {} {} failed: {}", action, correlationForLog(), ex.getMessage(), ex);
+            LOGGER.error("<- {} {} failed", action, correlation, ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())

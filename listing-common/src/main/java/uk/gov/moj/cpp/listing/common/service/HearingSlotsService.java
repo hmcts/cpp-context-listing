@@ -70,6 +70,8 @@ public class HearingSlotsService {
     /** Booking responses are small and are what an investigation needs: log them in full up to this size. */
     private static final int BOOKING_RESPONSE_MAX_LENGTH = 20_000;
     private static final String CPP_ACTION = "CPP-ACTION";
+    private static final String CALL_FAILED = "<- {} {} failed: {}";
+    private static final String CALL_FOR_HEARING_FAILED = "<- {} {} hearingId={} failed: {}";
     @Inject
     @Value(key = "courtscheduler.base.url", defaultValue = "http://localhost:8080/listingcourtscheduler-api/rest/courtscheduler")
     protected String baseUri;
@@ -121,7 +123,7 @@ public class HearingSlotsService {
                         .build();
             }
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("<- {} {} failed: {}", action, correlationForLog(), ex.getMessage(), ex);
+            LOGGER.error(CALL_FAILED, action, correlationForLog(), ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -164,7 +166,7 @@ public class HearingSlotsService {
                     .entity(entityBodyAsString.isBlank() ? null : stringToJsonObjectConverter.convert(entityBodyAsString))
                     .build();
         } catch (IOException ex) {
-            LOGGER.error("<- {} {} hearingId={} failed: {}", action, correlationForLog(), hearingId, ex.getMessage(), ex);
+            LOGGER.error(CALL_FOR_HEARING_FAILED, action, correlationForLog(), hearingId, ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -195,7 +197,7 @@ public class HearingSlotsService {
                     .entity(entityBodyAsString.isBlank() ? null : stringToJsonObjectConverter.convert(entityBodyAsString))
                     .build();
         } catch (IOException ex) {
-            LOGGER.error("<- {} {} hearingId={} failed: {}", action, correlationForLog(), hearingId, ex.getMessage(), ex);
+            LOGGER.error(CALL_FOR_HEARING_FAILED, action, correlationForLog(), hearingId, ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -217,7 +219,7 @@ public class HearingSlotsService {
             logResponse(action, hearingId, httpResponse.getStatusLine().getStatusCode(), isAccepted(httpResponse), start, null, 0);
 
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("<- {} {} hearingId={} failed: {}", action, correlationForLog(), hearingId, ex.getMessage(), ex);
+            LOGGER.error(CALL_FOR_HEARING_FAILED, action, correlationForLog(), hearingId, ex.getMessage(), ex);
         }
     }
 
@@ -282,7 +284,7 @@ public class HearingSlotsService {
                         .build();
             }
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("<- {} {} failed: {}", action, correlationForLog(), ex.getMessage(), ex);
+            LOGGER.error(CALL_FAILED, action, correlationForLog(), ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -310,7 +312,7 @@ public class HearingSlotsService {
             httpPost.setEntity(new StringEntity(payload.toString()));
             return executeAndBuildResponse(httpPost, action, null);
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("<- {} {} failed: {}", action, correlationForLog(), ex.getMessage(), ex);
+            LOGGER.error(CALL_FAILED, action, correlationForLog(), ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -353,7 +355,7 @@ public class HearingSlotsService {
             httpPost.setEntity(new StringEntity(payload.toString()));
             return executeAndBuildResponse(httpPost, action, hearingId);
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("<- {} {} hearingId={} failed: {}", action, correlationForLog(), hearingId, ex.getMessage(), ex);
+            LOGGER.error(CALL_FOR_HEARING_FAILED, action, correlationForLog(), hearingId, ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())

@@ -130,6 +130,7 @@ public class ListingCommandApi {
     private static final String SESSION_END_TIME = "sessionEndTime";
     private static final String DURATION_IN_MINUTES = "durationInMinutes";
     private static final String HEARING_DAYS = "hearingDays";
+    private static final String HEARINGS = "hearings";
     private static final String DAY_START_TIME = "startTime";
     private static final String DAY_DURATION_MINUTES = "durationMinutes";
     private static final String ERROR_CODE = "errorCode";
@@ -483,11 +484,11 @@ public class ListingCommandApi {
             LOGGER.debug("'listing.command.update-hearings-for-listing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
         LOGGER.info("update-hearings-for-listing received {} metadata={} hearings={}", correlationForLog(envelope),
-                LogFormat.metadata(envelope), hearingsPayload.containsKey("hearings") ? hearingsPayload.getJsonArray("hearings").size() : 0);
+                LogFormat.metadata(envelope), hearingsPayload.containsKey(HEARINGS) ? hearingsPayload.getJsonArray(HEARINGS).size() : 0);
 
         final List<UpdateHearingForListingPayloadWrapper> updateHearingsForListing = new ArrayList<>();
         final Set<UUID> courtCenterIds = new HashSet<>();
-        hearingsPayload.getJsonArray("hearings").forEach(element -> {
+        hearingsPayload.getJsonArray(HEARINGS).forEach(element -> {
             final JsonObject hearingJsonObj = (JsonObject) element;
             final UpdateHearingForListing updateHearing = jsonObjectConverter.convert(hearingJsonObj, UpdateHearingForListing.class);
             LOGGER.info("update-hearings-for-listing hearing {} summary={}", correlationForLog(envelope), EnrichmentLog.summary(updateHearing));
