@@ -1,12 +1,16 @@
 package uk.gov.moj.cpp.listing.common.service;
 
-import static java.lang.String.format;
 import static javax.ws.rs.core.HttpHeaders.ACCEPT;
 import static javax.ws.rs.core.HttpHeaders.CONTENT_TYPE;
+import static uk.gov.moj.cpp.listing.common.logging.LogFormat.compact;
+import static uk.gov.moj.cpp.listing.common.logging.LogFormat.params;
+import static uk.gov.moj.cpp.listing.common.logging.OutboundHeaders.correlationForLog;
 
 import uk.gov.justice.services.common.configuration.Value;
 import uk.gov.justice.services.common.converter.StringToJsonObjectConverter;
 import uk.gov.justice.services.core.dispatcher.SystemUserProvider;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
+import uk.gov.moj.cpp.listing.common.logging.OutboundHeaders;
 import uk.gov.moj.cpp.listing.domain.exception.DataValidationException;
 
 import java.io.IOException;
@@ -14,7 +18,6 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 import javax.enterprise.context.ApplicationScoped;
@@ -37,8 +40,6 @@ import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import javax.json.JsonObject;
 
 @SuppressWarnings({"squid:S1312", "squid:S2629", "squid:S6813"})
 @ApplicationScoped
@@ -66,8 +67,11 @@ public class HearingSlotsService {
 
     public static final String COURTSCHEDULER_CHANGE_COURT_ROOM_MULTIDAY = "application/vnd.courtscheduler.change-court-room-for-multiday-hearing+json";
 
-    private static final String CJS_CPP_UID = "CJSCPPUID";
+    /** Booking responses are small and are what an investigation needs: log them in full up to this size. */
+    private static final int BOOKING_RESPONSE_MAX_LENGTH = 20_000;
     private static final String CPP_ACTION = "CPP-ACTION";
+    private static final String CALL_FAILED = "<- {} {} failed: {}";
+    private static final String CALL_FOR_HEARING_FAILED = "<- {} {} hearingId={} failed: {}";
     @Inject
     @Value(key = "courtscheduler.base.url", defaultValue = "http://localhost:8080/listingcourtscheduler-api/rest/courtscheduler")
     protected String baseUri;
@@ -91,39 +95,35 @@ public class HearingSlotsService {
     }
 
     public Response listHearingInCourtSessions(final Object payload) {
-        if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("HearingSlots slots list update in CourtScheduler S & L with slot details '{}'", payload);
-        }
-
+        final String action = toActionName(COURTSCHEDULER_LIST_HEARING_IN_COURT_SESSIONS);
         try {
+            final String requestBody = this.objectMapper.writeValueAsString(payload);
+            logRequest(action, null, requestBody);
+
             final HttpPost httpPost = new HttpPost(new URIBuilder(baseUri + COURTSCHEDULER_LIST_HEARING_IN_COURT_SESSIONS_RESOURCE).build());
             httpPost.addHeader(CONTENT_TYPE, COURTSCHEDULER_LIST_HEARING_IN_COURT_SESSIONS);
-            httpPost.addHeader(CJS_CPP_UID, getUserId().toString());
+            OutboundHeaders.addTo(httpPost, getUserId().toString());
+            httpPost.setEntity(new StringEntity(requestBody));
 
-            final StringEntity requestEntity = new StringEntity(this.objectMapper.writeValueAsString(payload));
-            httpPost.setEntity(requestEntity);
-
+            final long start = System.nanoTime();
             final HttpResponse httpResponse = execute(httpPost);
+            final int statusCode = httpResponse.getStatusLine().getStatusCode();
+            final String entityBodyAsString = EntityUtils.toString(httpResponse.getEntity());
+            logResponse(action, null, statusCode, isOk(httpResponse), start, entityBodyAsString, BOOKING_RESPONSE_MAX_LENGTH);
 
             if (isOk(httpResponse)) {
-                if (LOGGER.isInfoEnabled()) {
-                    LOGGER.info("HearingSlots list updated successfully");
-                }
                 return Response
-                        .status(Response.Status.fromStatusCode(httpResponse.getStatusLine().getStatusCode()))
-                        .entity(stringToJsonObjectConverter.convert(EntityUtils.toString(httpResponse.getEntity())))
+                        .status(Response.Status.fromStatusCode(statusCode))
+                        .entity(stringToJsonObjectConverter.convert(entityBodyAsString))
                         .build();
             } else {
-                final String entityBodyAsString = EntityUtils.toString(httpResponse.getEntity());
-                LOGGER.error(format("HearingSlots list update failed with status code : %s and response message: %s",
-                        httpResponse.getStatusLine().getStatusCode(), entityBodyAsString));
                 return Response
-                        .status(Response.Status.fromStatusCode(httpResponse.getStatusLine().getStatusCode()))
+                        .status(Response.Status.fromStatusCode(statusCode))
                         .entity(entityBodyAsString)
                         .build();
             }
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("Exception thrown on trying to Update Hearing Slots", ex);
+            LOGGER.error(CALL_FAILED, action, correlationForLog(), ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -144,66 +144,35 @@ public class HearingSlotsService {
     }
 
     public Response moveHearingToPastDate(final UUID hearingId, final JsonObject payload) {
-        if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("move-hearing-to-past-date for hearing id '{}'", hearingId);
-        }
-
-        try {
-            final HttpPost httpPost = new HttpPost(new URL(baseUri + HEARINGS_RESOURCE + "/" + hearingId).toString());
-            httpPost.addHeader(CONTENT_TYPE, COURTSCHEDULER_MOVE_TO_PAST_DATE);
-            httpPost.addHeader(CJS_CPP_UID, getUserId().toString());
-
-            final StringEntity requestEntity = new StringEntity(payload.toString());
-            httpPost.setEntity(requestEntity);
-
-            final HttpResponse httpResponse = execute(httpPost);
-            final int statusCode = httpResponse.getStatusLine().getStatusCode();
-            final String entityBodyAsString = httpResponse.getEntity() == null ? "" : EntityUtils.toString(httpResponse.getEntity());
-
-            if (LOGGER.isInfoEnabled()) {
-                LOGGER.info("move-hearing-to-past-date returned status {}", statusCode);
-            }
-
-            return Response
-                    .status(statusCode)
-                    .entity(entityBodyAsString.isBlank() ? null : stringToJsonObjectConverter.convert(entityBodyAsString))
-                    .build();
-        } catch (IOException ex) {
-            LOGGER.error("Exception thrown on trying to move hearing to past date", ex);
-            return Response
-                    .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
-                    .entity(ex.getMessage())
-                    .build();
-        }
+        return postToHearing(hearingId, COURTSCHEDULER_MOVE_TO_PAST_DATE, payload);
     }
 
     public Response changeCourtRoomForMultidayHearing(final UUID hearingId, final JsonObject payload) {
-        if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("change-court-room-for-multiday-hearing for hearing id '{}'", hearingId);
-        }
+        return postToHearing(hearingId, COURTSCHEDULER_CHANGE_COURT_ROOM_MULTIDAY, payload);
+    }
+
+    private Response postToHearing(final UUID hearingId, final String contentTypeHeader, final JsonObject payload) {
+        final String action = toActionName(contentTypeHeader);
+        logRequest(action, hearingId, payload);
 
         try {
             final HttpPost httpPost = new HttpPost(new URL(baseUri + HEARINGS_RESOURCE + "/" + hearingId).toString());
-            httpPost.addHeader(CONTENT_TYPE, COURTSCHEDULER_CHANGE_COURT_ROOM_MULTIDAY);
-            httpPost.addHeader(CJS_CPP_UID, getUserId().toString());
+            httpPost.addHeader(CONTENT_TYPE, contentTypeHeader);
+            OutboundHeaders.addTo(httpPost, getUserId().toString());
+            httpPost.setEntity(new StringEntity(payload.toString()));
 
-            final StringEntity requestEntity = new StringEntity(payload.toString());
-            httpPost.setEntity(requestEntity);
-
+            final long start = System.nanoTime();
             final HttpResponse httpResponse = execute(httpPost);
             final int statusCode = httpResponse.getStatusLine().getStatusCode();
             final String entityBodyAsString = httpResponse.getEntity() == null ? "" : EntityUtils.toString(httpResponse.getEntity());
-
-            if (LOGGER.isInfoEnabled()) {
-                LOGGER.info("change-court-room-for-multiday-hearing returned status {}", statusCode);
-            }
+            logResponse(action, hearingId, statusCode, isOk(httpResponse), start, entityBodyAsString, BOOKING_RESPONSE_MAX_LENGTH);
 
             return Response
                     .status(statusCode)
                     .entity(entityBodyAsString.isBlank() ? null : stringToJsonObjectConverter.convert(entityBodyAsString))
                     .build();
         } catch (IOException ex) {
-            LOGGER.error("Exception thrown on trying to change court room for multiday hearing", ex);
+            LOGGER.error(CALL_FOR_HEARING_FAILED, action, correlationForLog(), hearingId, ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -212,28 +181,20 @@ public class HearingSlotsService {
     }
 
     public void delete(final UUID hearingId) {
-        if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("Delete HearingSlots in CourtScheduler S & L with hearing id '{}'", hearingId);
-        }
+        final String action = toActionName(COURTSCHEDULER_DELETE_HEARING_SLOTS_TYPE);
+        logRequest(action, hearingId, null);
 
         try {
             final HttpDelete httpDelete = new HttpDelete(new URIBuilder(baseUri + SESSIONS_RESOURCE + "/" + hearingId).build());
             httpDelete.addHeader(CONTENT_TYPE, COURTSCHEDULER_DELETE_HEARING_SLOTS_TYPE);
-            httpDelete.addHeader(CJS_CPP_UID, getUserId().toString());
+            OutboundHeaders.addTo(httpDelete, getUserId().toString());
 
+            final long start = System.nanoTime();
             final HttpResponse httpResponse = execute(httpDelete);
-
-            if (isAccepted(httpResponse)) {
-                if (LOGGER.isInfoEnabled()) {
-                    LOGGER.info("Delete HearingSlots successfully");
-                }
-            } else {
-                LOGGER.error("Delete HearingSlots failed with status code:{}",
-                        httpResponse.getStatusLine().getStatusCode());
-            }
+            logResponse(action, hearingId, httpResponse.getStatusLine().getStatusCode(), isAccepted(httpResponse), start, null, 0);
 
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("Exception thrown on trying to Delete Hearing Slots", ex);
+            LOGGER.error(CALL_FOR_HEARING_FAILED, action, correlationForLog(), hearingId, ex.getMessage(), ex);
         }
     }
 
@@ -261,44 +222,44 @@ public class HearingSlotsService {
     }
 
     private Response query(final String urlPath, final String acceptHeader, final Map<String, String> params) {
-        if (LOGGER.isInfoEnabled() && Objects.nonNull(params)) {
-            params.forEach((key, value) -> LOGGER.info("{} in CourtScheduler S & L with params '{}-{}'", acceptHeader, key, value));
-        }
-
         if (params == null) {
             throw new DataValidationException("Params for search %s is null ....".formatted(acceptHeader));
+        }
+
+        final String action = toActionName(acceptHeader);
+        if (LOGGER.isInfoEnabled()) {
+            LOGGER.info("-> {} {} params={}", action, correlationForLog(), params(params));
         }
 
         try {
             final HttpGet httpGet = new HttpGet(new URL(baseUri + urlPath).toString());
             httpGet.addHeader(ACCEPT, acceptHeader);
-            httpGet.addHeader(CJS_CPP_UID, getUserId().toString());
-            httpGet.addHeader(CPP_ACTION, toActionName(acceptHeader));
+            OutboundHeaders.addTo(httpGet, getUserId().toString());
+            httpGet.addHeader(CPP_ACTION, action);
 
             final URIBuilder uriBuilder = new URIBuilder(httpGet.getURI());
             params.forEach(uriBuilder::addParameter);
             httpGet.setURI(uriBuilder.build());
 
+            final long start = System.nanoTime();
             final HttpResponse httpResponse = execute(httpGet);
+            final int statusCode = httpResponse.getStatusLine().getStatusCode();
+            final String entityBodyAsString = EntityUtils.toString(httpResponse.getEntity());
+            logResponse(action, params.get(HEARING_ID), statusCode, isOk(httpResponse), start, entityBodyAsString, LogFormat.DEFAULT_MAX_LENGTH);
 
             if (isOk(httpResponse)) {
-                if (LOGGER.isInfoEnabled()) {
-                    LOGGER.info("Retrieve {} successfully", acceptHeader);
-                }
                 return Response
-                        .status(Response.Status.fromStatusCode(httpResponse.getStatusLine().getStatusCode()))
-                        .entity(stringToJsonObjectConverter.convert(EntityUtils.toString(httpResponse.getEntity())))
+                        .status(Response.Status.fromStatusCode(statusCode))
+                        .entity(stringToJsonObjectConverter.convert(entityBodyAsString))
                         .build();
             } else {
-                LOGGER.error("Retrieve {} failed with status code:{}", acceptHeader,
-                        httpResponse.getStatusLine().getStatusCode());
                 return Response
-                        .status(Response.Status.fromStatusCode(httpResponse.getStatusLine().getStatusCode()))
-                        .entity(EntityUtils.toString(httpResponse.getEntity()))
+                        .status(Response.Status.fromStatusCode(statusCode))
+                        .entity(entityBodyAsString)
                         .build();
             }
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("Exception thrown on trying to Retrieving %s".formatted(acceptHeader), ex);
+            LOGGER.error(CALL_FAILED, action, correlationForLog(), ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -311,23 +272,22 @@ public class HearingSlotsService {
     }
 
     private Response post(final String urlPath, final String contentTypeHeader, final JsonObject payload, final boolean addAcceptJson) {
-        if (LOGGER.isInfoEnabled() && Objects.nonNull(payload)) {
-            LOGGER.info("{} in CourtScheduler S & L with payload '{}'", contentTypeHeader, payload);
-        }
         if (payload == null || payload.isEmpty()) {
             throw new DataValidationException("Payload for %s is null or empty ....".formatted(contentTypeHeader));
         }
+        final String action = toActionName(contentTypeHeader);
+        logRequest(action, null, payload);
         try {
             final HttpPost httpPost = new HttpPost(new URIBuilder(baseUri + urlPath).build());
             httpPost.addHeader(CONTENT_TYPE, contentTypeHeader);
             if (addAcceptJson) {
                 httpPost.addHeader(ACCEPT, "application/json");
             }
-            httpPost.addHeader(CJS_CPP_UID, getUserId().toString());
+            OutboundHeaders.addTo(httpPost, getUserId().toString());
             httpPost.setEntity(new StringEntity(payload.toString()));
-            return executeAndBuildResponse(httpPost, contentTypeHeader, "POST");
+            return executeAndBuildResponse(httpPost, action, null);
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("Exception thrown on trying to Retrieving %s".formatted(contentTypeHeader), ex);
+            LOGGER.error(CALL_FAILED, action, correlationForLog(), ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -360,18 +320,17 @@ public class HearingSlotsService {
         bodyParams.remove(HEARING_ID);
         final JsonObject payload = buildTypedJsonBody(bodyParams);
 
-        if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("{} POST /hearings/{} in CourtScheduler S & L with payload '{}'", contentTypeHeader, hearingId, payload);
-        }
+        final String action = toActionName(contentTypeHeader);
+        logRequest(action, hearingId, payload);
 
         try {
             final HttpPost httpPost = new HttpPost(new URIBuilder(baseUri + HEARINGS_RESOURCE + "/" + hearingId).build());
             httpPost.addHeader(CONTENT_TYPE, contentTypeHeader);
-            httpPost.addHeader(CJS_CPP_UID, getUserId().toString());
+            OutboundHeaders.addTo(httpPost, getUserId().toString());
             httpPost.setEntity(new StringEntity(payload.toString()));
-            return executeAndBuildResponse(httpPost, contentTypeHeader, "POST");
+            return executeAndBuildResponse(httpPost, action, hearingId);
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("Exception thrown on trying to POST %s".formatted(contentTypeHeader), ex);
+            LOGGER.error(CALL_FOR_HEARING_FAILED, action, correlationForLog(), hearingId, ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())
@@ -407,12 +366,13 @@ public class HearingSlotsService {
 
     /**
      * Executes an already-configured HTTP request and builds a JAX-RS Response from the outcome.
-     * Logs success or failure at INFO/ERROR respectively. On IOException or URISyntaxException
+     * Logs the response on one line: INFO on success, ERROR otherwise. On IOException or URISyntaxException
      * the caller's catch block handles the 500 — this method only handles the execute + response
      * building path (no try/catch here).
      */
-    private Response executeAndBuildResponse(final HttpRequestBase request, final String contentTypeHeader, final String method)
+    private Response executeAndBuildResponse(final HttpRequestBase request, final String action, final Object hearingId)
             throws IOException {
+        final long start = System.nanoTime();
         final HttpResponse httpResponse = execute(request);
         final String responseBody = httpResponse.getEntity() == null ? "" : EntityUtils.toString(httpResponse.getEntity());
         final Object entity = responseBody == null || responseBody.isBlank()
@@ -420,16 +380,45 @@ public class HearingSlotsService {
                 : stringToJsonObjectConverter.convert(responseBody);
 
         final int statusCode = httpResponse.getStatusLine().getStatusCode();
-        if (isOk(httpResponse)) {
-            if (LOGGER.isInfoEnabled()) {
-                LOGGER.info("{} {} successfully", method, contentTypeHeader);
-            }
-        } else {
-            LOGGER.error("{} {} failed with status code:{}", method, contentTypeHeader, statusCode);
-        }
+        logResponse(action, hearingId, statusCode, isOk(httpResponse), start, responseBody, BOOKING_RESPONSE_MAX_LENGTH);
         return Response
                 .status(statusCode)
                 .entity(entity)
                 .build();
+    }
+
+    /**
+     * {@code -> <action> correlationId=<id> [hearingId=<id>] request=<compact json>}
+     */
+    private static void logRequest(final String action, final Object hearingId, final Object request) {
+        if (LOGGER.isInfoEnabled()) {
+            LOGGER.info("-> {} {}{} request={}", action, correlationForLog(), hearingIdForLog(hearingId), compact(request, BOOKING_RESPONSE_MAX_LENGTH));
+        }
+    }
+
+    /**
+     * {@code <- <action> status=<n> correlationId=<id> [hearingId=<id>] tookMs=<n> response=<compact json>},
+     * at INFO when the call succeeded and ERROR when it did not.
+     */
+    private static void logResponse(final String action, final Object hearingId, final int statusCode, final boolean succeeded,
+                                    final long startNanos, final String responseBody, final int maxLength) {
+        final long tookMs = (System.nanoTime() - startNanos) / 1_000_000;
+        if (succeeded) {
+            if (LOGGER.isInfoEnabled()) {
+                LOGGER.info("<- {} status={} {}{} tookMs={} response={}", action, statusCode, correlationForLog(), hearingIdForLog(hearingId), tookMs,
+                        responseForLog(responseBody, maxLength));
+            }
+        } else {
+            LOGGER.error("<- {} status={} {}{} tookMs={} response={}", action, statusCode, correlationForLog(), hearingIdForLog(hearingId), tookMs,
+                    responseForLog(responseBody, maxLength));
+        }
+    }
+
+    private static String responseForLog(final String responseBody, final int maxLength) {
+        return maxLength > 0 ? compact(responseBody, maxLength) : "-";
+    }
+
+    private static String hearingIdForLog(final Object hearingId) {
+        return hearingId == null ? "" : " hearingId=" + hearingId;
     }
 }

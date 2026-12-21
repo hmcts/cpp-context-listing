@@ -81,7 +81,7 @@ public class SlotsToJsonStringConverter {
             if (courtRoomPayloadMap.get(courtCentreId) == null) {
                 final JsonEnvelope payLoadForCourtRoom = listingReferenceDataService.getPayLoadForCourtRoom(jsonEnvelope, courtCentreId.toString());
                 if (LOGGER.isInfoEnabled()) {
-                    LOGGER.info(format("Court Room Payload = %s looked up with Court Centre Id %s", payLoadForCourtRoom, courtCentreId.toString()));
+                    LOGGER.info("Court Room Payload = {} looked up with Court Centre Id {}", payLoadForCourtRoom, courtCentreId);
                 }
                 courtRoomPayloadMap.put(courtCentreId, payLoadForCourtRoom);
             }

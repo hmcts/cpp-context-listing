@@ -7,6 +7,7 @@ import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 
 import javax.inject.Inject;
 import javax.json.JsonObject;
@@ -29,7 +30,7 @@ public class HearingResultedEventProcessor {
     public void handlePublicHearingResulted(final JsonEnvelope event) {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Received 'public.events.hearing.hearing-resulted' event with payload: {}", event.toObfuscatedDebugString());
+            LOGGER.debug("Received 'public.events.hearing.hearing-resulted' event with payload: {}", LogFormat.compactObfuscated(event));
         }
 
         final JsonObject eventPayload = event.payloadAsJsonObject();

@@ -5,6 +5,7 @@ import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 
 import javax.inject.Inject;
 import javax.json.JsonObject;
@@ -30,7 +31,7 @@ public class CreateNextHearingRequestedEventProcessor {
     @Handles(PRIVATE_EVENT_CREATE_NEXT_HEARING_REQUESTED)
     public void createNextHearingRequestedEvent(final JsonEnvelope envelope) {
         if (logger.isInfoEnabled()) {
-            logger.info(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_CREATE_NEXT_HEARING_REQUESTED, envelope.toObfuscatedDebugString());
+            logger.info(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_CREATE_NEXT_HEARING_REQUESTED, LogFormat.compactObfuscated(envelope));
         }
         final JsonObject payload = envelope.payloadAsJsonObject();
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(PUBLIC_EVENT_CREATE_NEXT_HEARING_REQUESTED),

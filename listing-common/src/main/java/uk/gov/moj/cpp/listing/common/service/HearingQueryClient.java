@@ -6,6 +6,7 @@ import static javax.ws.rs.core.HttpHeaders.ACCEPT;
 import uk.gov.justice.services.common.configuration.Value;
 import uk.gov.justice.services.common.converter.StringToJsonObjectConverter;
 import uk.gov.justice.services.core.dispatcher.SystemUserProvider;
+import uk.gov.moj.cpp.listing.common.logging.OutboundHeaders;
 
 import java.io.IOException;
 import java.util.Optional;
@@ -46,7 +47,6 @@ public class HearingQueryClient {
     private static final String PTPH_DETAIL_PATH = "/hearings/%s/ptph-detail";
     private static final String PTPH_DETAIL_MEDIA_TYPE = "application/vnd.hearing.get-ptph-detail+json";
 
-    private static final String CJS_CPP_UID = "CJSCPPUID";
 
     @Inject
     @Value(key = "hearing.query.base.url", defaultValue = "http://localhost:8080/hearing-query-api/query/api/rest/hearing")
@@ -80,7 +80,7 @@ public class HearingQueryClient {
     public Optional<JsonObject> get(final String path, final String mediaType) {
         final HttpGet httpGet = new HttpGet(baseUri + path);
         httpGet.addHeader(ACCEPT, mediaType);
-        httpGet.addHeader(CJS_CPP_UID, userId().toString());
+        OutboundHeaders.addTo(httpGet, userId().toString());
 
         try (final CloseableHttpResponse response = HttpClientBuilder.create().build().execute(httpGet)) {
             final int status = response.getStatusLine().getStatusCode();

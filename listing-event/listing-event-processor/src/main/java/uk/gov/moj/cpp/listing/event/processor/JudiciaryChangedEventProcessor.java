@@ -8,6 +8,7 @@ import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 
 import javax.inject.Inject;
 
@@ -27,7 +28,7 @@ public class JudiciaryChangedEventProcessor {
     @Handles(LISTING_EVENTS_JUDICIARY_CHANGED_FOR_HEARINGS_STATUS)
     public void handlesJudiciaryChangedForHearingsStatus(JsonEnvelope jsonEnvelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info(EVENT_PAYLOAD_INFO_STRING, LISTING_EVENTS_JUDICIARY_CHANGED_FOR_HEARINGS_STATUS, jsonEnvelope.toObfuscatedDebugString());
+            LOGGER.info(EVENT_PAYLOAD_INFO_STRING, LISTING_EVENTS_JUDICIARY_CHANGED_FOR_HEARINGS_STATUS, LogFormat.compactObfuscated(jsonEnvelope));
         }
 
         this.sender.send(envelopeFrom

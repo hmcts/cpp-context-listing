@@ -1,0 +1,90 @@
+package uk.gov.moj.cpp.listing.common.logging;
+
+import static java.util.Optional.empty;
+import static java.util.Optional.ofNullable;
+
+import java.io.StringReader;
+import java.util.Optional;
+
+import javax.json.Json;
+import javax.json.JsonObject;
+import javax.json.JsonReader;
+import javax.json.JsonValue;
+
+import org.slf4j.MDC;
+
+/**
+ * Identifiers of the request this thread is currently handling, read from the logging context.
+ *
+ * <p>The framework puts the incoming request's metadata into the MDC under {@code frameworkRequestData}
+ * before any handler runs: its REST adapter for a command or query and its JMS adapter for an event. Both
+ * write {@code {"metadata":{"id":..,"correlation":{"client":..},..},..}}, so the identifiers can be read
+ * here without passing {@code Metadata} through every service. Anything missing or unreadable yields
+ * {@code Optional.empty()}: losing a correlation id must never fail the request.
+ */
+public final class RequestCorrelation {
+
+    static final String FRAMEWORK_REQUEST_DATA = "frameworkRequestData";
+    private static final String METADATA = "metadata";
+    private static final String ID = "id";
+    private static final String CORRELATION = "correlation";
+    private static final String CLIENT = "client";
+
+    private static final RequestCorrelation NONE = new RequestCorrelation(empty(), empty());
+
+    private final Optional<String> clientCorrelationId;
+    private final Optional<String> requestId;
+
+    private RequestCorrelation(final Optional<String> clientCorrelationId, final Optional<String> requestId) {
+        this.clientCorrelationId = clientCorrelationId;
+        this.requestId = requestId;
+    }
+
+    /**
+     * @return the identifiers of the request the current thread is handling.
+     */
+    public static RequestCorrelation current() {
+        return fromRequestData(MDC.get(FRAMEWORK_REQUEST_DATA));
+    }
+
+    static RequestCorrelation fromRequestData(final String requestData) {
+        if (requestData == null || requestData.isBlank()) {
+            return NONE;
+        }
+        try (JsonReader reader = Json.createReader(new StringReader(requestData))) {
+            return object(reader.readObject(), METADATA)
+                    .map(metadata -> new RequestCorrelation(
+                            object(metadata, CORRELATION).flatMap(correlation -> string(correlation, CLIENT)),
+                            string(metadata, ID)))
+                    .orElse(NONE);
+        } catch (RuntimeException e) {
+            return NONE;
+        }
+    }
+
+    /**
+     * @return the client correlation id the caller supplied ({@code CPPCLIENTCORRELATIONID}).
+     */
+    public Optional<String> clientCorrelationId() {
+        return clientCorrelationId;
+    }
+
+    /**
+     * @return the id of the request or event being handled, which causes any outbound call made now.
+     */
+    public Optional<String> requestId() {
+        return requestId;
+    }
+
+    private static Optional<JsonObject> object(final JsonObject parent, final String key) {
+        final JsonValue value = parent.get(key);
+        return value instanceof JsonObject jsonObject ? Optional.of(jsonObject) : empty();
+    }
+
+    private static Optional<String> string(final JsonObject parent, final String key) {
+        final JsonValue value = parent.get(key);
+        return value != null && value.getValueType() == JsonValue.ValueType.STRING
+                ? ofNullable(parent.getString(key)).filter(text -> !text.isBlank())
+                : empty();
+    }
+}

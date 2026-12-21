@@ -3,6 +3,7 @@ package uk.gov.moj.cpp.listing.command.factory;
 import uk.gov.justice.services.messaging.Envelope;
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.moj.cpp.listing.command.service.ReferenceDataService;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -23,7 +24,7 @@ public class CourtCentreFactory {
         final JsonEnvelope courtCentreEnvelope = referenceDataService.getCourtCentreById(courtCentreId, envelope);
         final JsonObject jsonObject = courtCentreEnvelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("courtCentreEnvelope response: {}", courtCentreEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("courtCentreEnvelope response: {}", LogFormat.compactObfuscated(courtCentreEnvelope));
         }
         return jsonObject;
     }

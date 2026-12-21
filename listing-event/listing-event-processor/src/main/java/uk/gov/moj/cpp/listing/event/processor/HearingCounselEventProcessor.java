@@ -10,6 +10,7 @@ import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 
 import javax.inject.Inject;
 import javax.json.JsonObject;
@@ -36,7 +37,7 @@ public class HearingCounselEventProcessor {
     @Handles("public.hearing.defence-counsel-added")
     public void hearingDefenceCounselAdded(final JsonEnvelope envelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("public.hearing.defence-counsel-added {}", envelope.toObfuscatedDebugString());
+            LOGGER.info("public.hearing.defence-counsel-added {}", LogFormat.compactObfuscated(envelope));
         }
 
         handleCounselModification(envelope, COUNSEL_TYPE_DEFENCE, ACTION_ADD);
@@ -45,7 +46,7 @@ public class HearingCounselEventProcessor {
     @Handles("public.hearing.prosecution-counsel-added")
     public void hearingProsecutionCounselAdded(final JsonEnvelope envelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("public.hearing.prosecution-counsel-added {}", envelope.toObfuscatedDebugString());
+            LOGGER.info("public.hearing.prosecution-counsel-added {}", LogFormat.compactObfuscated(envelope));
         }
 
         handleCounselModification(envelope, COUNSEL_TYPE_PROSECUTION, ACTION_ADD);
@@ -55,7 +56,7 @@ public class HearingCounselEventProcessor {
     @Handles("public.hearing.defence-counsel-removed")
     public void hearingDefenceCounselRemoved(final JsonEnvelope envelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("public.hearing.defence-counsel-removed {}", envelope.toObfuscatedDebugString());
+            LOGGER.info("public.hearing.defence-counsel-removed {}", LogFormat.compactObfuscated(envelope));
         }
 
         handleCounselModification(envelope, COUNSEL_TYPE_DEFENCE, ACTION_REMOVE);
@@ -64,7 +65,7 @@ public class HearingCounselEventProcessor {
     @Handles("public.hearing.prosecution-counsel-removed")
     public void hearingProsecutionCounselRemoved(final JsonEnvelope envelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("public.hearing.prosecution-counsel-removed {}", envelope.toObfuscatedDebugString());
+            LOGGER.info("public.hearing.prosecution-counsel-removed {}", LogFormat.compactObfuscated(envelope));
         }
 
         handleCounselModification(envelope, COUNSEL_TYPE_PROSECUTION, ACTION_REMOVE);
@@ -73,7 +74,7 @@ public class HearingCounselEventProcessor {
     @Handles("public.hearing.defence-counsel-updated")
     public void hearingDefenceCounselUpdated(final JsonEnvelope envelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("public.hearing.defence-counsel-updated {}", envelope.toObfuscatedDebugString());
+            LOGGER.info("public.hearing.defence-counsel-updated {}", LogFormat.compactObfuscated(envelope));
         }
 
         handleCounselModification(envelope, COUNSEL_TYPE_DEFENCE, ACTION_UPDATE);
@@ -82,7 +83,7 @@ public class HearingCounselEventProcessor {
     @Handles("public.hearing.prosecution-counsel-updated")
     public void hearingProsecutionCounselUpdated(final JsonEnvelope envelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("public.hearing.prosecution-counsel-updated {}", envelope.toObfuscatedDebugString());
+            LOGGER.info("public.hearing.prosecution-counsel-updated {}", LogFormat.compactObfuscated(envelope));
         }
 
         handleCounselModification(envelope, COUNSEL_TYPE_PROSECUTION, ACTION_UPDATE);

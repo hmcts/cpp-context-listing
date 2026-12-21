@@ -2,7 +2,6 @@ package uk.gov.moj.cpp.listing.query.view;
 
 import static com.google.common.base.Strings.isNullOrEmpty;
 import static java.lang.Boolean.TRUE;
-import static java.lang.String.format;
 import static java.time.LocalDate.now;
 import static java.time.LocalDate.parse;
 import static java.time.LocalTime.MAX;
@@ -600,7 +599,7 @@ public class HearingQueryView {
 
     private JsonObject getUnpublishedCourtListResponsePayload(final JsonEnvelope query, final JsonObject queryPayload) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info(format("getUnpublishedCourtListResponsePayload payLoad = %s", queryPayload));
+            LOGGER.info("getUnpublishedCourtListResponsePayload payLoad = {}", queryPayload);
         }
         final String endDate = trimToEmpty(queryPayload.getString("endDate", ""));
         return courtListService.retrieveUnPublishedCourtList(

@@ -93,7 +93,7 @@ public class HearingDurationEnrichmentService implements EnrichmentService {
     private void enrichOnlyEstimatedMinutesIfNoSlotsOrNonDefaultDaysAvailable(HearingListingNeeds hearing, Map<String, Integer> hearingTypesIdDurationMap, HearingListingNeeds.Builder builder) {
         //In some scenarios no nondefaultdays or hearingdays are given, then update only estimatedMinutes
         if (CollectionUtils.isEmpty(hearing.getBookedSlots()) && CollectionUtils.isEmpty(hearing.getNonDefaultDays())) {
-            LOGGER.info("Enriching estimated minutes only for hearing id: {}", hearing.getId());
+            LOGGER.debug("Enriching estimated minutes only for hearing id: {}", hearing.getId());
             builder.withEstimatedMinutes(getDurationByHearingTypeOrDefault(hearing.getType(), hearingTypesIdDurationMap));
         }
     }
@@ -102,7 +102,7 @@ public class HearingDurationEnrichmentService implements EnrichmentService {
                                             Map<String, Integer> hearingTypesIdDurationMap,
                                             HearingListingNeeds.Builder builder) {
         if (isNotEmpty(hearing.getBookedSlots())) {
-            LOGGER.info("Enriching booked slots for hearing id: {}", hearing.getId());
+            LOGGER.debug("Enriching booked slots for hearing id: {}", hearing.getId());
             List<RotaSlot> enrichedSlots = enrichRotaSlots(
                     hearing.getBookedSlots(),
                     hearing.getType(),
@@ -118,7 +118,7 @@ public class HearingDurationEnrichmentService implements EnrichmentService {
                                                Map<String, Integer> hearingTypesIdDurationMap,
                                                HearingListingNeeds.Builder builder) {
         if (isNotEmpty(hearing.getNonDefaultDays())) {
-            LOGGER.info("Enriching nondefaultdays for hearing id: {}", hearing.getId());
+            LOGGER.debug("Enriching nondefaultdays for hearing id: {}", hearing.getId());
             List<NonDefaultDay> enrichedDays = enrichNonDefaultDays(
                     hearing.getNonDefaultDays(),
                     hearing.getType(),
@@ -141,7 +141,7 @@ public class HearingDurationEnrichmentService implements EnrichmentService {
          * */
         //If hearingDays supplied, keep them, otherwisecopy it from NonDefaultDays for backward compability.
         List<HearingDay> actualHearingDays = getActualHearingDaysIfAvailable(hearing);
-        LOGGER.info("Enriching hearingdays for hearing id: {}", hearing.getId());
+        LOGGER.debug("Enriching hearingdays for hearing id: {}", hearing.getId());
         if (isNotEmpty(actualHearingDays)) {
             List<HearingDay> enrichedHearingDays = enrichHearingDays(
                     actualHearingDays,
