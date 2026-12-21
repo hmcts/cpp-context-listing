@@ -144,47 +144,22 @@ public class HearingSlotsService {
     }
 
     public Response moveHearingToPastDate(final UUID hearingId, final JsonObject payload) {
-        final String action = toActionName(COURTSCHEDULER_MOVE_TO_PAST_DATE);
-        logRequest(action, hearingId, payload);
-
-        try {
-            final HttpPost httpPost = new HttpPost(new URL(baseUri + HEARINGS_RESOURCE + "/" + hearingId).toString());
-            httpPost.addHeader(CONTENT_TYPE, COURTSCHEDULER_MOVE_TO_PAST_DATE);
-            OutboundHeaders.addTo(httpPost, getUserId().toString());
-
-            final StringEntity requestEntity = new StringEntity(payload.toString());
-            httpPost.setEntity(requestEntity);
-
-            final long start = System.nanoTime();
-            final HttpResponse httpResponse = execute(httpPost);
-            final int statusCode = httpResponse.getStatusLine().getStatusCode();
-            final String entityBodyAsString = httpResponse.getEntity() == null ? "" : EntityUtils.toString(httpResponse.getEntity());
-            logResponse(action, hearingId, statusCode, isOk(httpResponse), start, entityBodyAsString, BOOKING_RESPONSE_MAX_LENGTH);
-
-            return Response
-                    .status(statusCode)
-                    .entity(entityBodyAsString.isBlank() ? null : stringToJsonObjectConverter.convert(entityBodyAsString))
-                    .build();
-        } catch (IOException ex) {
-            LOGGER.error(CALL_FOR_HEARING_FAILED, action, correlationForLog(), hearingId, ex.getMessage(), ex);
-            return Response
-                    .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
-                    .entity(ex.getMessage())
-                    .build();
-        }
+        return postToHearing(hearingId, COURTSCHEDULER_MOVE_TO_PAST_DATE, payload);
     }
 
     public Response changeCourtRoomForMultidayHearing(final UUID hearingId, final JsonObject payload) {
-        final String action = toActionName(COURTSCHEDULER_CHANGE_COURT_ROOM_MULTIDAY);
+        return postToHearing(hearingId, COURTSCHEDULER_CHANGE_COURT_ROOM_MULTIDAY, payload);
+    }
+
+    private Response postToHearing(final UUID hearingId, final String contentTypeHeader, final JsonObject payload) {
+        final String action = toActionName(contentTypeHeader);
         logRequest(action, hearingId, payload);
 
         try {
             final HttpPost httpPost = new HttpPost(new URL(baseUri + HEARINGS_RESOURCE + "/" + hearingId).toString());
-            httpPost.addHeader(CONTENT_TYPE, COURTSCHEDULER_CHANGE_COURT_ROOM_MULTIDAY);
+            httpPost.addHeader(CONTENT_TYPE, contentTypeHeader);
             OutboundHeaders.addTo(httpPost, getUserId().toString());
-
-            final StringEntity requestEntity = new StringEntity(payload.toString());
-            httpPost.setEntity(requestEntity);
+            httpPost.setEntity(new StringEntity(payload.toString()));
 
             final long start = System.nanoTime();
             final HttpResponse httpResponse = execute(httpPost);

@@ -141,6 +141,23 @@ class HearingSlotsServiceTest {
     }
 
     @Test
+    void crownFallbackSearchAndBookReturns500WhenCourtschedulerCannotBeReached() throws Exception {
+        when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
+
+        try (MockedStatic<HttpClientBuilder> mockedStatic = Mockito.mockStatic(HttpClientBuilder.class)) {
+            mockedStatic.when(HttpClientBuilder::create).thenReturn(httpClientBuilder);
+            when(httpClientBuilder.build()).thenReturn(httpClient);
+            when(httpClient.execute(any(HttpPost.class))).thenThrow(new IOException("Connection refused"));
+
+            final Response response = hearingSlotsService.crownFallbackSearchAndBook(
+                    Map.of("hearingId", TEST_HEARING_ID.toString(), "durationInMinutes", "60"));
+
+            assertThat(response.getStatus(), is(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode()));
+            assertThat(response.getEntity(), is("Connection refused"));
+        }
+    }
+
+    @Test
     void noCorrelationHeadersAreSentWhenTheRequestHasNone() throws Exception {
         when(systemUserProvider.getContextSystemUserId()).thenReturn(java.util.Optional.of(TEST_USER_ID));
 
