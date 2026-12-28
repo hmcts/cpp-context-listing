@@ -11,6 +11,7 @@ import uk.gov.justice.services.messaging.JsonEnvelope;
 
 import javax.inject.Inject;
 import uk.gov.justice.services.messaging.JsonObjects;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import javax.json.JsonObject;
 
 import static uk.gov.justice.services.core.annotation.Component.EVENT_PROCESSOR;
@@ -33,7 +34,7 @@ public class HearingUnallocatedCourtroomRemovedEventProcessor {
     @Handles(LISTING_EVENTS_HEARING_UNALLOCATED_COURTROOM_REMOVED)
     public void handleHearingUnallocatedCourtroomRemoved(JsonEnvelope jsonEnvelope) {
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info(EVENT_PAYLOAD_INFO_STRING, LISTING_EVENTS_HEARING_UNALLOCATED_COURTROOM_REMOVED, jsonEnvelope.toObfuscatedDebugString());
+            LOGGER.info(EVENT_PAYLOAD_INFO_STRING, LISTING_EVENTS_HEARING_UNALLOCATED_COURTROOM_REMOVED, LogFormat.compactObfuscated(jsonEnvelope));
         }
 
         final HearingUnallocatedCourtroomRemoved hearingUnallocatedCourtroomRemoved =

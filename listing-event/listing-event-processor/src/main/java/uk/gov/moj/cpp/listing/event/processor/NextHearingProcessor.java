@@ -35,6 +35,7 @@ import java.util.UUID;
 
 import javax.inject.Inject;
 import uk.gov.justice.services.messaging.JsonObjects;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import javax.json.JsonObject;
 import javax.json.JsonObjectBuilder;
 
@@ -358,7 +359,7 @@ public class NextHearingProcessor {
 
     private void logEventReceived(final JsonEnvelope envelope, final String privateEventUnscheduledNextHearingListingRequested) {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug(EVENT_PAYLOAD_DEBUG_STRING, privateEventUnscheduledNextHearingListingRequested, envelope.toObfuscatedDebugString());
+            LOGGER.debug(EVENT_PAYLOAD_DEBUG_STRING, privateEventUnscheduledNextHearingListingRequested, LogFormat.compactObfuscated(envelope));
         }
     }
 }

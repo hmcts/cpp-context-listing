@@ -52,6 +52,12 @@
 
         <!-- Test Dependencies -->
         <dependency>
+            <!-- a binding so INFO logging is enabled in tests and the guarded log lines run -->
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
             <scope>test</scope>

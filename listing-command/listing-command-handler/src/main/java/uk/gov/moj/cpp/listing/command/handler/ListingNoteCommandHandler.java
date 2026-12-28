@@ -18,6 +18,7 @@ import uk.gov.justice.services.eventsourcing.source.core.exception.EventStreamEx
 import uk.gov.justice.services.messaging.Envelope;
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.moj.cpp.listing.common.NoteUUIDService;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.aggregate.ListingNote;
 
 import java.time.LocalDate;
@@ -66,7 +67,7 @@ public class ListingNoteCommandHandler {
         final String noteDescription = payload.getString("noteDescription");
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.command.edit-listing-note' received with payload {}",
-                    jsonEnvelope.toObfuscatedDebugString());
+                    LogFormat.compactObfuscated(jsonEnvelope));
         }
         final UUID streamId = UUID.fromString(noteId);
         final EventStream eventStream = eventSource.getStreamById(streamId);

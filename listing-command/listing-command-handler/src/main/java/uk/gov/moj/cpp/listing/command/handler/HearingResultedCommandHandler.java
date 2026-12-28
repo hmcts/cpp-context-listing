@@ -11,6 +11,7 @@ import uk.gov.justice.services.eventsourcing.source.core.EventSource;
 import uk.gov.justice.services.eventsourcing.source.core.EventStream;
 import uk.gov.justice.services.eventsourcing.source.core.exception.EventStreamException;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.aggregate.Hearing;
 
 import java.util.UUID;
@@ -37,7 +38,7 @@ public class HearingResultedCommandHandler {
     public void handleSetHearingResultStatus(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.set-hearing-resulted-status' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.set-hearing-resulted-status' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final UUID hearingId = UUID.fromString(command.payloadAsJsonObject().getString("hearingId", null));
         if(nonNull(hearingId)) {

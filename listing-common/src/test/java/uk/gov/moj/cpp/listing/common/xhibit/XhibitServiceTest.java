@@ -51,7 +51,7 @@ public class XhibitServiceTest {
 
         inOrder.verify(xhibitSessionFactory).createSession();
         inOrder.verify(ftpsSession).exportFile(documentName, content);
-        inOrder.verify(logger).info("Listing: File '" + documentName + "' successfully exported to Xhibit");
+        inOrder.verify(logger).info("Listing: File '{}' successfully exported to Xhibit", documentName);
 
     }
 
@@ -70,7 +70,7 @@ public class XhibitServiceTest {
         } catch (final ExportFailedException e) {
             final String errorMessage = format("Failed to send to Xhibit,%s, for document with name: %s", "Not reachable", documentName);
             assertThat(e.getMessage(), is(errorMessage));
-            inOrder.verify(logger).info("Listing: Sending file '" + documentName + "' to Xhibit");
+            inOrder.verify(logger).info("Listing: Sending file '{}' to Xhibit", documentName);
             inOrder.verify(logger).error(errorMessage);
         }
     }

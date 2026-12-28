@@ -26,6 +26,7 @@ import uk.gov.justice.services.common.converter.LocalDates;
 import uk.gov.justice.services.common.converter.ObjectToJsonObjectConverter;
 import uk.gov.justice.services.common.converter.ZonedDateTimes;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType;
 import uk.gov.moj.cpp.listing.domain.WelshMonth;
 import uk.gov.moj.cpp.listing.query.api.courtcentre.CourtCentreFactory;
@@ -91,7 +92,7 @@ public class AlphabeticalCourtListService {
         final JsonArray hearings = envelope.payloadAsJsonObject().getJsonArray(HEARINGS);
         if (!hearings.isEmpty()) {
             if (LOGGER.isInfoEnabled()) {
-                LOGGER.info(" found hearings {}", envelope.toObfuscatedDebugString());
+                LOGGER.info(" found hearings {}", LogFormat.compactObfuscated(envelope));
             }
             final CourtCentreDetails courtCentreDetails = courtCentreFactory.getCourtCentre(fromString(courtCentreId), envelope);
             final boolean welsh = courtCentreDetails.isWelsh();

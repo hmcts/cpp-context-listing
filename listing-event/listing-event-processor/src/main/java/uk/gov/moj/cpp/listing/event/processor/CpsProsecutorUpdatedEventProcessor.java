@@ -12,6 +12,7 @@ import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.enveloper.Enveloper;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.query.view.HearingQueryView;
 
 import static org.slf4j.LoggerFactory.getLogger;
@@ -38,7 +39,7 @@ public class CpsProsecutorUpdatedEventProcessor {
     @Handles("public.progression.events.cps-prosecutor-updated")
     public void cpsProsecutorUpdated(final JsonEnvelope event) {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("public.progression.events.cps-prosecutor-updated event received {}", event.toObfuscatedDebugString());
+            LOGGER.debug("public.progression.events.cps-prosecutor-updated event received {}", LogFormat.compactObfuscated(event));
         }
 
         final JsonObject inputPayload = event.payloadAsJsonObject();
@@ -54,7 +55,7 @@ public class CpsProsecutorUpdatedEventProcessor {
 
         if(hearingIds.isEmpty()){
             if(LOGGER.isDebugEnabled()) {
-                LOGGER.info("public.progression.events.cps-prosecutor-updated event received without hearings in listing {}", event.toObfuscatedDebugString());
+                LOGGER.info("public.progression.events.cps-prosecutor-updated event received without hearings in listing {}", LogFormat.compactObfuscated(event));
             }
         }else{
             final JsonArrayBuilder builder = JsonObjects.createArrayBuilder();

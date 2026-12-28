@@ -14,6 +14,7 @@ import uk.gov.justice.services.eventsourcing.source.core.EventSource;
 import uk.gov.justice.services.eventsourcing.source.core.EventStream;
 import uk.gov.justice.services.eventsourcing.source.core.exception.EventStreamException;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.aggregate.SeedHearingAggregate;
 
 import java.util.UUID;
@@ -44,7 +45,7 @@ public class DeletePreviousHearingsAndCreateNextHearingHandler {
     public void handleDeletePreviousHearingsAndCreateNextHearing(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.delete-previous-hearings-and-create-next-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.delete-previous-hearings-and-create-next-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
         final DeletePreviousHearingsAndCreateNextHearing deletePreviousHearingsAndCreateNextHearing = jsonObjectConverter.convert(command.payloadAsJsonObject(), DeletePreviousHearingsAndCreateNextHearing.class);
         final SeedingHearing seedingHearing = deletePreviousHearingsAndCreateNextHearing.getDeletePreviousHearings().getSeedingHearing();

@@ -17,6 +17,7 @@ import uk.gov.justice.services.eventsourcing.source.core.EventSource;
 import uk.gov.justice.services.eventsourcing.source.core.EventStream;
 import uk.gov.justice.services.eventsourcing.source.core.exception.EventStreamException;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.PtphDetail;
 import uk.gov.moj.cpp.listing.domain.aggregate.SeedHearingAggregate;
 import javax.inject.Inject;
@@ -46,7 +47,7 @@ public class UpdateExistingHearingCommandHandler {
     public void updateExistingHearing(final JsonEnvelope command) throws EventStreamException {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("'listing.command.update-existing-hearing' received with payload {}", command.toObfuscatedDebugString());
+            LOGGER.debug("'listing.command.update-existing-hearing' received with payload {}", LogFormat.compactObfuscated(command));
         }
 
         final JsonObject payload = command.payloadAsJsonObject();

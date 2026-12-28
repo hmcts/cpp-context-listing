@@ -8,6 +8,7 @@ import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.requester.Requester;
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.justice.services.common.util.UtcClock;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -60,7 +61,7 @@ public class ProgressionNotesLoader {
         try {
             final JsonEnvelope response = requester.request(jsonEnvelope);
             if (LOGGER.isInfoEnabled()) {
-                LOGGER.info("Case notes response for caseId {}: {}", caseId, response.toObfuscatedDebugString());
+                LOGGER.info("Case notes response for caseId {}: {}", caseId, LogFormat.compactObfuscated(response));
             }
             return Optional.of(response.payloadAsJsonObject());
         } catch (Exception e) {
@@ -88,7 +89,7 @@ public class ProgressionNotesLoader {
         try {
             final JsonEnvelope response = requester.request(jsonEnvelope);
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Application notes response for applicationId {}: {}", applicationId, response.toObfuscatedDebugString());
+                LOGGER.debug("Application notes response for applicationId {}: {}", applicationId, LogFormat.compactObfuscated(response));
             }
             return Optional.of(response.payloadAsJsonObject());
         } catch (Exception e) {

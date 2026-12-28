@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 
 import uk.gov.justice.listing.courts.Courtrooms;
 import uk.gov.justice.services.common.converter.JsonObjectToObjectConverter;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.domain.utils.DateAndTimeUtils;
 
 public class CourtCentreFactory {
@@ -37,7 +38,7 @@ public class CourtCentreFactory {
     public Map<UUID, CourtCentreDetails> getCourtCentreDetailsById(Set<UUID> courtCenterIdList, JsonEnvelope envelope) {
         final JsonEnvelope courtCentreEnvelope = referenceDataService.getCourtCentresById(courtCenterIdList, envelope);
         if (LOGGER.isInfoEnabled()) {
-            LOGGER.info("courtCentreEnvelope for getCourtCentresById list response: {}", courtCentreEnvelope.toObfuscatedDebugString());
+            LOGGER.info("courtCentreEnvelope for getCourtCentresById list response: {}", LogFormat.compactObfuscated(courtCentreEnvelope));
         }
         final Map<UUID, CourtCentreDetails> courtCentreDetailsMap = new HashMap<>();
         final JsonArray respJsonArray = courtCentreEnvelope.payloadAsJsonObject().getJsonArray("organisationunits");
@@ -53,7 +54,7 @@ public class CourtCentreFactory {
     public CourtCentreDetails getCourtCentre(UUID courtCentreId, JsonEnvelope envelope) {
         final JsonEnvelope courtCentreEnvelope = referenceDataService.getCourtCentreById(courtCentreId, envelope);
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("courtCentreEnvelope for getCourtCentreById response: {}", courtCentreEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("courtCentreEnvelope for getCourtCentreById response: {}", LogFormat.compactObfuscated(courtCentreEnvelope));
         }
         final JsonObject respJsonObj = courtCentreEnvelope.payloadAsJsonObject();
         return createCourtCentreDetailsOf(courtCentreId, respJsonObj);
@@ -63,7 +64,7 @@ public class CourtCentreFactory {
         final JsonEnvelope courtCentreEnvelope = referenceDataService.getCourtCentreById(courtCentreId, envelope);
         final JsonObject jsonObject = courtCentreEnvelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("courtCentreEnvelope response: {}", courtCentreEnvelope.toObfuscatedDebugString());
+            LOGGER.debug("courtCentreEnvelope response: {}", LogFormat.compactObfuscated(courtCentreEnvelope));
         }
         return jsonObject;
     }

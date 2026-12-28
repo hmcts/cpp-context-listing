@@ -107,7 +107,7 @@ public class ExtendHearingUtils {
                 }
             }
         }
-        LOGGER.info("Map of <case<defendants,List<offences>>> created from hearing {} in the request: {}", hearingId, requestCaseMap);
+        LOGGER.debug("Map of <case<defendants,List<offences>>> created from hearing {} in the request: {}", hearingId, requestCaseMap);
         return requestCaseMap;
     }
 
@@ -120,7 +120,7 @@ public class ExtendHearingUtils {
                 persistedCasesMap.put(listedCase.getId(), defendantOffencesMap);
             }
         }
-        LOGGER.info("Map of <case<defendants,List<offences>>> created from hearing {} in the aggregate: {}", unAllocatedHearingStored.getId(), persistedCasesMap);
+        LOGGER.debug("Map of <case<defendants,List<offences>>> created from hearing {} in the aggregate: {}", unAllocatedHearingStored.getId(), persistedCasesMap);
         return persistedCasesMap;
     }
 

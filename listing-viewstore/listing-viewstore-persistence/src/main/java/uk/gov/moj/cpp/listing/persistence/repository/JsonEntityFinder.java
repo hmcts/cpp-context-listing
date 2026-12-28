@@ -26,7 +26,7 @@ public class JsonEntityFinder {
     public JsonNodeUpdater find(final UUID entityId) {
         final Hearing entity = entityRepository.findBy(entityId);
         if (entity == null) {
-            LOGGER.warn("==== No hearing found for hearingId {} ... NPE ahead", entityId);
+            LOGGER.warn("No hearing found in the viewstore for hearingId {}; the update that follows will fail", entityId);
         }
 
         ObjectNode properties = (ObjectNode) entity.getProperties();

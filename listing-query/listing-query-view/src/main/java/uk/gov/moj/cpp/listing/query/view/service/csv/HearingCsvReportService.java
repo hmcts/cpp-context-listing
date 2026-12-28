@@ -265,7 +265,6 @@ public class HearingCsvReportService {
             final String caseIds = data.getCaseIds();
             final CsvRecordType recordType = data.getRecordType();
 
-            LOGGER.info("====caseIds {}",caseIds);
             if (!isNullOrEmpty(caseIds)) {
                 // Parse case IDs (comma-separated)
                         final String[] caseIdArray = caseIds.split(",");
@@ -276,7 +275,6 @@ public class HearingCsvReportService {
                     final String trimmedCaseId = caseIdStr.trim();
                     if (!trimmedCaseId.isEmpty()) {
                         try {
-                            LOGGER.info("====trimmedCaseId {}",trimmedCaseId);
                             final UUID caseId = UUID.fromString(trimmedCaseId);
                             Optional<JsonObject> notes = Optional.empty();
                             
@@ -297,10 +295,8 @@ public class HearingCsvReportService {
                                     
                                     for (int i = 0; i < notesArray.size(); i++) {
                                         final JsonObject note = notesArray.getJsonObject(i);
-                                        LOGGER.info("====note {}",note);
                                         if (note.containsKey("note") && !note.isNull("note")) {
                                             final String noteText = note.getString("note");
-                                            LOGGER.info("====noteText {}",noteText);
                                             if (!isNullOrEmpty(noteText)) {
                                                 // Check if the note is pinned based on isPinned property
                                                 boolean isPinned = false;
@@ -332,8 +328,6 @@ public class HearingCsvReportService {
                     }
                 }
 
-                LOGGER.info("====pinnedNotes {}",pinnedNotes);
-                LOGGER.info("====unpinnedNotes {}",unpinnedNotes);
                 // Update the data with enriched notes
                 if (pinnedNotes.length() > 0) {
                     data.setPinnedNotes(pinnedNotes.toString());

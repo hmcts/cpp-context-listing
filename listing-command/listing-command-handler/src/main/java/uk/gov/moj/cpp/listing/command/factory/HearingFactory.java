@@ -6,6 +6,7 @@ import uk.gov.justice.listing.events.Hearing;
 import uk.gov.justice.services.common.converter.JsonObjectToObjectConverter;
 import uk.gov.justice.services.messaging.JsonEnvelope;
 import uk.gov.moj.cpp.listing.command.service.HearingService;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 
 import javax.inject.Inject;
 import javax.json.JsonObject;
@@ -28,7 +29,7 @@ public class HearingFactory {
         final Hearing hearing = jsonObjectToObjectConverter.convert(jsonObject, Hearing.class);
 
         if(LOGGER.isInfoEnabled()) {
-            LOGGER.info("hearingEnvelope response: {}", hearingEnvelope.toObfuscatedDebugString());
+            LOGGER.info("hearingEnvelope response: {}", LogFormat.compactObfuscated(hearingEnvelope));
         }
         return hearing;
     }

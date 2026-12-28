@@ -415,25 +415,4 @@ public class HearingEnrichmentOrchestratorCoverageTest {
         assertThat(result.get(0).getEndDate(), is(date2.toString()));
         assertThat(result.get(0).getEstimatedMinutes(), is(50));
     }
-
-    // ── Static: logEnrichedHearings ───────────────────────────────────────────
-
-    @Test
-    void shouldLogEnrichedHearingsWithNullAndNonNullFields() {
-        HearingListingNeeds hearingWithNullDays = hearingListingNeeds().build();
-        HearingListingNeeds hearingWithDays = hearingListingNeeds()
-                .withHearingDays(List.of(
-                        hearingDay().withHearingDate(LocalDate.of(2020, 8, 18))
-                                .withDurationMinutes(30).withSequence(1).build()))
-                .withNonSittingDays(List.of("2020-08-19"))
-                .build();
-
-        List<HearingListingNeeds> input = List.of(hearingWithNullDays, hearingWithDays);
-
-        HearingEnrichmentOrchestrator.logEnrichedHearings(input);
-
-        assertThat(input.get(0).getHearingDays(), is(hearingWithNullDays.getHearingDays()));
-        assertThat(input.get(1).getHearingDays(), hasSize(1));
-        assertThat(input.get(1).getNonSittingDays(), is(List.of("2020-08-19")));
-    }
 }

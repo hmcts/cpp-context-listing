@@ -69,6 +69,7 @@ import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.Envelope;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.common.service.HearingSlotsService;
 import uk.gov.moj.cpp.listing.event.processor.command.AddCourtApplicationToHearingCommandCollectionConverter;
 import uk.gov.moj.cpp.listing.event.processor.command.AddDefendantsForCourtProceedingsCommand;
@@ -293,7 +294,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_HEARING_LISTED)
     public void handleHearingListedMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_LISTED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_LISTED, LogFormat.compactObfuscated(envelope));
         }
 
         sendCommandAddHearingToCase(envelope);
@@ -305,7 +306,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_TRIAL_VACATED)
     public void trialVacated(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_TRIAL_VACATED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_TRIAL_VACATED, LogFormat.compactObfuscated(envelope));
         }
         final TrialVacated trialVacated = jsonObjectConverter.convert(envelope.payloadAsJsonObject(), TrialVacated.class);
 
@@ -346,7 +347,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_HEARING_REQUESTED_FOR_LISTING)
     public void handleHearingRequestedForListing(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_REQUESTED_FOR_LISTING, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_REQUESTED_FOR_LISTING, LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName("public.listing.hearing-requested-for-listing"),
                 envelope.payloadAsJsonObject()));
@@ -366,7 +367,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_COURT_APPLICATION_ADDED_FOR_LISTED_HEARING)
     public void handleCourtApplicationAddedForListedHearing(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_COURT_APPLICATION_ADDED_FOR_LISTED_HEARING, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_COURT_APPLICATION_ADDED_FOR_LISTED_HEARING, LogFormat.compactObfuscated(envelope));
         }
 
         sendCommandAddApplicationToListedHearing(envelope);
@@ -377,7 +378,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_DEFENDANTS_TO_BE_UPDATED)
     public void handleDefendantsToBeUpdatedMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_DEFENDANTS_TO_BE_UPDATED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_DEFENDANTS_TO_BE_UPDATED, LogFormat.compactObfuscated(envelope));
         }
         sendUpdateDefendantsForHearings(envelope);
     }
@@ -385,7 +386,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_DEFENDANTS_TO_BE_ADDED_FOR_COURT_PROCEEDINGS)
     public void handleDefendantsToBeAddedForCourtProceedingsMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_DEFENDANTS_TO_BE_ADDED_FOR_COURT_PROCEEDINGS, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_DEFENDANTS_TO_BE_ADDED_FOR_COURT_PROCEEDINGS, LogFormat.compactObfuscated(envelope));
         }
         sendAddDefendantsForCourtProceedings(envelope);
     }
@@ -393,7 +394,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_OFFENCES_TO_BE_UPDATED)
     public void handleOffencesToBeUpdatedMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_OFFENCES_TO_BE_UPDATED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_OFFENCES_TO_BE_UPDATED, LogFormat.compactObfuscated(envelope));
         }
 
         sendUpdatedOffencesForHearings(envelope);
@@ -402,7 +403,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_OFFENCES_TO_BE_DELETED)
     public void handleOffencesToBeDeletedMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_OFFENCES_TO_BE_DELETED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_OFFENCES_TO_BE_DELETED, LogFormat.compactObfuscated(envelope));
         }
 
         sendDeletedOffencesForHearings(envelope);
@@ -411,7 +412,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_OFFENCES_TO_BE_ADDED)
     public void handleOffencesToBeAddedMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_OFFENCES_TO_BE_ADDED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_OFFENCES_TO_BE_ADDED, LogFormat.compactObfuscated(envelope));
         }
 
         sendAddedOffencesForHearings(envelope);
@@ -420,7 +421,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_HEARING_ALLOCATED_FOR_LISTING)
     public void handleHearingAllocatedForListingMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_ALLOCATED_FOR_LISTING, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_ALLOCATED_FOR_LISTING, LogFormat.compactObfuscated(envelope));
         }
         final HearingConfirmed hearingConfirmed = getHearingConfirmed(envelope);
         final HearingAllocatedForListing hearingAllocatedForListing = getHearingAllocatedForListing(envelope);
@@ -434,7 +435,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_HEARING_ALLOCATED_FOR_LISTING_V2)
     public void handleHearingAllocatedForListingV2Message(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_ALLOCATED_FOR_LISTING_V2, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_ALLOCATED_FOR_LISTING_V2, LogFormat.compactObfuscated(envelope));
         }
 
         HearingConfirmed hearingConfirmed = getHearingConfirmedV2(envelope);
@@ -450,7 +451,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_ALLOCATED_HEARING_UPDATED_FOR_LISTING)
     public void handleAllocatedHearingUpdatedForListingMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_ALLOCATED_HEARING_UPDATED_FOR_LISTING, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_ALLOCATED_HEARING_UPDATED_FOR_LISTING, LogFormat.compactObfuscated(envelope));
         }
         final AllocatedHearingUpdatedForListing allocatedHearingUpdatedForListing = getAllocatedHearingUpdatedForListing(envelope);
         final HearingUpdated hearingUpdated = getHearingUpdated(envelope, allocatedHearingUpdatedForListing);
@@ -462,7 +463,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_ALLOCATED_HEARING_UPDATED_FOR_LISTING_V2)
     public void handleAllocatedHearingUpdatedForListingV2Message(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_ALLOCATED_HEARING_UPDATED_FOR_LISTING_V2, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_ALLOCATED_HEARING_UPDATED_FOR_LISTING_V2, LogFormat.compactObfuscated(envelope));
         }
         final AllocatedHearingUpdatedForListingV2 allocatedHearingUpdatedForListing = getAllocatedHearingUpdatedForListingV2(envelope);
         final HearingUpdated hearingUpdated = getHearingUpdatedV2(envelope, allocatedHearingUpdatedForListing);
@@ -478,7 +479,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_RESTRICT_COURT_LIST)
     public void handleRestrictCourtListMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_RESTRICT_COURT_LIST, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_RESTRICT_COURT_LIST, LogFormat.compactObfuscated(envelope));
         }
 
         publishCourtListRestrictedPublicEvent(envelope);
@@ -487,7 +488,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_CASE_MARKERS_TO_BE_UPDATED)
     public void handleCaseMarkerUpdateMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_CASE_MARKERS_TO_BE_UPDATED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_CASE_MARKERS_TO_BE_UPDATED, LogFormat.compactObfuscated(envelope));
         }
 
         sendCaseMarkerUpdatedForHearing(envelope);
@@ -496,7 +497,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_EVENT_PROGRESSION_CASE_DEFENDANT_CHANGED)
     public void handleCaseDefendantChangedMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_CASE_DEFENDANT_CHANGED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_CASE_DEFENDANT_CHANGED, LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_UPDATE_CASE_DEFENDANT_DETAILS),
                 envelope.payloadAsJsonObject()));
@@ -506,7 +507,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_EVENT_PROGRESSION_OFFENCES_FOR_DEFENDANT_CHANGED)
     public void handleDefendantOffencesChanged(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_OFFENCES_FOR_DEFENDANT_CHANGED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_OFFENCES_FOR_DEFENDANT_CHANGED, LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_UPDATE_CASE_DEFENDANT_OFFENCES),
                 envelope.payloadAsJsonObject()));
@@ -515,7 +516,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_EVENT_PROGRESSION_COURT_APPLICATION_CHANGED)
     public void handleCourtApplicationChanged(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_OFFENCES_FOR_DEFENDANT_CHANGED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_OFFENCES_FOR_DEFENDANT_CHANGED, LogFormat.compactObfuscated(envelope));
         }
 
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_UPDATE_COURT_APPLICATION),
@@ -527,7 +528,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_PROGRESSION_CASE_MARKERS_UPDATED)
     public void handleCaseMarkerUpdated(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_PROGRESSION_CASE_MARKERS_UPDATED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_PROGRESSION_CASE_MARKERS_UPDATED, LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_UPDATE_CASE_MARKERS),
                 envelope.payloadAsJsonObject()));
@@ -536,7 +537,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_COURT_APPLICATION_TO_BE_UPDATED)
     public void handleCourtApplicationToBeUpdated(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_COURT_APPLICATION_TO_BE_UPDATED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_COURT_APPLICATION_TO_BE_UPDATED, LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_UPDATE_COURT_APPLICATION_FOR_HEARINGS),
                 envelope.payloadAsJsonObject()));
@@ -545,7 +546,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_EVENT_PROGRESSION_EXTEND_LISTED_HEARING_FOR_COURT_APPLICATION)
     public void handleExtendListedHearingForCourtApplication(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_EXTEND_LISTED_HEARING_FOR_COURT_APPLICATION, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_EXTEND_LISTED_HEARING_FOR_COURT_APPLICATION, LogFormat.compactObfuscated(envelope));
         }
 
         final JsonObject payload = envelope.payloadAsJsonObject();
@@ -558,12 +559,12 @@ public class ListingEventProcessor {
 
                 sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(LISTING_COMMAND_ADD_CASES_TO_HEARING),
                         builder.build()));
-                logger.info(EVENT_PAYLOAD_DEBUG_STRING, LISTING_COMMAND_ADD_CASES_TO_HEARING, envelope.toObfuscatedDebugString());
+                logger.info(EVENT_PAYLOAD_DEBUG_STRING, LISTING_COMMAND_ADD_CASES_TO_HEARING, LogFormat.compactObfuscated(envelope));
             }
             if (nonNull(hearingExtended.getCourtApplication())) {
                 sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_ADD_COURT_APPLICATION_FOR_LISTED_HEARING),
                         envelope.payloadAsJsonObject()));
-                logger.info(EVENT_PAYLOAD_DEBUG_STRING, COMMAND_ADD_COURT_APPLICATION_FOR_LISTED_HEARING, envelope.toObfuscatedDebugString());
+                logger.info(EVENT_PAYLOAD_DEBUG_STRING, COMMAND_ADD_COURT_APPLICATION_FOR_LISTED_HEARING, LogFormat.compactObfuscated(envelope));
             }
         }
     }
@@ -575,7 +576,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_EVENT_PROGRESSION_DEFENDANTS_ADDED_TO_COURT_PROCEEDINGS)
     public void handleDefendantAddedForCourtProceedings(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_DEFENDANTS_ADDED_TO_COURT_PROCEEDINGS, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_DEFENDANTS_ADDED_TO_COURT_PROCEEDINGS, LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_ADD_DEFENDANTS_TO_COURT_PROCEEDINGS),
                 envelope.payloadAsJsonObject()));
@@ -584,7 +585,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_EVENT_PROGRESSION_EVENTS_CASE_OR_APPLICATION_EJECTED)
     public void handleEventsCaseOrApplicationEjected(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_EVENTS_CASE_OR_APPLICATION_EJECTED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_EVENTS_CASE_OR_APPLICATION_EJECTED, LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_CASE_OR_APPLICATION_EJECTED),
                 envelope.payloadAsJsonObject()));
@@ -593,7 +594,7 @@ public class ListingEventProcessor {
     @Handles(LISTING_EVENTS_CASE_EJECTED_FOR_HEARINGS)
     public void handleEventsCaseEjectedForAllHearings(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, LISTING_EVENTS_CASE_EJECTED_FOR_HEARINGS, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, LISTING_EVENTS_CASE_EJECTED_FOR_HEARINGS, LogFormat.compactObfuscated(envelope));
         }
         final JsonObject payload = envelope.payloadAsJsonObject();
         if (payload.containsKey(HEARING_IDS)) {
@@ -611,7 +612,7 @@ public class ListingEventProcessor {
         } else {
             if (logger.isDebugEnabled()) {
                 logger.debug("The Payload for event " + LISTING_EVENTS_CASE_EJECTED_FOR_HEARINGS
-                        + "has been ignored as it does not contains hearing ids  : {}", envelope.toObfuscatedDebugString());
+                        + "has been ignored as it does not contains hearing ids  : {}", LogFormat.compactObfuscated(envelope));
             }
         }
 
@@ -620,7 +621,7 @@ public class ListingEventProcessor {
     @Handles(LISTING_EVENTS_APPLICATION_EJECTED_FOR_HEARINGS)
     public void handleEventsApplicationEjectedForAllHearings(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, LISTING_EVENTS_APPLICATION_EJECTED_FOR_HEARINGS, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, LISTING_EVENTS_APPLICATION_EJECTED_FOR_HEARINGS, LogFormat.compactObfuscated(envelope));
         }
         final JsonObject payload = envelope.payloadAsJsonObject();
         if (payload.containsKey(HEARING_IDS)) {
@@ -640,7 +641,7 @@ public class ListingEventProcessor {
         } else {
             if (logger.isDebugEnabled()) {
                 logger.debug("The Payload for event " + LISTING_EVENTS_APPLICATION_EJECTED_FOR_HEARINGS
-                        + "has been ignored as it does not contains hearing ids : {}", envelope.toObfuscatedDebugString());
+                        + "has been ignored as it does not contains hearing ids : {}", LogFormat.compactObfuscated(envelope));
             }
         }
 
@@ -650,7 +651,7 @@ public class ListingEventProcessor {
     public void defendantLegalStatusUpdate(final JsonEnvelope envelop) {
 
         if (logger.isDebugEnabled()) {
-            logger.debug("progression.defendant-legalaid-status-updated event received {}", envelop.toObfuscatedDebugString());
+            logger.debug("progression.defendant-legalaid-status-updated event received {}", LogFormat.compactObfuscated(envelop));
         }
 
         final JsonObject jsonObject = envelop.payloadAsJsonObject();
@@ -666,7 +667,7 @@ public class ListingEventProcessor {
     @Handles(LISTING_EVENTS_DEFENDANT_LEGALAID_STATUS_UPDATED)
     public void handleDefendantLegalStatusUpdateForHearings(final JsonEnvelope envelop) {
         if (logger.isDebugEnabled()) {
-            logger.debug("listing.events.defendant-legalaid-status-updated event received {}", envelop.toObfuscatedDebugString());
+            logger.debug("listing.events.defendant-legalaid-status-updated event received {}", LogFormat.compactObfuscated(envelop));
         }
         final JsonObject eventPayload = envelop.payloadAsJsonObject();
         final JsonArray hearingIds = eventPayload.getJsonArray(HEARING_IDS);
@@ -685,7 +686,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_PROGRESSION_HEARING_RESULTED_CASE_UPDATED)
     public void handleHearingResultedAndCaseUpdated(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug("public.progression.hearing-resulted-case-updated event received {}", envelope.toObfuscatedDebugString());
+            logger.debug("public.progression.hearing-resulted-case-updated event received {}", LogFormat.compactObfuscated(envelope));
         }
 
         this.sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_UPDATE_CASE_RESULTED_DEFENDANT_PROCEEDINGS_CONCLUDED),
@@ -695,7 +696,7 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_EVENT_HEARING_TRIAL_VACATED)
     public void handleHearingTrialVacated(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug("public.hearing.trial-vacated received {}", envelope.toObfuscatedDebugString());
+            logger.debug("public.hearing.trial-vacated received {}", LogFormat.compactObfuscated(envelope));
         }
 
         this.sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(PRIVATE_COMMAND_HEARING_VACATE_TRIAL),
@@ -726,7 +727,7 @@ public class ListingEventProcessor {
     @Handles(LISTING_EVENTS_CASE_RESULTED_DEFENDANT_PROCEEDINGS_UPDATED)
     public void handleCaseResultedAndDefendantProceedingsUpdated(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug("listing.events.case-resulted-defendant-proceedings-updated event received {}", envelope.toObfuscatedDebugString());
+            logger.debug("listing.events.case-resulted-defendant-proceedings-updated event received {}", LogFormat.compactObfuscated(envelope));
         }
         final CaseResultedDefendantProceedingsConcluded caseResultedDefendantProceedingsConcluded = jsonObjectConverter.convert(envelope.payloadAsJsonObject(), CaseResultedDefendantProceedingsConcluded.class);
         final List<UUID> hearingIds = caseResultedDefendantProceedingsConcluded.getHearingIds();
@@ -744,13 +745,13 @@ public class ListingEventProcessor {
 
     @Handles(PUBLIC_EVENT_PROGRESSION_CASE_LINKED)
     public void handleCaseLinkedPublicEvent(final JsonEnvelope envelope) {
-        logger.info(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_CASE_LINKED, envelope.toObfuscatedDebugString());
+        logger.info(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_PROGRESSION_CASE_LINKED, LogFormat.compactObfuscated(envelope));
         sender.send(envelop(envelope.payloadAsJsonObject()).withName(COMMAND_UPDATE_LINKED_CASES).withMetadataFrom(envelope));
     }
 
     @Handles(PRIVATE_EVENT_LINKED_CASES_TO_BE_UPDATED)
     public void handleCaseLinkedPrivateEvent(final JsonEnvelope envelope) {
-        logger.info("listing.events.cases-linked {}", envelope.toObfuscatedDebugString());
+        logger.info("listing.events.cases-linked {}", LogFormat.compactObfuscated(envelope));
         final LinkedCasesToBeUpdated linkedCasesToBeUpdated = jsonObjectConverter.convert(envelope.payloadAsJsonObject(), LinkedCasesToBeUpdated.class);
         for (final UUID hearingId : linkedCasesToBeUpdated.getHearingIds()) {
             final UpdateLinkedCaseInHearing command = UpdateLinkedCaseInHearing.updateLinkedCaseInHearing()
@@ -772,14 +773,14 @@ public class ListingEventProcessor {
     @Handles(PUBLIC_EVENT_HEARING_DAYS_CANCELLED)
     public void handleHearingDaysCancelledPublicEvent(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_HEARING_DAYS_CANCELLED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_EVENT_HEARING_DAYS_CANCELLED, LogFormat.compactObfuscated(envelope));
         }
         sender.send(envelop(envelope.payloadAsJsonObject()).withName(COMMAND_CANCEL_HEARING_DAYS).withMetadataFrom(envelope));
     }
 
     @Handles(PUBLIC_HEARING_MARKED_AS_DUPLICATE_EVENT)
     public void handleHearingMarkedAsDuplicate(final JsonEnvelope envelope) {
-        logger.info(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_HEARING_MARKED_AS_DUPLICATE_EVENT, envelope.toObfuscatedDebugString());
+        logger.info(EVENT_PAYLOAD_DEBUG_STRING, PUBLIC_HEARING_MARKED_AS_DUPLICATE_EVENT, LogFormat.compactObfuscated(envelope));
 
         final UUID hearingId = UUID.fromString(envelope.payloadAsJsonObject().getString(HEARING_ID));
         hearingSlotsService.delete(hearingId);
@@ -826,7 +827,7 @@ public class ListingEventProcessor {
     @SuppressWarnings("squid:S3655")
     @Handles(PRIVATE_EVENT_HEARING_UNALLOCATED_FOR_LISTING)
     public void handleHearingUnallocatedForListing(final JsonEnvelope envelope) {
-        logger.debug("listing.events.hearing-unallocated-for-listing {}", envelope.toObfuscatedDebugString());
+        logger.debug("listing.events.hearing-unallocated-for-listing {}", LogFormat.compactObfuscated(envelope));
         final HearingUnallocatedForListing hearingUnallocatedForListing = jsonObjectConverter.convert(envelope.payloadAsJsonObject(), HearingUnallocatedForListing.class);
         if (nonNull(hearingUnallocatedForListing.getSeededHearing()) && hearingUnallocatedForListing.getSeededHearing()) {
             changeNextHearingDay(envelope, hearingUnallocatedForListing.getHearingId());
@@ -866,7 +867,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_HEARING_MARKED_FOR_PARTIAL_UPDATE)
     public void handleHearingMarkedForPartialUpdate(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_MARKED_FOR_PARTIAL_UPDATE, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_MARKED_FOR_PARTIAL_UPDATE, LogFormat.compactObfuscated(envelope));
         }
 
         final JsonObject payload = envelope.payloadAsJsonObject();
@@ -884,7 +885,7 @@ public class ListingEventProcessor {
     public void handleHearingPartiallyUpdate(final JsonEnvelope jsonEnvelope) {
 
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_LISTING_HEARING_PARTIALLY_UPDATED, jsonEnvelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_LISTING_HEARING_PARTIALLY_UPDATED, LogFormat.compactObfuscated(jsonEnvelope));
         }
 
         final JsonObject payload = jsonEnvelope.payloadAsJsonObject();
@@ -909,7 +910,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_HEARING_CHANGES_SAVED)
     public void handleHearingChangesSaved(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_CHANGES_SAVED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARING_CHANGES_SAVED, LogFormat.compactObfuscated(envelope));
         }
         final JsonObject payload = envelope.payloadAsJsonObject();
 
@@ -921,7 +922,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_HEARINGS_UPDATE_COMPLETED)
     public void handleHearingsUpdateCompletedEvent(JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARINGS_UPDATE_COMPLETED, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_HEARINGS_UPDATE_COMPLETED, LogFormat.compactObfuscated(envelope));
         }
 
         sender.send(envelopeFrom(metadataFrom(envelope.metadata())
@@ -934,7 +935,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENTS_HEARING_ADDED_TO_CASE)
     public void handleHearingAddedToCase(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENTS_HEARING_ADDED_TO_CASE, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENTS_HEARING_ADDED_TO_CASE, LogFormat.compactObfuscated(envelope));
         }
 
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withId(randomUUID()).withName(PUBLIC_LISTING_HEARING_ADDED_TO_CASE).build(),
@@ -1209,7 +1210,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_ALLOCATED_HEARING_EXTENDED_FOR_HEARING)
     public void handleAllocatedHearingExtendedForListingMessage(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_ALLOCATED_HEARING_EXTENDED_FOR_HEARING, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_ALLOCATED_HEARING_EXTENDED_FOR_HEARING, LogFormat.compactObfuscated(envelope));
         }
 
         publishHearingConfirmedPublicEventForExtendHearing(envelope);
@@ -1218,7 +1219,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_EVENT_ALLOCATED_HEARING_EXTENDED_FOR_HEARING_V2)
     public void handleAllocatedHearingExtendedForListingV2Message(final JsonEnvelope envelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_ALLOCATED_HEARING_EXTENDED_FOR_HEARING_V2, envelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_ALLOCATED_HEARING_EXTENDED_FOR_HEARING_V2, LogFormat.compactObfuscated(envelope));
         }
 
         publishHearingConfirmedPublicEventForExtendHearingAllocatedHearingExtendedV2(envelope);
@@ -1286,7 +1287,7 @@ public class ListingEventProcessor {
     @Handles(PRIVATE_LISTING_HEARING_DAYS_CHANGED_FOR_HEARING)
     public void handleListingCourtRoomNotSelectedEvent(JsonEnvelope jsonEnvelope) {
         if (logger.isDebugEnabled()) {
-            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_LISTING_HEARING_DAYS_CHANGED_FOR_HEARING, jsonEnvelope.toObfuscatedDebugString());
+            logger.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_LISTING_HEARING_DAYS_CHANGED_FOR_HEARING, LogFormat.compactObfuscated(jsonEnvelope));
         }
         final HearingDaysChangedForHearing hearingDaysChangedForHearing = jsonObjectConverter.convert(jsonEnvelope.payloadAsJsonObject(), HearingDaysChangedForHearing.class);
         convertHearingDayEventToCourtEvent(jsonEnvelope, hearingDaysChangedForHearing);

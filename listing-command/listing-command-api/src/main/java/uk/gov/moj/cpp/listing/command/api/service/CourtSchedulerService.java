@@ -1,12 +1,16 @@
 package uk.gov.moj.cpp.listing.command.api.service;
 
 import static javax.ws.rs.core.HttpHeaders.ACCEPT;
+import static uk.gov.moj.cpp.listing.common.logging.LogFormat.compact;
+import static uk.gov.moj.cpp.listing.common.logging.LogFormat.params;
+import static uk.gov.moj.cpp.listing.common.logging.OutboundHeaders.correlationForLog;
 
 import uk.gov.justice.services.common.configuration.Value;
 import uk.gov.justice.services.common.converter.JsonObjectToObjectConverter;
 import uk.gov.justice.services.common.converter.ObjectToJsonObjectConverter;
 import uk.gov.justice.services.common.converter.StringToJsonObjectConverter;
 import uk.gov.justice.services.core.dispatcher.SystemUserProvider;
+import uk.gov.moj.cpp.listing.common.logging.OutboundHeaders;
 import uk.gov.moj.cpp.listing.common.service.ProvisionalBookingService;
 import uk.gov.moj.cpp.listing.domain.CourtSchedule;
 import uk.gov.moj.cpp.listing.domain.exception.DataValidationException;
@@ -18,7 +22,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 import javax.enterprise.context.ApplicationScoped;
@@ -46,7 +49,6 @@ public class CourtSchedulerService {
     private static final String COURTSCHEDULES_RESOURCE = "/courtschedule/search.court-schedules-by-id";
     private static final String COURTSCHEDULER_SEARCH_COURTSCHEDULES_BY_ID = "application/vnd.courtscheduler.search.courtschedules.by.id+json";
 
-    private static final String CJS_CPP_UID = "CJSCPPUID";
     @Inject
     @Value(key = "courtscheduler.base.url", defaultValue = "http://localhost:8080/listingcourtscheduler-api/rest/courtscheduler")
     protected String baseUri;
@@ -64,43 +66,46 @@ public class CourtSchedulerService {
 
 
     public Response getCourtSchedulesById(final Map<String, String> params) {
-        if (LOGGER.isInfoEnabled() && Objects.nonNull(params)) {
-            params.forEach((key, value) -> LOGGER.info("CourtSchedules by id with params '{}-{}'", key, value));
-        }
-
         if (params == null) {
             throw new DataValidationException("Params for CourtSchedules by id are null ....");
+        }
+        final String action = "courtscheduler.search.court-schedules-by-id";
+        if (LOGGER.isInfoEnabled()) {
+            LOGGER.info("-> {} {} params={}", action, correlationForLog(), params(params));
         }
 
         try {
             final HttpGet httpGet = new HttpGet(new URL(baseUri + COURTSCHEDULES_RESOURCE).toString());
             httpGet.addHeader(ACCEPT, COURTSCHEDULER_SEARCH_COURTSCHEDULES_BY_ID);
-            httpGet.addHeader(CJS_CPP_UID, getUserId().toString());
+            OutboundHeaders.addTo(httpGet, getUserId().toString());
 
             final URIBuilder uriBuilder = new URIBuilder(httpGet.getURI());
             params.forEach(uriBuilder::addParameter);
             httpGet.setURI(uriBuilder.build());
 
+            final long start = System.nanoTime();
             final HttpResponse httpResponse = execute(httpGet);
+            final int statusCode = httpResponse.getStatusLine().getStatusCode();
+            final String body = EntityUtils.toString(httpResponse.getEntity());
+            final long tookMs = (System.nanoTime() - start) / 1_000_000;
 
             if (isOk(httpResponse)) {
                 if (LOGGER.isInfoEnabled()) {
-                    LOGGER.info("Retrieve CourtSchedules by id successfully");
+                    LOGGER.info("<- {} status={} {} tookMs={} response={}", action, statusCode, correlationForLog(), tookMs, compact(body));
                 }
                 return Response
-                        .status(Response.Status.fromStatusCode(httpResponse.getStatusLine().getStatusCode()))
-                        .entity(stringToJsonObjectConverter.convert(EntityUtils.toString(httpResponse.getEntity())))
+                        .status(Response.Status.fromStatusCode(statusCode))
+                        .entity(stringToJsonObjectConverter.convert(body))
                         .build();
             } else {
-                LOGGER.error("Retrieve CourtSchedules by id failed with status code:{}",
-                        httpResponse.getStatusLine().getStatusCode());
+                LOGGER.error("<- {} status={} {} tookMs={} response={}", action, statusCode, correlationForLog(), tookMs, compact(body));
                 return Response
-                        .status(Response.Status.fromStatusCode(httpResponse.getStatusLine().getStatusCode()))
-                        .entity(EntityUtils.toString(httpResponse.getEntity()))
+                        .status(Response.Status.fromStatusCode(statusCode))
+                        .entity(body)
                         .build();
             }
         } catch (URISyntaxException | IOException ex) {
-            LOGGER.error("Exception thrown on trying to Retrieving CourtSchedules by id", ex);
+            LOGGER.error("<- {} {} failed: {}", action, correlationForLog(), ex.getMessage(), ex);
             return Response
                     .status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
                     .entity(ex.getMessage())

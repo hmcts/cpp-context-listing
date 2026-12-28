@@ -28,6 +28,7 @@ import uk.gov.justice.services.core.annotation.Handles;
 import uk.gov.justice.services.core.annotation.ServiceComponent;
 import uk.gov.justice.services.core.sender.Sender;
 import uk.gov.justice.services.messaging.JsonEnvelope;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import uk.gov.moj.cpp.listing.event.processor.command.AddHearingToCaseCommandFromHearingAddedToCaseConverter;
 
 import javax.inject.Inject;
@@ -66,7 +67,7 @@ public class UpdateExistingHearingEventProcessor {
     public void handleUpdateExistingHearingRequestedEvent(final JsonEnvelope envelope) {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_UPDATE_EXISTING_HEARING_REQUESTED, envelope.toObfuscatedDebugString());
+            LOGGER.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_UPDATE_EXISTING_HEARING_REQUESTED, LogFormat.compactObfuscated(envelope));
         }
 
         final UpdateExistingHearingRequested event = jsonObjectConverter.convert(envelope.payloadAsJsonObject(), UpdateExistingHearingRequested.class);
@@ -89,7 +90,7 @@ public class UpdateExistingHearingEventProcessor {
     public void handleCasesAddedToHearingEvent(final JsonEnvelope envelope) {
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_CASES_ADDED_TO_HEARING, envelope.toObfuscatedDebugString());
+            LOGGER.debug(EVENT_PAYLOAD_DEBUG_STRING, PRIVATE_EVENT_CASES_ADDED_TO_HEARING, LogFormat.compactObfuscated(envelope));
         }
 
         final CasesAddedToHearing casesAddedToHearing = jsonObjectConverter.convert(envelope.payloadAsJsonObject(), CasesAddedToHearing.class);
@@ -119,7 +120,7 @@ public class UpdateExistingHearingEventProcessor {
     @Handles("public.progression.related-hearing-updated-for-adhoc-hearing")
     public void handleRelatedHearingUpdatedForAdhocHearing(final JsonEnvelope envelope){
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug(EVENT_PAYLOAD_DEBUG_STRING, "public.progression.related-hearing-updated-for-adhoc-hearing", envelope.toObfuscatedDebugString());
+            LOGGER.debug(EVENT_PAYLOAD_DEBUG_STRING, "public.progression.related-hearing-updated-for-adhoc-hearing", LogFormat.compactObfuscated(envelope));
         }
 
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(COMMAND_ADD_CASES_TO_HEARING), envelope.payloadAsJsonObject()));

@@ -11,6 +11,7 @@ import uk.gov.justice.services.messaging.JsonEnvelope;
 
 import javax.inject.Inject;
 import uk.gov.justice.services.messaging.JsonObjects;
+import uk.gov.moj.cpp.listing.common.logging.LogFormat;
 import javax.json.JsonObject;
 import javax.json.JsonObjectBuilder;
 
@@ -28,7 +29,7 @@ public class CourtApplicationDeletedProcessor {
     @Handles("public.progression.events.court-application-deleted")
     public void handleCourtApplicationDeletedPublicEvent(final JsonEnvelope envelope) {
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Received '{}' event with payload {}", "public.progression.events.court-application-deleted", envelope.toObfuscatedDebugString());
+            LOGGER.debug("Received '{}' event with payload {}", "public.progression.events.court-application-deleted", LogFormat.compactObfuscated(envelope));
         }
 
         final JsonObjectBuilder commandBuilder = JsonObjects.createObjectBuilder();
