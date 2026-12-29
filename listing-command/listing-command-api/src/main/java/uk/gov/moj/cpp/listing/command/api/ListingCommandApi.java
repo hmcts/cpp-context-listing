@@ -389,8 +389,9 @@ public class ListingCommandApi {
         }
 
         UpdateHearingForListing updateHearingForListing = jsonObjectConverter.convert(payload, UpdateHearingForListing.class);
-        LOGGER.info("update-hearing-for-listing received {} metadata={} summary={}",
-                correlationForLog(envelope), LogFormat.metadata(envelope), EnrichmentLog.summary(updateHearingForListing));
+        if (LOGGER.isInfoEnabled()) {
+            LOGGER.info("update-hearing-for-listing {} summary={}", correlationForLog(envelope), EnrichmentLog.summary(updateHearingForListing));
+        }
 
         if (updateHearingForListing.getStartDate() != null &&
                 updateHearingForListing.getEndDate() != null &&
@@ -483,15 +484,19 @@ public class ListingCommandApi {
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.command.update-hearings-for-listing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
-        LOGGER.info("update-hearings-for-listing received {} metadata={} hearings={}", correlationForLog(envelope),
-                LogFormat.metadata(envelope), hearingsPayload.containsKey(HEARINGS) ? hearingsPayload.getJsonArray(HEARINGS).size() : 0);
+        if (LOGGER.isInfoEnabled()) {
+            LOGGER.info("update-hearings-for-listing {} hearings={}", correlationForLog(envelope),
+                    hearingsPayload.containsKey(HEARINGS) ? hearingsPayload.getJsonArray(HEARINGS).size() : 0);
+        }
 
         final List<UpdateHearingForListingPayloadWrapper> updateHearingsForListing = new ArrayList<>();
         final Set<UUID> courtCenterIds = new HashSet<>();
         hearingsPayload.getJsonArray(HEARINGS).forEach(element -> {
             final JsonObject hearingJsonObj = (JsonObject) element;
             final UpdateHearingForListing updateHearing = jsonObjectConverter.convert(hearingJsonObj, UpdateHearingForListing.class);
-            LOGGER.info("update-hearings-for-listing hearing {} summary={}", correlationForLog(envelope), EnrichmentLog.summary(updateHearing));
+            if (LOGGER.isInfoEnabled()) {
+                LOGGER.info("update-hearings-for-listing hearing {} summary={}", correlationForLog(envelope), EnrichmentLog.summary(updateHearing));
+            }
             updateHearingsForListing.add(new UpdateHearingForListingPayloadWrapper(updateHearing, hearingJsonObj));
             courtCenterIds.add(getCourtCentreId(updateHearing));
         });
