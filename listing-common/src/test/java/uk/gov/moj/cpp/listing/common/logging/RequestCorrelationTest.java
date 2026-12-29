@@ -2,9 +2,12 @@ package uk.gov.moj.cpp.listing.common.logging;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.mockito.Mockito.mock;
 import static uk.gov.justice.services.messaging.JsonEnvelope.metadataBuilder;
 import static uk.gov.moj.cpp.listing.common.logging.RequestCorrelation.FRAMEWORK_REQUEST_DATA;
 import static uk.gov.moj.cpp.listing.common.logging.RequestCorrelation.fromRequestData;
+
+import uk.gov.justice.services.messaging.Metadata;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -145,10 +148,32 @@ class RequestCorrelationTest {
     }
 
     @Test
-    void handlingNoMetadataChangesNothing() {
+    void handlingNoMetadataRecordsNothing() {
         RequestCorrelation.handling(null);
 
         assertEmpty(RequestCorrelation.current());
+    }
+
+    @Test
+    void handlingMetadataWithoutAnIdForgetsThePreviousEnvelope() {
+        RequestCorrelation.handling(metadataBuilder().withId(ENVELOPE_ID).withName("x").withClientCorrelationId(CORRELATION_ID).build());
+        final Metadata noId = mock(Metadata.class);
+
+        RequestCorrelation.handling(noId);
+
+        assertEmpty(RequestCorrelation.current());
+    }
+
+    @Test
+    void clearForgetsTheEnvelopeAndLeavesTheFrameworkRequestData() {
+        MDC.put(FRAMEWORK_REQUEST_DATA, "{\"metadata\":{\"id\":\"" + REQUEST_ID + "\"}}");
+        RequestCorrelation.handling(metadataBuilder().withId(ENVELOPE_ID).withName("x").withClientCorrelationId(CORRELATION_ID).build());
+
+        RequestCorrelation.clear();
+
+        assertThat(RequestCorrelation.current().requestId(), is(Optional.of(REQUEST_ID)));
+        assertThat(RequestCorrelation.current().clientCorrelationId(), is(Optional.empty()));
+        assertThat(mdcValues.containsKey(RequestCorrelation.FRAMEWORK_REQUEST_DATA), is(true));
     }
 
     private static void assertEmpty(final RequestCorrelation correlation) {

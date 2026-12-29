@@ -53,6 +53,19 @@ class LogFormatTest {
     }
 
     @Test
+    void metadataKeepsTheUserButNotTheSession() {
+        final JsonEnvelope withSession = envelopeFrom(
+                metadataWithRandomUUID(NAME).withUserId("user-1").withSessionId("session-1"),
+                createObjectBuilder().build());
+
+        final String logged = LogFormat.metadata(withSession);
+
+        assertThat(logged, containsString("\"user\":\"user-1\""));
+        assertThat(logged, not(containsString("session")));
+        assertThat(logged, containsString(withSession.metadata().id().toString()));
+    }
+
+    @Test
     void compactKeepsShortJsonAsIs() {
         final String json = createObjectBuilder().add("a", 1).build().toString();
 

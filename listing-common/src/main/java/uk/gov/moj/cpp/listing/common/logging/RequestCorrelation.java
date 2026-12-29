@@ -25,9 +25,10 @@ import org.slf4j.MDC;
  * {@code Optional.empty()}: losing a correlation id must never fail the request.
  *
  * <p>On REST the framework sets {@code metadata.id} there only when the caller sends {@code CPPID}, which
- * the UI does not. So the command API calls {@link #handling(Metadata)} with the envelope it received:
- * its id and client correlation id then take precedence. The framework's REST response filter clears
- * the MDC when the request ends.
+ * the UI does not. So the command API records the envelope it is handling with {@link #handling(Metadata)}:
+ * its id and client correlation id then take precedence. Whoever calls {@code handling} must call
+ * {@link #clear()} in a {@code finally} block: the framework's REST response filter does not run when a
+ * request fails with an unmapped exception, so it cannot be relied on to clear the MDC.
  */
 public final class RequestCorrelation {
 
@@ -53,12 +54,11 @@ public final class RequestCorrelation {
      * @return the identifiers of the request the current thread is handling.
      */
     public static RequestCorrelation current() {
-        final RequestCorrelation fromFramework = fromRequestData(MDC.get(FRAMEWORK_REQUEST_DATA));
         final Optional<String> handlingId = nonBlank(MDC.get(HANDLING_REQUEST_ID));
-        if (handlingId.isEmpty()) {
-            return fromFramework;
+        if (handlingId.isPresent()) {
+            return new RequestCorrelation(nonBlank(MDC.get(HANDLING_CLIENT_CORRELATION_ID)), handlingId);
         }
-        return new RequestCorrelation(nonBlank(MDC.get(HANDLING_CLIENT_CORRELATION_ID)), handlingId);
+        return fromRequestData(MDC.get(FRAMEWORK_REQUEST_DATA));
     }
 
     /**
@@ -66,21 +66,22 @@ public final class RequestCorrelation {
      * {@code CPPCAUSATION} and its client correlation id as {@code CPPCLIENTCORRELATIONID}.
      */
     public static void handling(final Metadata metadata) {
-        if (metadata == null) {
+        clear();
+        if (metadata == null || metadata.id() == null) {
             return;
         }
-        try {
-            MDC.put(HANDLING_REQUEST_ID, metadata.id().toString());
-            final Optional<String> clientCorrelationId = metadata.clientCorrelationId().flatMap(RequestCorrelation::nonBlank);
-            if (clientCorrelationId.isPresent()) {
-                MDC.put(HANDLING_CLIENT_CORRELATION_ID, clientCorrelationId.get());
-            } else {
-                MDC.remove(HANDLING_CLIENT_CORRELATION_ID);
-            }
-        } catch (RuntimeException e) {
-            MDC.remove(HANDLING_REQUEST_ID);
-            MDC.remove(HANDLING_CLIENT_CORRELATION_ID);
-        }
+        MDC.put(HANDLING_REQUEST_ID, metadata.id().toString());
+        metadata.clientCorrelationId()
+                .flatMap(RequestCorrelation::nonBlank)
+                .ifPresent(clientCorrelationId -> MDC.put(HANDLING_CLIENT_CORRELATION_ID, clientCorrelationId));
+    }
+
+    /**
+     * Forgets the envelope recorded by {@link #handling(Metadata)}, leaving the framework's request data.
+     */
+    public static void clear() {
+        MDC.remove(HANDLING_REQUEST_ID);
+        MDC.remove(HANDLING_CLIENT_CORRELATION_ID);
     }
 
     private static Optional<String> nonBlank(final String text) {

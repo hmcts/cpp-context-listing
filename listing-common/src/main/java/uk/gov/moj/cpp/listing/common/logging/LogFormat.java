@@ -33,6 +33,8 @@ public final class LogFormat {
     public static final int DEFAULT_MAX_LENGTH = 4000;
 
     private static final String METADATA = "_metadata";
+    private static final String CONTEXT = "context";
+    private static final String SESSION = "session";
     private static final String NONE = "none";
     private static final String UNAVAILABLE = "unavailable";
 
@@ -79,17 +81,27 @@ public final class LogFormat {
     }
 
     /**
-     * Compact metadata of an envelope: id, name, correlation, session, user and causation.
+     * Compact metadata of an envelope: id, name, correlation, user, causation and stream. The session id is
+     * left out: it identifies a user's login session and adds nothing to following a request.
      */
     public static String metadata(final JsonEnvelope envelope) {
         if (envelope == null || envelope.metadata() == null) {
             return NONE;
         }
         try {
-            return envelope.metadata().asJsonObject().toString();
+            return withoutSession(envelope.metadata().asJsonObject()).toString();
         } catch (RuntimeException e) {
             return UNAVAILABLE;
         }
+    }
+
+    private static JsonObject withoutSession(final JsonObject metadata) {
+        final JsonValue context = metadata.get(CONTEXT);
+        if (!(context instanceof JsonObject contextObject) || !contextObject.containsKey(SESSION)) {
+            return metadata;
+        }
+        final JsonObjectBuilder contextWithoutSession = Json.createObjectBuilder(contextObject).remove(SESSION);
+        return Json.createObjectBuilder(metadata).add(CONTEXT, contextWithoutSession).build();
     }
 
     /**

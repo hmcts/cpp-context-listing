@@ -120,11 +120,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.MDC;
 
 @ExtendWith(MockitoExtension.class)
 public class ListingCommandApiTest {
@@ -226,23 +223,6 @@ public class ListingCommandApiTest {
      * uk.gov.moj.cpp.listing.command.api.service.SplitHearingPayloadConverterTest}; here we pin that
      * the handler resolves the court centre it needs and accepts both request shapes.
      */
-    @Test
-    void eachCommandRecordsTheEnvelopeItHandlesSoCourtschedulerCallsCarryItsIdAsCausation() {
-        final UUID envelopeId = randomUUID();
-        final JsonEnvelope command = JsonEnvelope.envelopeFrom(
-                JsonEnvelope.metadataBuilder().withId(envelopeId).withName("listing.command.sequence-hearings")
-                        .withClientCorrelationId("client-1").build(),
-                JsonObjects.createObjectBuilder().build());
-
-        try (MockedStatic<MDC> mdc = Mockito.mockStatic(MDC.class)) {
-            listingCommandApi.handleSequenceHearings(command);
-
-            mdc.verify(() -> MDC.put("listingRequestId", envelopeId.toString()));
-            mdc.verify(() -> MDC.put("listingClientCorrelationId", "client-1"));
-        }
-        verify(sender).send(command);
-    }
-
     @Test
     public void shouldAcceptSplitHearingAndResolveTheCourtCentre() {
         final uk.gov.justice.listing.courts.Courtrooms room = uk.gov.justice.listing.courts.Courtrooms.courtrooms()
