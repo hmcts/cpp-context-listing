@@ -16,8 +16,12 @@ import static uk.gov.moj.cpp.listing.it.util.RestPollerHelper.POLL_INTERVAL;
 import static uk.gov.moj.cpp.listing.it.util.RestPollerHelper.TIMEOUT_IN_MILLIS;
 import static uk.gov.moj.cpp.listing.it.util.RestPollerHelper.pollWithDefaults;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetAvailableHearingSlots;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetAvailableHearingSlotsMinAvailableSlotsBadRequest;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetAvailableHearingSlotsWithMinAvailableSlots;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubGetAvailableHearingSlotsWithOverbookedSlots;
 import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.stubSessionEndDateEmptyRequest;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyHearingSlotsSearchedWithMinAvailableSlots;
+import static uk.gov.moj.cpp.listing.utils.CourtSchedulerServiceStub.verifyHearingSlotsSearchedWithoutMinAvailableSlots;
 import static uk.gov.moj.cpp.listing.utils.FileUtil.getPayload;
 
 import uk.gov.justice.services.common.converter.StringToJsonObjectConverter;
@@ -72,6 +76,9 @@ class HearingSlotsIT extends AbstractIT {
                         withJsonPath("$.hearingSlots[0].slotStartTimes.size()", is(1))
                 ))
         );
+
+        // Without minAvailableSlots the request to courtscheduler is the same as before it existed
+        verifyHearingSlotsSearchedWithoutMinAvailableSlots();
     }
 
     @Test
@@ -206,6 +213,35 @@ class HearingSlotsIT extends AbstractIT {
                 responseData.getPayload().contains("\"results\":0"), is(true));
     }
 
+
+    // Listing does not filter: it forwards minAvailableSlots unchanged and returns courtscheduler's slots
+    @Test
+    void shouldForwardMinAvailableSlotsToCourtScheduler() {
+        final Map<String, String> params = getParams();
+        params.put("minAvailableSlots", "3");
+
+        stubGetAvailableHearingSlotsWithMinAvailableSlots("3");
+        pollWithDefaults(getRequestParams(getQueryString(params))).until(status().is(OK),
+                payload().isJson(withJsonPath("$.hearingSlots.size()", is(10))));
+
+        verifyHearingSlotsSearchedWithMinAvailableSlots("3");
+    }
+
+    // Courtscheduler validates minAvailableSlots; its 400 is returned to the caller unchanged
+    @Test
+    @ExpectedServerErrors("minAvailableSlots=0 -> ERROR 'hearingSlotsSearch from rota returned an error : {\"error\":\"minAvailableSlots must be 1 or more\"} with status 400'")
+    void shouldReturnCourtSchedulerBadRequestForInvalidMinAvailableSlots() {
+        final String errorBody = "{\"error\":\"minAvailableSlots must be 1 or more\"}";
+        final Map<String, String> params = getParams();
+        params.put("minAvailableSlots", "0");
+
+        stubGetAvailableHearingSlotsMinAvailableSlotsBadRequest("0", errorBody);
+        final ResponseData responseData = queryService(getRequestParams(getQueryString(params)));
+
+        assertThat(responseData.getStatus().getStatusCode(), is(HttpStatus.SC_BAD_REQUEST));
+        assertThat(responseData.getPayload(), is(errorBody));
+        verifyHearingSlotsSearchedWithMinAvailableSlots("0");
+    }
 
     private RequestParams getRequestParams(final String queryString) {
         final String url = format("%s%s%s%s", getBaseUri(), QUERY_API_PATH, "?", queryString);

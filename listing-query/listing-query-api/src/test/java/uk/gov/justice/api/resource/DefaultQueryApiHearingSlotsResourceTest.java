@@ -102,7 +102,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 20,
                 null,
                 "MAGISTRATES",
-                null); // CRA-469
+                null);
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(any(Map.class));
         verify(notesService).findNotes(any(List.class));
@@ -137,7 +137,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 20,
                 null,
                 "MAGISTRATES",
-                null); // CRA-469
+                null);
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(any(Map.class));
         verify(notesService).findNotes(any(List.class));
@@ -171,7 +171,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 20,
                 null,
                 "MAGISTRATES",
-                null); // CRA-469
+                null);
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(any(Map.class));
         verify(notesService).findNotes(any(List.class));
@@ -215,7 +215,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 20,
                 "FINAL",
                 "MAGISTRATES",
-                null); // CRA-469
+                null);
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(paramsCaptor.capture());
         final Map<String, String> params = paramsCaptor.getValue();
@@ -245,7 +245,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
                 null,
                 null,
                 null,
-                null); // CRA-469
+                null);
 
         verify(courtSchedulerServiceAdapter).hearingSlotsSearch(paramsCaptor.capture());
         final Map<String, String> params = paramsCaptor.getValue();
@@ -276,7 +276,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
         final Response result = queryApiHearingSlotsResource.getHearingSlots("ADULT",
                 "2017-10-11", "2020-10-11", null, "BAOOUS", "BAOOUS",
                 "001c067d-eaca-4ce5-ad90-a366ef3e4bb6", "1234", "BYS", "AM",
-                null, null, "20", "1", 20, null, "CROWN", null); // CRA-469
+                null, null, "20", "1", 20, null, "CROWN", null);
 
         verify(notesService).findNotes(notesCaptor.capture());
         assertEquals(1, notesCaptor.getValue().size());
@@ -285,7 +285,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
         assertEquals(2, payload.getJsonArray("hearingSlots").size());
     }
 
-    // CRA-469: minAvailableSlots is forwarded unchanged when present
+    // minAvailableSlots is forwarded unchanged when present
     @Test
     void searchHearingSlots_passesMinAvailableSlotsToAdapter() {
         when(courtSchedulerServiceAdapter.hearingSlotsSearch(any(Map.class))).thenReturn(response);
@@ -317,7 +317,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
         assertEquals("MAGISTRATES", params.get("jurisdiction"));
     }
 
-    // CRA-469: minAvailableSlots is left out of the forwarded parameters when absent
+    // minAvailableSlots is left out of the forwarded parameters when absent
     @Test
     void searchHearingSlots_omitsMinAvailableSlotsWhenNull() {
         when(courtSchedulerServiceAdapter.hearingSlotsSearch(any(Map.class))).thenReturn(response);
@@ -348,7 +348,7 @@ class DefaultQueryApiHearingSlotsResourceTest {
         assertEquals("20", params.get("availableDurationMins"));
     }
 
-    // CRA-469: a courtscheduler 400 (e.g. invalid minAvailableSlots) is passed back unchanged
+    // A courtscheduler 400 (e.g. invalid minAvailableSlots) is passed back unchanged
     @Test
     void searchHearingSlots_returnsDownstreamBadRequestUnchanged() {
         final String errorBody = "{\"error\":\"minAvailableSlots must be 1 or more\"}";

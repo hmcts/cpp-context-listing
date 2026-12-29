@@ -42,7 +42,7 @@ public interface QueryApiHearingSlotsResource {
     String PAGE_NUMBER = "pageNumber";
     String AVAILABLE_DURATION_MINS = "availableDurationMins";
     String DURATION = "duration";
-    // CRA-469: optional filter forwarded unchanged to courtscheduler, which validates it
+    // Optional filter forwarded unchanged to courtscheduler, which validates it
     String MIN_AVAILABLE_SLOTS = "minAvailableSlots";
 
     @GET
@@ -64,5 +64,5 @@ public interface QueryApiHearingSlotsResource {
                              @QueryParam(AVAILABLE_DURATION_MINS) Integer availableDurationMins,
                              @QueryParam(STATUS) String status,
                              @QueryParam(JURISDICTION) String jurisdiction,
-                             @QueryParam(MIN_AVAILABLE_SLOTS) String minAvailableSlots); // CRA-469
+                             @QueryParam(MIN_AVAILABLE_SLOTS) String minAvailableSlots);
 }

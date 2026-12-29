@@ -62,7 +62,7 @@ public class DefaultQueryApiHearingSlotsResource implements QueryApiHearingSlots
                                     final Integer availableDurationMins,
                                     final String status,
                                     final String jurisdiction,
-                                    final String minAvailableSlots) { // CRA-469
+                                    final String minAvailableSlots) {
 
         final Map<String, String> params = buildParamsMap(panel, sessionStartDate, sessionEndDate, hearingStartTime, oucodeL2Code, ouCode, courtRoomId, courtRoomNumber, businessType, courtSession, isSlotBased, showOverbookedSlots, pageSize, pageNumber, availableDurationMins, status, jurisdiction, minAvailableSlots);
         final Response response = courtSchedulerServiceAdapter.hearingSlotsSearch(params);
@@ -99,7 +99,7 @@ public class DefaultQueryApiHearingSlotsResource implements QueryApiHearingSlots
                                                final Integer availableDurationMins,
                                                final String status,
                                                final String jurisdiction,
-                                               final String minAvailableSlots) { // CRA-469
+                                               final String minAvailableSlots) {
         final Map<String, String> params = new HashMap<>();
         params.put(PANEL, panel);
         params.put(SESSION_START_DATE, sessionStartDate);
@@ -123,7 +123,7 @@ public class DefaultQueryApiHearingSlotsResource implements QueryApiHearingSlots
             params.put(AVAILABLE_DURATION_MINS, String.valueOf(availableDurationMins));
         params.put(STATUS, status != null ? status : "ALL");
         params.put(JURISDICTION, jurisdiction);
-        // CRA-469: forwarded as-is (courtscheduler validates it); dropped below when null
+        // Forwarded as-is (courtscheduler validates it); dropped below when null
         params.put(MIN_AVAILABLE_SLOTS, minAvailableSlots);
 
         return params.entrySet().stream().filter(entry -> entry.getValue() != null).collect(toMap(Map.Entry::getKey, Map.Entry::getValue));
