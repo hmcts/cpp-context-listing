@@ -2,16 +2,48 @@ package uk.gov.moj.cpp.listing.common.logging;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static uk.gov.justice.services.messaging.JsonEnvelope.metadataBuilder;
+import static uk.gov.moj.cpp.listing.common.logging.RequestCorrelation.FRAMEWORK_REQUEST_DATA;
 import static uk.gov.moj.cpp.listing.common.logging.RequestCorrelation.fromRequestData;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
+import org.slf4j.MDC;
 
 class RequestCorrelationTest {
 
     private static final String REQUEST_ID = "0b6d1f3a-6a8e-4d4b-9b0e-1c2d3e4f5a6b";
     private static final String CORRELATION_ID = "c0ffee00-1234-4abc-8def-0123456789ab";
+    private static final UUID ENVELOPE_ID = UUID.fromString("8867ec3a-0000-4000-8000-000000000001");
+
+    private final Map<String, String> mdcValues = new HashMap<>();
+    private MockedStatic<MDC> mdc;
+
+    /**
+     * A working MDC: this module's test binding (slf4j-simple) has a no-op one.
+     */
+    @BeforeEach
+    void mdcBackedByAMap() {
+        mdc = Mockito.mockStatic(MDC.class);
+        mdc.when(() -> MDC.get(ArgumentMatchers.anyString())).thenAnswer(call -> mdcValues.get(call.<String>getArgument(0)));
+        mdc.when(() -> MDC.put(ArgumentMatchers.anyString(), ArgumentMatchers.anyString()))
+                .thenAnswer(call -> mdcValues.put(call.getArgument(0), call.getArgument(1)));
+        mdc.when(() -> MDC.remove(ArgumentMatchers.anyString())).thenAnswer(call -> mdcValues.remove(call.<String>getArgument(0)));
+    }
+
+    @AfterEach
+    void closeMdc() {
+        mdc.close();
+    }
 
     @Test
     void readsIdsFromRestAdapterRequestData() {
@@ -68,6 +100,54 @@ class RequestCorrelationTest {
 
     @Test
     void currentIsEmptyOutsideAFrameworkRequest() {
+        assertEmpty(RequestCorrelation.current());
+    }
+
+    @Test
+    void currentIsTheHandledEnvelopeWhenTheRestRequestHadNoCppid() {
+        // the UI sends no CPPID, so the framework's request data has no metadata.id
+        MDC.put(FRAMEWORK_REQUEST_DATA, "{\"serviceComponent\":\"COMMAND_API\",\"metadata\":{\"context\":{\"user\":\"u1\"}}}");
+
+        RequestCorrelation.handling(metadataBuilder().withId(ENVELOPE_ID).withName("listing.command.list-court-hearing")
+                .withClientCorrelationId(CORRELATION_ID).build());
+
+        final RequestCorrelation correlation = RequestCorrelation.current();
+        assertThat(correlation.requestId(), is(Optional.of(ENVELOPE_ID.toString())));
+        assertThat(correlation.clientCorrelationId(), is(Optional.of(CORRELATION_ID)));
+    }
+
+    @Test
+    void theHandledEnvelopeTakesPrecedenceOverTheFrameworkRequestData() {
+        MDC.put(FRAMEWORK_REQUEST_DATA, "{\"metadata\":{\"id\":\"" + REQUEST_ID + "\",\"correlation\":{\"client\":\"other\"}}}");
+
+        RequestCorrelation.handling(metadataBuilder().withId(ENVELOPE_ID).withName("x").build());
+
+        final RequestCorrelation correlation = RequestCorrelation.current();
+        assertThat(correlation.requestId(), is(Optional.of(ENVELOPE_ID.toString())));
+        assertThat(correlation.clientCorrelationId(), is(Optional.empty()));
+    }
+
+    @Test
+    void handlingAnEnvelopeWithoutCorrelationDropsThePreviousOne() {
+        RequestCorrelation.handling(metadataBuilder().withId(UUID.randomUUID()).withName("x").withClientCorrelationId(CORRELATION_ID).build());
+
+        RequestCorrelation.handling(metadataBuilder().withId(ENVELOPE_ID).withName("y").build());
+
+        assertThat(RequestCorrelation.current().clientCorrelationId(), is(Optional.empty()));
+        assertThat(RequestCorrelation.current().requestId(), is(Optional.of(ENVELOPE_ID.toString())));
+    }
+
+    @Test
+    void currentFallsBackToTheFrameworkRequestDataWhenNoEnvelopeIsHandled() {
+        MDC.put(FRAMEWORK_REQUEST_DATA, "{\"metadata\":{\"id\":\"" + REQUEST_ID + "\"}}");
+
+        assertThat(RequestCorrelation.current().requestId(), is(Optional.of(REQUEST_ID)));
+    }
+
+    @Test
+    void handlingNoMetadataChangesNothing() {
+        RequestCorrelation.handling(null);
+
         assertEmpty(RequestCorrelation.current());
     }
 

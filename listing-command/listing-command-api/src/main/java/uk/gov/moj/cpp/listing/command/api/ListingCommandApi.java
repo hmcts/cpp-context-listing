@@ -43,6 +43,7 @@ import uk.gov.moj.cpp.listing.command.api.courtcentre.CourtCentreFactory;
 import uk.gov.moj.cpp.listing.command.api.service.EnrichmentLog;
 import uk.gov.moj.cpp.listing.command.api.service.HearingEnrichmentOrchestrator;
 import uk.gov.moj.cpp.listing.common.logging.LogFormat;
+import uk.gov.moj.cpp.listing.common.logging.RequestCorrelation;
 import uk.gov.justice.core.courts.HearingType;
 import uk.gov.justice.core.courts.JurisdictionType;
 import uk.gov.justice.core.courts.SeedingHearing;
@@ -187,6 +188,7 @@ public class ListingCommandApi {
 
     @Handles("listing.command.list-court-hearing")
     public void handleListCourtHearing(final JsonEnvelope envelope) {
+        received(envelope);
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
@@ -215,6 +217,7 @@ public class ListingCommandApi {
 
     @Handles("listing.list-next-hearings-v2")
     public void listNextHearings(final JsonEnvelope envelope) {
+        received(envelope);
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.list-next-hearings-v2' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
@@ -244,6 +247,7 @@ public class ListingCommandApi {
 
     @Handles("listing.update-related-hearing")
     public void updateRelatedHearing(final JsonEnvelope envelope) {
+        received(envelope);
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.update-related-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
@@ -307,6 +311,7 @@ public class ListingCommandApi {
 
     @Handles("listing.command.list-unscheduled-court-hearing")
     public void handleListUnscheduledCourtHearing(final JsonEnvelope envelope) {
+        received(envelope);
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
@@ -331,6 +336,7 @@ public class ListingCommandApi {
 
     @Handles("listing.list-unscheduled-next-hearings")
     public void handleListUnscheduledNextCourtHearings(final JsonEnvelope envelope) {
+        received(envelope);
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
@@ -360,6 +366,7 @@ public class ListingCommandApi {
 
     @Handles("listing.delete-next-hearings")
     public void handleDeleteNextHearings(final JsonEnvelope envelope) {
+        received(envelope);
         final JsonObject payload = envelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.delete-next-hearings' received with payload {}", LogFormat.compactObfuscated(envelope));
@@ -374,6 +381,7 @@ public class ListingCommandApi {
 
     @Handles("listing.delete-previous-hearings-and-create-next-hearing")
     public void handleDeletePreviousHearingsAndCreateNextHearing(final JsonEnvelope envelope) {
+        received(envelope);
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.delete-previous-hearings-and-create-next-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
         }
@@ -383,6 +391,7 @@ public class ListingCommandApi {
 
     @Handles("listing.command.update-hearing-for-listing")
     public void handleUpdateHearingForListing(final JsonEnvelope envelope) {
+        RequestCorrelation.handling(envelope.metadata());
         final JsonObject payload = envelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.command.update-hearing-for-listing' received with payload {}", LogFormat.compactObfuscated(envelope));
@@ -425,6 +434,7 @@ public class ListingCommandApi {
      */
     @Handles("listing.command.split-hearing")
     public void handleSplitHearing(final JsonEnvelope envelope) {
+        received(envelope);
         final JsonObject payload = envelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.command.split-hearing' received with payload {}", LogFormat.compactObfuscated(envelope));
@@ -479,6 +489,7 @@ public class ListingCommandApi {
 
     @Handles("listing.command.update-hearings-for-listing")
     public void handleUpdateHearingsForListing(final JsonEnvelope envelope) {
+        RequestCorrelation.handling(envelope.metadata());
         final JsonObject hearingsPayload = envelope.payloadAsJsonObject();
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.command.update-hearings-for-listing' received with payload {}", LogFormat.compactObfuscated(envelope));
@@ -517,6 +528,7 @@ public class ListingCommandApi {
 
     @Handles("listing.command.vacate-trial")
     public void handleVacateTrial(final JsonEnvelope envelope) {
+        received(envelope);
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("'listing.command.vacate-trial' received with payload {}", LogFormat.compactObfuscated(envelope));
@@ -542,6 +554,7 @@ public class ListingCommandApi {
      */
     @Handles("listing.command.move-hearing-to-past-date")
     public void handleMoveHearingToPastDate(final JsonEnvelope envelope) {
+        received(envelope);
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
@@ -710,6 +723,7 @@ public class ListingCommandApi {
      */
     @Handles("listing.command.change-court-room-for-multiday-hearing")
     public void handleChangeCourtRoomForMultidayHearing(final JsonEnvelope envelope) {
+        received(envelope);
         final JsonObject payload = envelope.payloadAsJsonObject();
 
         if (LOGGER.isDebugEnabled()) {
@@ -908,6 +922,7 @@ public class ListingCommandApi {
 
     @Handles("listing.command.extend-hearing-for-hearing")
     public void handleExtendHearingForHearing(final JsonEnvelope envelope) {
+        received(envelope);
 
         final JsonObject payload = envelope.payloadAsJsonObject();
         final String unAllocatedHearingId = payload.getString(HEARING_ID, null);
@@ -939,42 +954,50 @@ public class ListingCommandApi {
 
     @Handles("listing.command.change-judiciary-for-hearings")
     public void handleChangeJudiciaryForHearings(final JsonEnvelope envelope) {
+        received(envelope);
         sender.send(envelope);
     }
 
     @Handles("listing.command.sequence-hearings")
     public void handleSequenceHearings(final JsonEnvelope envelope) {
+        received(envelope);
         sender.send(envelope);
     }
 
     @Handles("listing.command.restrict-court-list")
     public void handleRestrictCourtList(final JsonEnvelope jsonEnvelope) {
+        received(jsonEnvelope);
         sender.send(jsonEnvelope);
     }
 
     @Handles("listing.command.publish-court-list")
     public void handlePublishCourtList(final JsonEnvelope jsonEnvelope) {
+        received(jsonEnvelope);
         sender.send(jsonEnvelope);
     }
 
     @Handles("listing.command.publish-court-lists-for-crown-courts")
     @SuppressWarnings("WeakerAccess") // Must be public for the framework
     public void handlePublishCourtListForCrownCourts(final JsonEnvelope jsonEnvelope) {
+        received(jsonEnvelope);
         sender.send(jsonEnvelope);
     }
 
     @Handles("listing.command.court-list-request-export")
     public void handleCourtListRequestExport(final JsonEnvelope jsonEnvelope) {
+        received(jsonEnvelope);
         sender.send(jsonEnvelope);
     }
 
     @Handles("listing.command.create-listing-note")
     public void handleCreateNote(final JsonEnvelope jsonEnvelope) {
+        received(jsonEnvelope);
         sender.send(jsonEnvelope);
     }
 
     @Handles("listing.command.edit-listing-note")
     public void handleEditNote(final JsonEnvelope jsonEnvelope) {
+        received(jsonEnvelope);
         sender.send(JsonEnvelope.envelopeFrom(
                 JsonEnvelope.metadataFrom(jsonEnvelope.metadata()).withName("listing.command.handler.edit-listing-note"),
                 jsonEnvelope.payloadAsJsonObject()));
@@ -982,6 +1005,7 @@ public class ListingCommandApi {
 
     @Handles("listing.command.delete-listing-note")
     public void handleDeleteNote(final JsonEnvelope jsonEnvelope) {
+        received(jsonEnvelope);
         sender.send(JsonEnvelope.envelopeFrom(
                 JsonEnvelope.metadataFrom(jsonEnvelope.metadata()).withName("listing.command.handler.delete-listing-note"),
                 jsonEnvelope.payloadAsJsonObject()));
@@ -989,30 +1013,35 @@ public class ListingCommandApi {
 
     @Handles("listing.update-hearing-day-court-schedule")
     public void handleUpdateHearingDayCourtSchedule(JsonEnvelope envelope) {
+        received(envelope);
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(LISTING_COMMAND_UPDATE_HEARING_DAY_COURT_SCHEDULE),
                 envelope.payload()));
     }
 
     @Handles("listing.migrate-crown-hearings-to-courtschedules")
     public void handleMigrateCrownHearingsToCourtSchedules(JsonEnvelope envelope) {
+        received(envelope);
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(LISTING_COMMAND_MIGRATE_CROWN_HEARINGS_TO_COURTSCHEDULES),
                 envelope.payload()));
     }
 
     @Handles("listing.mark-unallocated-hearing-as-duplicate")
     public void handleMarkUnallocatedHearingAsDuplicate(final JsonEnvelope envelope) {
+        received(envelope);
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(LISTING_COMMAND_DUPLICATE_UNALLOCATED_HEARING),
                 envelope.payload()));
     }
 
     @Handles("listing.command.delete-hearing")
     public void handleDeleteHearing(final JsonEnvelope envelope) {
+        received(envelope);
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(LISTING_COMMAND_DELETE_HEARING),
                 envelope.payload()));
     }
 
     @Handles("listing.update-hearing-add-case-bdf")
     public void handleUpdateHearingAddCaseBdf(final JsonEnvelope envelope) {
+        received(envelope);
         sender.send(envelopeFrom(metadataFrom(envelope.metadata()).withName(LISTING_COMMAND_UPDATE_HEARING_ADD_CASE_BDF),
                 envelope.payload()));
     }
@@ -1062,6 +1091,20 @@ public class ListingCommandApi {
 
     record UpdateHearingForListingPayloadWrapper(UpdateHearingForListing updateHearingForListing,
                                                  JsonObject fullPayload) {
+    }
+
+    /**
+     * The first line of every command: {@code <name> received correlationId=<id> metadata=<metadata>}. The
+     * metadata carries the envelope id the command handler keeps and every resulting event has as causation,
+     * so one search on that id returns this line, the handler's and the events'. Also records the envelope
+     * so courtscheduler calls made while handling it send that id as {@code CPPCAUSATION}.
+     */
+    private static void received(final JsonEnvelope envelope) {
+        RequestCorrelation.handling(envelope.metadata());
+        if (LOGGER.isInfoEnabled()) {
+            LOGGER.info("{} received {} metadata={}", envelope.metadata() == null ? "command" : envelope.metadata().name(),
+                    correlationForLog(envelope), LogFormat.metadata(envelope));
+        }
     }
 
     private static String correlationForLog(final JsonEnvelope envelope) {

@@ -3,6 +3,8 @@ package uk.gov.moj.cpp.listing.common.logging;
 import static java.util.Optional.empty;
 import static java.util.Optional.ofNullable;
 
+import uk.gov.justice.services.messaging.Metadata;
+
 import java.io.StringReader;
 import java.util.Optional;
 
@@ -21,10 +23,17 @@ import org.slf4j.MDC;
  * write {@code {"metadata":{"id":..,"correlation":{"client":..},..},..}}, so the identifiers can be read
  * here without passing {@code Metadata} through every service. Anything missing or unreadable yields
  * {@code Optional.empty()}: losing a correlation id must never fail the request.
+ *
+ * <p>On REST the framework sets {@code metadata.id} there only when the caller sends {@code CPPID}, which
+ * the UI does not. So the command API calls {@link #handling(Metadata)} with the envelope it received:
+ * its id and client correlation id then take precedence. The framework's REST response filter clears
+ * the MDC when the request ends.
  */
 public final class RequestCorrelation {
 
     static final String FRAMEWORK_REQUEST_DATA = "frameworkRequestData";
+    static final String HANDLING_REQUEST_ID = "listingRequestId";
+    static final String HANDLING_CLIENT_CORRELATION_ID = "listingClientCorrelationId";
     private static final String METADATA = "metadata";
     private static final String ID = "id";
     private static final String CORRELATION = "correlation";
@@ -44,7 +53,38 @@ public final class RequestCorrelation {
      * @return the identifiers of the request the current thread is handling.
      */
     public static RequestCorrelation current() {
-        return fromRequestData(MDC.get(FRAMEWORK_REQUEST_DATA));
+        final RequestCorrelation fromFramework = fromRequestData(MDC.get(FRAMEWORK_REQUEST_DATA));
+        final Optional<String> handlingId = nonBlank(MDC.get(HANDLING_REQUEST_ID));
+        if (handlingId.isEmpty()) {
+            return fromFramework;
+        }
+        return new RequestCorrelation(nonBlank(MDC.get(HANDLING_CLIENT_CORRELATION_ID)), handlingId);
+    }
+
+    /**
+     * Records the envelope this thread is now handling, so outbound calls carry its id as
+     * {@code CPPCAUSATION} and its client correlation id as {@code CPPCLIENTCORRELATIONID}.
+     */
+    public static void handling(final Metadata metadata) {
+        if (metadata == null) {
+            return;
+        }
+        try {
+            MDC.put(HANDLING_REQUEST_ID, metadata.id().toString());
+            final Optional<String> clientCorrelationId = metadata.clientCorrelationId().flatMap(RequestCorrelation::nonBlank);
+            if (clientCorrelationId.isPresent()) {
+                MDC.put(HANDLING_CLIENT_CORRELATION_ID, clientCorrelationId.get());
+            } else {
+                MDC.remove(HANDLING_CLIENT_CORRELATION_ID);
+            }
+        } catch (RuntimeException e) {
+            MDC.remove(HANDLING_REQUEST_ID);
+            MDC.remove(HANDLING_CLIENT_CORRELATION_ID);
+        }
+    }
+
+    private static Optional<String> nonBlank(final String text) {
+        return ofNullable(text).filter(value -> !value.isBlank());
     }
 
     static RequestCorrelation fromRequestData(final String requestData) {
