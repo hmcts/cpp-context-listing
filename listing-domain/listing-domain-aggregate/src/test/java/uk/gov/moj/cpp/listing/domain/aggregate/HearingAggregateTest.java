@@ -8398,6 +8398,63 @@ class HearingAggregateTest {
                 rescheduled.getAllocated(), is(true));
     }
 
+    @Test
+    void shouldUnallocateAllocatedCrownHearingWhenAnUpdateBooksItOnADraftSessionWithoutACourtRoom() {
+        final UUID crownHearingId = randomUUID();
+        final LocalDate hearingDate = LocalDate.now().plusDays(5);
+
+        hearing.apply(HearingListed.hearingListed()
+                .withHearing(uk.gov.justice.listing.events.Hearing.hearing()
+                        .withId(crownHearingId)
+                        .withType(uk.gov.justice.listing.events.Type.type().build())
+                        .withHearingLanguage(HearingLanguage.ENGLISH)
+                        .withJurisdictionType(uk.gov.justice.core.courts.JurisdictionType.CROWN)
+                        .withHearingDays(Arrays.asList(
+                                HearingDay.hearingDay()
+                                        .withCourtScheduleId(randomUUID())
+                                        .withHearingDate(hearingDate)
+                                        .withIsDraft(false)
+                                        .build()))
+                        .withCourtRoomId(randomUUID())
+                        .withStartDate(hearingDate)
+                        .withEndDate(hearingDate)
+                        .withEstimatedMinutes(20)
+                        .withEstimatedDuration("20 minutes")
+                        .withAllocated(true)
+                        .withListedCases(Arrays.asList(uk.gov.justice.listing.events.ListedCase.listedCase()
+                                .withId(randomUUID())
+                                .withDefendants(Arrays.asList(Defendant.defendant()
+                                        .withId(randomUUID())
+                                        .withOffences(Arrays.asList(Offence.offence()
+                                                .withId(randomUUID())
+                                                .build()))
+                                        .build()))
+                                .build()))
+                        .build())
+                .build());
+
+        final List<Object> courtRoomEvents = hearing.removeCourtRoom(crownHearingId).toList();
+
+        hearing.apply(HearingDaysChangedForHearing.hearingDaysChangedForHearing()
+                .withHearingId(crownHearingId)
+                .withHearingDays(Arrays.asList(
+                        HearingDay.hearingDay()
+                                .withCourtScheduleId(randomUUID())
+                                .withHearingDate(hearingDate)
+                                .withDurationMinutes(20)
+                                .withIsDraft(true)
+                                .build()))
+                .build());
+
+        final List<Object> allocationEvents = hearing.applyAllocationRules(emptyList(), empty(), false, false, null).toList();
+
+        assertThat(courtRoomEvents.stream().filter(HearingUnallocatedCourtroomRemoved.class::isInstance).count(), is(1L));
+        assertThat(courtRoomEvents.stream().filter(CourtRoomRemovedFromHearing.class::isInstance).count(), is(1L));
+        assertThat(allocationEvents.size(), is(1));
+        assertTrue(allocationEvents.get(0) instanceof uk.gov.justice.listing.events.HearingUnallocatedForListing);
+        assertThat(hearing.applyAllocationRules(emptyList(), empty(), false, false, null).toList().size(), is(0));
+    }
+
     // ─── CROWN vacate-trial slot payback tests ───────────────────────────
 
     @Test
