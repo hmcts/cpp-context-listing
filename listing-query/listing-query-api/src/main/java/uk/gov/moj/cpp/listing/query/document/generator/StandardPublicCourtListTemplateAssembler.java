@@ -75,7 +75,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -156,9 +155,7 @@ public class StandardPublicCourtListTemplateAssembler {
     private static final String COURT_APPLICATIONS = "courtApplications";
     private static final String APPLICATION_REFERENCE = "applicationReference";
     private static final String APPLICANT = "applicant";
-    private static final String SUBJECT = "subject";
-    private static final String LINKED_CASE_IDS = "linkedCaseIds";
-    private static final String COURT_APPLICATION_PARTY_TYPE = "courtApplicationPartyType";
+    private static final String SUBJECT = "subject";    private static final String COURT_APPLICATION_PARTY_TYPE = "courtApplicationPartyType";
     private static final String RESTRICT_COURT_APPLICATION_TYPE = "restrictCourtApplicationType";
     private static final String APPLICATION_TYPE = "applicationType";
     private static final String RESPONDENTS = "respondents";
@@ -488,7 +485,7 @@ public class StandardPublicCourtListTemplateAssembler {
                 .withHearingType(caseRestricted ? HEARING_STRING : hearingType)
                 .withWelshHearingType(caseRestricted ? HEARING_STRING : (StringUtils.isEmpty(hearingWelshType) ? hearingType : hearingWelshType))
                 .withBookingType(bookingType)
-                .withProsecutorType(caseRestricted ? EMPTY : createProsecutorNameFromCourtApplication(hearingJson, courtApplication))
+                .withProsecutorType(caseRestricted ? EMPTY : createProsecutorNameFromCourtApplication(courtApplication))
                 .withSequence(sequence)
                 .withReportingRestrictionReason(caseRestricted ? EMPTY : reportingRestrictionReason)
                 .withWelshReportingRestrictionReason(caseRestricted ? EMPTY : welshReportingRestrictionReason)
@@ -706,63 +703,28 @@ public class StandardPublicCourtListTemplateAssembler {
         return builder.build();
     }
 
-    /**
-     * Resolves who is shown as "Prosecutor" for a court application hearing. The prosecutor is never
-     * a defendant party (PERSON_DEFENDANT) or the application subject, regardless of party order.
-     * Precedence: an explicit PROSECUTING_AUTHORITY party (respondents first, then applicant); else the
-     * prosecutor of a linked case listed in the same hearing; else the legacy party heuristic.
-     */
-    private String createProsecutorNameFromCourtApplication(final JsonObject hearingJson, final JsonObject courtApplication) {
+
+    private String createProsecutorNameFromCourtApplication(final JsonObject courtApplication) {
         final List<JsonObject> respondents = courtApplication.containsKey(RESPONDENTS)
                 ? courtApplication.getJsonArray(RESPONDENTS).getValuesAs(JsonObject.class)
                 : emptyList();
         final Optional<JsonObject> applicant = ofNullable(courtApplication.getJsonObject(APPLICANT));
 
-        final Optional<String> prosecutingAuthority = Stream.concat(respondents.stream(), applicant.stream())
+        final Optional<JsonObject> prosecutingAuthority = Stream.concat(respondents.stream(), applicant.stream())
                 .filter(party -> partyTypeOf(party) == PROSECUTING_AUTHORITY)
-                .map(party -> party.getString(LAST_NAME, EMPTY))
-                .filter(StringUtils::isNotBlank)
                 .findFirst();
         if (prosecutingAuthority.isPresent()) {
-            return prosecutingAuthority.get();
+            return createProsecutorName(prosecutingAuthority.get());
         }
 
-        final Optional<String> linkedCaseProsecutor = findLinkedListedCaseProsecutor(hearingJson, courtApplication);
-        if (linkedCaseProsecutor.isPresent()) {
-            return linkedCaseProsecutor.get();
-        }
-
-        final Predicate<JsonObject> isDefendantParty = party -> partyTypeOf(party) == PERSON_DEFENDANT || isApplicationSubject(courtApplication, party);
-        if (respondents.stream().anyMatch(respondent -> partyTypeOf(respondent) == PERSON)) {
-            return applicant.filter(isDefendantParty.negate()).map(this::createProsecutorName).orElse(EMPTY);
-        }
-        return respondents.stream()
-                .filter(isDefendantParty.negate())
+        final Stream<JsonObject> candidates = respondents.stream().anyMatch(respondent -> partyTypeOf(respondent) == PERSON)
+                ? applicant.stream()
+                : respondents.stream();
+        return candidates
+                .filter(party -> partyTypeOf(party) != PERSON_DEFENDANT)
                 .findFirst()
                 .map(this::createProsecutorName)
                 .orElse(EMPTY);
-    }
-
-    private Optional<String> findLinkedListedCaseProsecutor(final JsonObject hearingJson, final JsonObject courtApplication) {
-        final JsonArray linkedCaseIds = courtApplication.getJsonArray(LINKED_CASE_IDS);
-        if (linkedCaseIds == null || linkedCaseIds.isEmpty() || !hearingJson.containsKey(LISTED_CASES)) {
-            return empty();
-        }
-        final Set<String> linkedIds = linkedCaseIds.getValuesAs(JsonString.class).stream()
-                .map(JsonString::getString)
-                .collect(Collectors.toSet());
-        return hearingJson.getJsonArray(LISTED_CASES).getValuesAs(JsonObject.class).stream()
-                .filter(listedCase -> linkedIds.contains(listedCase.getString(ID, null)))
-                .filter(listedCase -> listedCase.containsKey(PROSECUTOR) || listedCase.containsKey(CASE_IDENTIFIER))
-                .map(this::getProsecutorType)
-                .filter(StringUtils::isNotBlank)
-                .findFirst();
-    }
-
-    private static boolean isApplicationSubject(final JsonObject courtApplication, final JsonObject party) {
-        final String partyId = party.getString(ID, null);
-        return nonNull(partyId) && courtApplication.containsKey(SUBJECT)
-                && partyId.equals(courtApplication.getJsonObject(SUBJECT).getString(ID, null));
     }
 
     private static CourtApplicationPartyType partyTypeOf(final JsonObject party) {

@@ -1253,23 +1253,12 @@ public class StandardCourtListTemplateAssemblerTest {
     private static final String APPLICATION_DEFENDANT_ID = "38af0cd0-f3b8-464d-8cf3-08c35545f6f4";
 
     @Test
-    public void shouldNotUseDefendantAsProsecutorWhenApplicationHasNoProsecutingAuthorityOrLinkedCase() {
+    public void shouldNotUseDefendantAsProsecutorWhenApplicationHasNoProsecutingAuthority() {
         final Hearing applicationHearing = assembleBenchListApplicationHearing(
                 applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", false),
-                createArrayBuilder().add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true)).build(),
-                false);
+                createArrayBuilder().add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true)).build());
 
         assertThat(applicationHearing.getProsecutorType(), is(EMPTY));
-    }
-
-    @Test
-    public void shouldUseLinkedListedCaseProsecutorWhenApplicationHasNoProsecutingAuthority() {
-        final Hearing applicationHearing = assembleBenchListApplicationHearing(
-                applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", false),
-                createArrayBuilder().add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true)).build(),
-                true);
-
-        assertThat(applicationHearing.getProsecutorType(), is("DERPF"));
     }
 
     @Test
@@ -1279,8 +1268,7 @@ public class StandardCourtListTemplateAssemblerTest {
                 createArrayBuilder()
                         .add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true))
                         .add(applicationParty(randomUUID().toString(), "PROSECUTING_AUTHORITY", "TFL", true))
-                        .build(),
-                false);
+                        .build());
 
         assertThat(applicationHearing.getProsecutorType(), is("TFL"));
     }
@@ -1289,19 +1277,18 @@ public class StandardCourtListTemplateAssemblerTest {
     public void shouldUseProsecutingAuthorityApplicantWhenDefendantIsRespondent() {
         final Hearing applicationHearing = assembleBenchListApplicationHearing(
                 applicationParty(randomUUID().toString(), "PROSECUTING_AUTHORITY", "TFL", false),
-                createArrayBuilder().add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true)).build(),
-                false);
+                createArrayBuilder().add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true)).build());
 
         assertThat(applicationHearing.getProsecutorType(), is("TFL"));
     }
 
-    private Hearing assembleBenchListApplicationHearing(final JsonObject applicant, final JsonArray respondents, final boolean withLinkedCaseIds) {
+    private Hearing assembleBenchListApplicationHearing(final JsonObject applicant, final JsonArray respondents) {
         final UUID courtCentreId = fromString("f8254db1-1683-483e-afb3-b87fde5a0a26");
         final UUID courtRoomId = fromString("9e4932f7-97b2-3010-b942-ddd2624e4dd8");
         when(courtCentreFactory.getCourtCentre(eq(courtCentreId), any(JsonEnvelope.class)))
                 .thenReturn(buildCourtCentreDetailsForBailVariationPayload(courtCentreId, courtRoomId));
 
-        final JsonArray hearingData = bailVariationPayloadWithApplicationParties(applicant, respondents, withLinkedCaseIds);
+        final JsonArray hearingData = bailVariationPayloadWithApplicationParties(applicant, respondents);
         final Optional<JsonObject> result = assembler.assemble(buildRequestEnvelope(hearingData), courtCentreId.toString(), null, BENCH, false, true);
 
         assertThat(result.isPresent(), is(true));
@@ -1324,7 +1311,7 @@ public class StandardCourtListTemplateAssemblerTest {
                 .build();
     }
 
-    private JsonArray bailVariationPayloadWithApplicationParties(final JsonObject applicant, final JsonArray respondents, final boolean withLinkedCaseIds) {
+    private JsonArray bailVariationPayloadWithApplicationParties(final JsonObject applicant, final JsonArray respondents) {
         final JsonObject courtCentre = loadBailVariationWithListedCaseAndApplicationPayload().getJsonObject(0);
         final JsonObject byCourtCentre = courtCentre.getJsonArray("hearingsByCourtCentreId").getJsonObject(0);
         final JsonObject byHearingDate = byCourtCentre.getJsonArray("hearingsByHearingDate").getJsonObject(0);
@@ -1334,9 +1321,6 @@ public class StandardCourtListTemplateAssemblerTest {
         final JsonObjectBuilder applicationBuilder = createObjectBuilder(application)
                 .add("applicant", applicant)
                 .add("respondents", respondents);
-        if (!withLinkedCaseIds) {
-            applicationBuilder.add("linkedCaseIds", createArrayBuilder());
-        }
         final JsonObject newHearing = createObjectBuilder(hearing)
                 .add("courtApplications", createArrayBuilder().add(applicationBuilder)).build();
         final JsonObject newByHearingDate = createObjectBuilder(byHearingDate).add("hearing", newHearing).build();
