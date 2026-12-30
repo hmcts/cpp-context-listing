@@ -155,7 +155,8 @@ public class StandardPublicCourtListTemplateAssembler {
     private static final String COURT_APPLICATIONS = "courtApplications";
     private static final String APPLICATION_REFERENCE = "applicationReference";
     private static final String APPLICANT = "applicant";
-    private static final String SUBJECT = "subject";    private static final String COURT_APPLICATION_PARTY_TYPE = "courtApplicationPartyType";
+    private static final String SUBJECT = "subject";
+    private static final String COURT_APPLICATION_PARTY_TYPE = "courtApplicationPartyType";
     private static final String RESTRICT_COURT_APPLICATION_TYPE = "restrictCourtApplicationType";
     private static final String APPLICATION_TYPE = "applicationType";
     private static final String RESPONDENTS = "respondents";
@@ -717,10 +718,10 @@ public class StandardPublicCourtListTemplateAssembler {
             return createProsecutorName(prosecutingAuthority.get());
         }
 
-        final Stream<JsonObject> candidates = respondents.stream().anyMatch(respondent -> partyTypeOf(respondent) == PERSON)
+        final Stream<JsonObject> possibleProsecutors = respondents.stream().anyMatch(respondent -> partyTypeOf(respondent) == PERSON)
                 ? applicant.stream()
                 : respondents.stream();
-        return candidates
+        return possibleProsecutors
                 .filter(party -> partyTypeOf(party) != PERSON_DEFENDANT)
                 .findFirst()
                 .map(this::createProsecutorName)
