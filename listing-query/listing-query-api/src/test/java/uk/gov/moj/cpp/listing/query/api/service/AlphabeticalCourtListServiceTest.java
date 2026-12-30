@@ -549,9 +549,6 @@ public class AlphabeticalCourtListServiceTest {
         return objectBuilder;
     }
 
-    // CHD-3574: a prosecuting authority must never be listed as a defendant, and a PERSON_DEFENDANT
-    // respondent is listed (with first name) instead of a prosecuting-authority applicant.
-
     @Test
     public void shouldListDefendantRespondentAndNotProsecutingAuthorityApplicant() {
         final JsonEnvelope envelope = buildSingleApplicationRequestEnvelope(

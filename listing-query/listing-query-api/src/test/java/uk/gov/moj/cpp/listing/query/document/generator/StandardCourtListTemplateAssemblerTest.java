@@ -158,6 +158,7 @@ public class StandardCourtListTemplateAssemblerTest {
     private static final String POST_CODE = "LV12 9XA";
     private static final String ADDRESS_1_WELSH = "22 Welsh Street";
     private static final String REPORTING_RESTRICTION="RestrictionApplied";
+    private static final String APPLICATION_DEFENDANT_ID = "38af0cd0-f3b8-464d-8cf3-08c35545f6f4";
 
     @Mock
     private CourtCentreFactory courtCentreFactory;
@@ -705,7 +706,7 @@ public class StandardCourtListTemplateAssemblerTest {
 
         final CourtListType courtListType = BENCH;
         when(judiciaryNameMapper.getName(any(JsonObject.class))).thenReturn("Mr Recorder Ainsworth suffix");
-        
+
         when(courtCentreFactory.getCourtCentre(eq(COURT_CENTRE_ID), any(JsonEnvelope.class)))
                 .thenReturn(generateCourtCentreDetails());
         when(referenceDataService.getJudiciariesByIdList(anyList(), any(JsonEnvelope.class)))
@@ -1247,10 +1248,6 @@ public class StandardCourtListTemplateAssemblerTest {
                         .build(),
                 queryPayload);
     }
-
-    // CHD-3574: the application prosecutor must never be resolved to a defendant party.
-
-    private static final String APPLICATION_DEFENDANT_ID = "38af0cd0-f3b8-464d-8cf3-08c35545f6f4";
 
     @Test
     public void shouldNotUseDefendantAsProsecutorWhenApplicationHasNoProsecutingAuthority() {
