@@ -162,8 +162,7 @@ public class AlphabeticalCourtListService {
             }
             return Stream.empty();
         }
-        // CHD-3574: a prosecuting authority is never listed as a defendant, and a defendant party
-        // (PERSON_DEFENDANT) respondent is treated as a person, like PERSON.
+
         final List<JsonObject> respondents = courtApplication.containsKey(RESPONDENTS)
                 ? courtApplication.getJsonArray(RESPONDENTS).getValuesAs(JsonObject.class)
                 : emptyList();
