@@ -80,6 +80,7 @@ public class AlphabeticalCourtListService {
     private static final String COURT_APPLICATION_PARTY_TYPE = "courtApplicationPartyType";
     private static final String APPLICANT = "applicant";
     private static final String SUBJECT = "subject";
+    private static final String BULK_DEFENDANT = "Bulk defendant";
 
     @Inject
     private CourtCentreFactory courtCentreFactory;
@@ -176,13 +177,12 @@ public class AlphabeticalCourtListService {
     private Stream<AlphabeticalListDefendant> getAlphabeticalListDefendantFromListedCase(final JsonObject hearing, final JsonObject listedCase, final CourtRoomDetails courtRoomDetails,
                                                                                          final String hearingStartTime, final boolean welsh) {
         final boolean isGroupProceedings = hearing.getBoolean("isGroupProceedings", false);
-        final int numberOfGroupCases = hearing.getInt("numberOfGroupCases", 0);
         final boolean isGroupMaster = listedCase.getBoolean("isGroupMaster", false);
 
         final String caseReference = listedCase.getJsonObject(CASE_IDENTIFIER).getString(CASE_REFERENCE);
         return listedCase.getJsonArray(DEFENDANTS).getValuesAs(JsonObject.class).stream()
                 .filter(defendant -> !defendant.getBoolean(RESTRICT_FROM_COURT_LIST, FALSE))
-                .map(defendant -> getAlphabeticalListDefendant(isGroupProceedings, numberOfGroupCases, isGroupMaster, defendant, hearingStartTime, caseReference, courtRoomDetails,
+                .map(defendant -> getAlphabeticalListDefendant(isGroupProceedings, isGroupMaster, defendant, hearingStartTime, caseReference, courtRoomDetails,
                         welsh))
                 .collect(toList()).stream();
     }
@@ -226,9 +226,9 @@ public class AlphabeticalCourtListService {
         return builder.build();
     }
 
-    private AlphabeticalListDefendant getAlphabeticalListDefendant(final boolean isGroupProceedings, final int numberOfGroupCases, final boolean isGroupMaster, final JsonObject defendant, final String startTime, final String caseReference,
+    private AlphabeticalListDefendant getAlphabeticalListDefendant(final boolean isGroupProceedings, final boolean isGroupMaster, final JsonObject defendant, final String startTime, final String caseReference,
                                                                    final CourtRoomDetails courtRoomDetails, final boolean isWelsh) {
-        final String fullName = getDefendantFullName(isGroupProceedings, numberOfGroupCases, isGroupMaster, defendant);
+        final String fullName = getDefendantFullName(isGroupProceedings, isGroupMaster, defendant);
         final AlphabeticalListDefendantBuilder alphabeticalListDefendantBuilder = anAlphabeticalListDefendant();
         alphabeticalListDefendantBuilder.withDefendantFullName(fullName)
                 .withCourtRoomName(courtRoomDetails.getCourtRoomName())
@@ -240,9 +240,9 @@ public class AlphabeticalCourtListService {
         return alphabeticalListDefendantBuilder.build();
     }
 
-    private String getDefendantFullName(final boolean isGroupProceedings, final int numberOfGroupCases, final boolean isGroupMaster, final JsonObject defendant) {
+    private String getDefendantFullName(final boolean isGroupProceedings, final boolean isGroupMaster, final JsonObject defendant) {
         if (isGroupProceedings && isGroupMaster) {
-            return numberOfGroupCases + " DEFENDANTS";
+            return BULK_DEFENDANT;
         }
         else {
             if (isNotBlank(defendant.getString(ORGANISATION_NAME, EMPTY))) {
