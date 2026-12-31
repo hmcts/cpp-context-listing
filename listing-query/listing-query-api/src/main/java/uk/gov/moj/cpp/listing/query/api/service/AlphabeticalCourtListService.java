@@ -18,8 +18,6 @@ import static org.apache.commons.lang3.StringUtils.trim;
 import static org.apache.commons.lang3.StringUtils.upperCase;
 import static org.drools.core.util.StringUtils.EMPTY;
 import static uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType.PERSON;
-import static uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType.PERSON_DEFENDANT;
-import static uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType.PROSECUTING_AUTHORITY;
 import static uk.gov.moj.cpp.listing.domain.utils.JsonUtils.getString;
 import static uk.gov.moj.cpp.listing.domain.utils.ZonedDateTimeFormatter.adjustDateTime;
 import static uk.gov.moj.cpp.listing.query.document.generator.alphabetical.courtlist.AlphabeticalListDefendant.AlphabeticalListDefendantBuilder.anAlphabeticalListDefendant;
@@ -160,30 +158,19 @@ public class AlphabeticalCourtListService {
             }
             return Stream.empty();
         }
-
         if (courtApplication.containsKey(RESPONDENTS) && !courtApplication.getJsonArray(RESPONDENTS).isEmpty() &&
                 courtApplication.getJsonArray(RESPONDENTS).getValuesAs(JsonObject.class).stream()
-                        .anyMatch(AlphabeticalCourtListService::isPersonParty)) {
+                        .anyMatch(respondent -> CourtApplicationPartyType.valueOf(respondent.getString(COURT_APPLICATION_PARTY_TYPE)) == PERSON)) {
             return courtApplication.getJsonArray(RESPONDENTS).getValuesAs(JsonObject.class).stream()
                     .filter(respondent -> !respondent.getBoolean(RESTRICT_FROM_COURT_LIST, FALSE))
-                    .filter(respondent -> partyTypeOf(respondent) != PROSECUTING_AUTHORITY)
                     .map(respondent -> getAlphabeticalListDefendantFromDefendantEquivalent(respondent, hearingStartTime, applicationReference, courtRoomDetails, welsh))
                     .collect(toList()).stream();
         }
         final JsonObject applicant = courtApplication.getJsonObject(APPLICANT);
-        if (!applicant.getBoolean(RESTRICT_FROM_COURT_LIST, FALSE) && partyTypeOf(applicant) != PROSECUTING_AUTHORITY) {
+        if (!applicant.getBoolean(RESTRICT_FROM_COURT_LIST, FALSE)) {
             return Stream.of(getAlphabeticalListDefendantFromDefendantEquivalent(applicant, hearingStartTime, applicationReference, courtRoomDetails, welsh));
         }
         return Stream.empty();
-    }
-
-    private static boolean isPersonParty(final JsonObject party) {
-        final CourtApplicationPartyType partyType = partyTypeOf(party);
-        return partyType == PERSON || partyType == PERSON_DEFENDANT;
-    }
-
-    private static CourtApplicationPartyType partyTypeOf(final JsonObject party) {
-        return CourtApplicationPartyType.valueFor(party.getString(COURT_APPLICATION_PARTY_TYPE, null)).orElse(null);
     }
 
     private Stream<AlphabeticalListDefendant> getAlphabeticalListDefendantFromListedCase(final JsonObject hearing, final JsonObject listedCase, final CourtRoomDetails courtRoomDetails,
@@ -224,7 +211,7 @@ public class AlphabeticalCourtListService {
                                                                                           final CourtRoomDetails courtRoomDetails, final boolean welsh) {
         final AlphabeticalListDefendantBuilder builder = anAlphabeticalListDefendant();
         final String fullName;
-        if (isPersonParty(defendantEquivalent) && isNotBlank(defendantEquivalent.getString(FIRST_NAME, EMPTY))) {
+        if (CourtApplicationPartyType.valueOf(defendantEquivalent.getString(COURT_APPLICATION_PARTY_TYPE)) == PERSON) {
             fullName = format("%s, %s", upperCase(defendantEquivalent.getString(LAST_NAME)), defendantEquivalent.getString(FIRST_NAME));
         } else {
             fullName = defendantEquivalent.getString(LAST_NAME);
