@@ -67,6 +67,8 @@ import org.junit.jupiter.api.Test;
 
 class GroupCasesIT extends AbstractIT {
 
+    private static final String BULK_DEFENDANT = "Bulk defendant";
+
     private static final String LIST_COURT_HEARING_JSON = "list-court-hearing-group-cases";
     private static final String LIST_COURT_HEARING_GROUP_CASES_PART_CASES_JSON = "list-court-hearing-group-cases-part-cases.json";
     private static final String PUBLIC_PROGRESSION_CASE_REMOVED_FROM_GROUP_CASES_JSON = "public.progression.case-removed-from-group-cases.json";
@@ -379,28 +381,28 @@ class GroupCasesIT extends AbstractIT {
                 .until(status().is(Response.Status.OK), payload().isJson(
                         withJsonPath(hearingFilter + ".numberOfGroupCases", contains(expectedNumberOfGroupCases))));
 
-        assertCourtListsShowGroupSize(hearingDate, expectedNumberOfGroupCases);
+        assertCourtListsShowBulkDefendant(hearingDate);
     }
 
     /**
-     * The alphabetical and standard court lists print the group master as "N DEFENDANTS" / "N Defendants"
-     * from the stored numberOfGroupCases (AlphabeticalCourtListService, StandardPublicCourtListTemplateAssembler).
+     * The alphabetical and standard court lists print the bulk group master as "Bulk defendant" (CAD-979),
+     * whatever the group size (AlphabeticalCourtListService, StandardPublicCourtListTemplateAssembler).
      * Checked on the document-generator payload rather than the rendered document.
      */
-    private void assertCourtListsShowGroupSize(final String hearingDate, final int expectedNumberOfGroupCases) {
+    private void assertCourtListsShowBulkDefendant(final String hearingDate) {
         stubGetReferenceDataCourtCentre(new CourtCentreData(courtCentreId, defaultStartTime, "6:30",
                 fromString(COURT_ROOM_ID), "Preston Crown Court"));
 
         pollWithDefaults(requestParams(courtListPayloadUrl(ALPHABETICAL_COURT_LIST, hearingDate), MEDIA_TYPE_SEARCH_COURT_LIST_PAYLOAD)
                 .withHeader(USER_ID, getLoggedInUser()).build())
                 .until(status().is(Response.Status.OK), payload().isJson(
-                        withJsonPath("$.defendants[*].defendantFullName", hasItem(expectedNumberOfGroupCases + " DEFENDANTS"))));
+                        withJsonPath("$.defendants[*].defendantFullName", hasItem(BULK_DEFENDANT))));
 
         pollWithDefaults(requestParams(courtListPayloadUrl(STANDARD_COURT_LIST, hearingDate), MEDIA_TYPE_SEARCH_COURT_LIST_PAYLOAD)
                 .withHeader(USER_ID, getLoggedInUser()).build())
                 .until(status().is(Response.Status.OK), payload().isJson(
                         withJsonPath("$..hearings[?(@.id == '" + hearingId + "')].defendants[*].surname",
-                                hasItem(expectedNumberOfGroupCases + " Defendants"))));
+                                hasItem(BULK_DEFENDANT))));
     }
 
     private String courtListPayloadUrl(final String listId, final String hearingDate) {
