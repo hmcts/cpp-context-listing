@@ -24,6 +24,7 @@ import static org.apache.commons.lang3.StringUtils.upperCase;
 import static uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType.ORGANISATION;
 import static uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType.PERSON;
 import static uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType.PERSON_DEFENDANT;
+import static uk.gov.moj.cpp.listing.domain.CourtApplicationPartyType.PROSECUTING_AUTHORITY;
 import static uk.gov.moj.cpp.listing.domain.CourtListType.BENCH;
 import static uk.gov.moj.cpp.listing.domain.CourtListType.STANDARD;
 import static uk.gov.moj.cpp.listing.domain.CourtListType.USHERS_CROWN;
@@ -75,6 +76,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -702,23 +704,36 @@ public class StandardPublicCourtListTemplateAssembler {
         return builder.build();
     }
 
+
     private String createProsecutorNameFromCourtApplication(final JsonObject courtApplication) {
-        if (courtApplication.containsKey(RESPONDENTS) && !courtApplication.getJsonArray(RESPONDENTS).isEmpty()) {
-            if (courtApplication.getJsonArray(RESPONDENTS).getValuesAs(JsonObject.class).stream()
-                    .anyMatch(respondent -> CourtApplicationPartyType.valueOf(respondent.getString(COURT_APPLICATION_PARTY_TYPE)) == PERSON)) {
-                final JsonObject applicant = courtApplication.getJsonObject(APPLICANT);
-                return createProsecutorName(applicant);
-            }
-            final JsonObject respondent = courtApplication.getJsonArray(RESPONDENTS).getValuesAs(JsonObject.class).stream().findFirst().orElse(null);
-            if (nonNull(respondent)) {
-                return createProsecutorName(respondent);
-            }
+        final List<JsonObject> respondents = courtApplication.containsKey(RESPONDENTS)
+                ? courtApplication.getJsonArray(RESPONDENTS).getValuesAs(JsonObject.class)
+                : emptyList();
+        final Optional<JsonObject> applicant = ofNullable(courtApplication.getJsonObject(APPLICANT));
+
+        final Optional<JsonObject> prosecutingAuthority = Stream.concat(respondents.stream(), applicant.stream())
+                .filter(party -> partyTypeOf(party) == PROSECUTING_AUTHORITY)
+                .findFirst();
+        if (prosecutingAuthority.isPresent()) {
+            return createProsecutorName(prosecutingAuthority.get());
         }
-        return EMPTY;
+
+        final Stream<JsonObject> possibleProsecutors = respondents.stream().anyMatch(respondent -> partyTypeOf(respondent) == PERSON)
+                ? applicant.stream()
+                : respondents.stream();
+        return possibleProsecutors
+                .filter(party -> partyTypeOf(party) != PERSON_DEFENDANT)
+                .findFirst()
+                .map(this::createProsecutorName)
+                .orElse(EMPTY);
+    }
+
+    private static CourtApplicationPartyType partyTypeOf(final JsonObject party) {
+        return CourtApplicationPartyType.valueFor(party.getString(COURT_APPLICATION_PARTY_TYPE, null)).orElse(null);
     }
 
     private String createProsecutorName(final JsonObject defendantEquivalent) {
-        if (CourtApplicationPartyType.valueOf(defendantEquivalent.getString(COURT_APPLICATION_PARTY_TYPE)) == PERSON) {
+        if (partyTypeOf(defendantEquivalent) == PERSON) {
             return format("%s, %s", upperCase(defendantEquivalent.getString(LAST_NAME)), defendantEquivalent.getString(FIRST_NAME));
         }
         return defendantEquivalent.getString(LAST_NAME);

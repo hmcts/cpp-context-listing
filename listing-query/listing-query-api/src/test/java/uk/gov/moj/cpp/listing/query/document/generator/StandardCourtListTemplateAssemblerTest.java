@@ -158,6 +158,7 @@ public class StandardCourtListTemplateAssemblerTest {
     private static final String POST_CODE = "LV12 9XA";
     private static final String ADDRESS_1_WELSH = "22 Welsh Street";
     private static final String REPORTING_RESTRICTION="RestrictionApplied";
+    private static final String APPLICATION_DEFENDANT_ID = "38af0cd0-f3b8-464d-8cf3-08c35545f6f4";
 
     @Mock
     private CourtCentreFactory courtCentreFactory;
@@ -705,7 +706,7 @@ public class StandardCourtListTemplateAssemblerTest {
 
         final CourtListType courtListType = BENCH;
         when(judiciaryNameMapper.getName(any(JsonObject.class))).thenReturn("Mr Recorder Ainsworth suffix");
-        
+
         when(courtCentreFactory.getCourtCentre(eq(COURT_CENTRE_ID), any(JsonEnvelope.class)))
                 .thenReturn(generateCourtCentreDetails());
         when(referenceDataService.getJudiciariesByIdList(anyList(), any(JsonEnvelope.class)))
@@ -1246,6 +1247,85 @@ public class StandardCourtListTemplateAssemblerTest {
                         .withUserId(UUID.randomUUID().toString())
                         .build(),
                 queryPayload);
+    }
+
+    @Test
+    public void shouldNotUseDefendantAsProsecutorWhenApplicationHasNoProsecutingAuthority() {
+        final Hearing applicationHearing = assembleBenchListApplicationHearing(
+                applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", false),
+                createArrayBuilder().add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true)).build());
+
+        assertThat(applicationHearing.getProsecutorType(), is(EMPTY));
+    }
+
+    @Test
+    public void shouldUseProsecutingAuthorityRespondentEvenWhenDefendantIsFirstRespondent() {
+        final Hearing applicationHearing = assembleBenchListApplicationHearing(
+                applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", false),
+                createArrayBuilder()
+                        .add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true))
+                        .add(applicationParty(randomUUID().toString(), "PROSECUTING_AUTHORITY", "TFL", true))
+                        .build());
+
+        assertThat(applicationHearing.getProsecutorType(), is("TFL"));
+    }
+
+    @Test
+    public void shouldUseProsecutingAuthorityApplicantWhenDefendantIsRespondent() {
+        final Hearing applicationHearing = assembleBenchListApplicationHearing(
+                applicationParty(randomUUID().toString(), "PROSECUTING_AUTHORITY", "TFL", false),
+                createArrayBuilder().add(applicationParty(APPLICATION_DEFENDANT_ID, "PERSON_DEFENDANT", "Smith", true)).build());
+
+        assertThat(applicationHearing.getProsecutorType(), is("TFL"));
+    }
+
+    private Hearing assembleBenchListApplicationHearing(final JsonObject applicant, final JsonArray respondents) {
+        final UUID courtCentreId = fromString("f8254db1-1683-483e-afb3-b87fde5a0a26");
+        final UUID courtRoomId = fromString("9e4932f7-97b2-3010-b942-ddd2624e4dd8");
+        when(courtCentreFactory.getCourtCentre(eq(courtCentreId), any(JsonEnvelope.class)))
+                .thenReturn(buildCourtCentreDetailsForBailVariationPayload(courtCentreId, courtRoomId));
+
+        final JsonArray hearingData = bailVariationPayloadWithApplicationParties(applicant, respondents);
+        final Optional<JsonObject> result = assembler.assemble(buildRequestEnvelope(hearingData), courtCentreId.toString(), null, BENCH, false, true);
+
+        assertThat(result.isPresent(), is(true));
+        final StandardCourtList courtList = jsonObjectToObjectConverter.convert(result.get(), StandardCourtList.class);
+        final List<Hearing> hearings = courtList.getHearingDates().get(0).getCourtRooms().get(0).getTimeslots().get(0).getHearings();
+        return hearings.stream()
+                .filter(hearing -> hearing.getCourtApplicationId() != null)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no court application hearing assembled"));
+    }
+
+    private JsonObject applicationParty(final String id, final String partyType, final String lastName, final boolean isRespondent) {
+        return createObjectBuilder()
+                .add("id", id)
+                .add("firstName", "John")
+                .add("lastName", lastName)
+                .add("isRespondent", isRespondent)
+                .add("restrictFromCourtList", false)
+                .add("courtApplicationPartyType", partyType)
+                .build();
+    }
+
+    private JsonArray bailVariationPayloadWithApplicationParties(final JsonObject applicant, final JsonArray respondents) {
+        final JsonObject courtCentre = loadBailVariationWithListedCaseAndApplicationPayload().getJsonObject(0);
+        final JsonObject byCourtCentre = courtCentre.getJsonArray("hearingsByCourtCentreId").getJsonObject(0);
+        final JsonObject byHearingDate = byCourtCentre.getJsonArray("hearingsByHearingDate").getJsonObject(0);
+        final JsonObject hearing = byHearingDate.getJsonObject("hearing");
+        final JsonObject application = hearing.getJsonArray("courtApplications").getJsonObject(0);
+
+        final JsonObjectBuilder applicationBuilder = createObjectBuilder(application)
+                .add("applicant", applicant)
+                .add("respondents", respondents);
+        final JsonObject newHearing = createObjectBuilder(hearing)
+                .add("courtApplications", createArrayBuilder().add(applicationBuilder)).build();
+        final JsonObject newByHearingDate = createObjectBuilder(byHearingDate).add("hearing", newHearing).build();
+        final JsonObject newByCourtCentre = createObjectBuilder(byCourtCentre)
+                .add("hearingsByHearingDate", createArrayBuilder().add(newByHearingDate)).build();
+        return createArrayBuilder()
+                .add(createObjectBuilder(courtCentre).add("hearingsByCourtCentreId", createArrayBuilder().add(newByCourtCentre)))
+                .build();
     }
 
     private JsonArray loadBailVariationWithListedCaseAndApplicationPayload() {
