@@ -177,7 +177,7 @@ public class AlphabeticalCourtListServiceTest {
                 withJsonPath("$.courtCentreAddress2", equalTo(POST_CODE)),
                 withJsonPath("$.defendants", hasSize(1)),
 
-                withJsonPath("$.defendants[0].defendantFullName", equalTo("1000 DEFENDANTS")),
+                withJsonPath("$.defendants[0].defendantFullName", equalTo("Bulk defendant")),
                 withJsonPath("$.defendants[0].caseReference", equalTo(EMPTY)),
                 withJsonPath("$.defendants[0].courtRoomName", equalTo(COURT_ROOM_NAME)),
                 withJsonPath("$.defendants[0].hearingStartTime", equalTo(format("%02d:%02d", START_DATE_TIME_1.getHour(), START_DATE_TIME_1.getMinute())))
@@ -200,7 +200,7 @@ public class AlphabeticalCourtListServiceTest {
                 withJsonPath("$.courtCentreAddress2", equalTo(POST_CODE)),
                 withJsonPath("$.defendants", hasSize(2)),
 
-                withJsonPath("$.defendants[0].defendantFullName", equalTo("1000 DEFENDANTS")),
+                withJsonPath("$.defendants[0].defendantFullName", equalTo("Bulk defendant")),
                 withJsonPath("$.defendants[0].caseReference", equalTo(EMPTY)),
                 withJsonPath("$.defendants[0].courtRoomName", equalTo(COURT_ROOM_NAME)),
                 withJsonPath("$.defendants[0].hearingStartTime", equalTo(format("%02d:%02d", START_DATE_TIME_1.getHour(), START_DATE_TIME_1.getMinute()))),

@@ -497,7 +497,8 @@ public class PublicCourtListAssemblerTest {
         assertThat(hearing.getString("caseNumber"), is(""));
 
         final JsonObject defendant = hearing.getJsonArray("defendants").getJsonObject(0);
-        assertThat(defendant.getString("surname"), is("1000 Defendants"));
+        assertThat(defendant.getString("surname"), is("Bulk defendant"));
+        assertThat(defendant.getString("welshSurname"), is("Bulk defendant"));
 
         final JsonObject offence = defendant.getJsonArray("offences").getJsonObject(0);
         assertThat(offence.getString("offenceTitle"), is(OFFENCE_TITLE));

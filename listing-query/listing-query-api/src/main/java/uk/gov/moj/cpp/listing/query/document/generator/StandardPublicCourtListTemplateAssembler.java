@@ -166,7 +166,7 @@ public class StandardPublicCourtListTemplateAssembler {
     private static final String LABEL = "label";
     private static final String IS_GROUP_MASTER = "isGroupMaster";
     private static final String IS_GROUP_PROCEEDINGS = "isGroupProceedings";
-    private static final String NUMBER_OF_GROUP_CASES = "numberOfGroupCases";
+    private static final String BULK_DEFENDANT = "Bulk defendant";
 
     @Inject
     private CourtCentreFactory courtCentreFactory;
@@ -575,8 +575,8 @@ public class StandardPublicCourtListTemplateAssembler {
     private void setDefendantDetails(final JsonObject hearingJson, final JsonObject defendant, final String dateOfBirth, final boolean isGroupMaster, final Defendant.Builder builder) {
         final boolean isGroupProceedings = hearingJson.getBoolean(IS_GROUP_PROCEEDINGS, false);
         if (isGroupProceedings && isGroupMaster) {
-            final int numberOfGroupCases = hearingJson.getInt(NUMBER_OF_GROUP_CASES, 0);
-            builder.withSurname(numberOfGroupCases + " Defendants");
+            builder.withSurname(BULK_DEFENDANT)
+                    .withWelshSurname(BULK_DEFENDANT);
         } else {
             builder.withFirstName(defendant.getString(FIRST_NAME, BLANK_STRING))
                     .withSurname(defendant.getString(LAST_NAME, BLANK_STRING))
