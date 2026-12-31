@@ -793,6 +793,51 @@ public class CourtSchedulerServiceStub {
                 ));
     }
 
+    /** Matches only when listing forwards minAvailableSlots with the given value. */
+    public static void stubGetAvailableHearingSlotsWithMinAvailableSlots(final String minAvailableSlots) {
+        stubFor(hearingSlotsSearchWithMinAvailableSlots(minAvailableSlots)
+                .willReturn(aResponse().withStatus(OK.getStatusCode())
+                        .withBody(getPayload(LISTING_SEARCH_HEARING_SLOTS_JSON))
+                        .withHeader(CONTENT_TYPE, APPLICATION_JSON)
+                ));
+    }
+
+    /** Courtscheduler's 400 for a minAvailableSlots below 1, in its error body shape. */
+    public static void stubGetAvailableHearingSlotsMinAvailableSlotsBadRequest(final String minAvailableSlots,
+                                                                              final String errorBody) {
+        stubFor(hearingSlotsSearchWithMinAvailableSlots(minAvailableSlots)
+                .willReturn(aResponse().withStatus(BAD_REQUEST.getStatusCode())
+                        .withBody(errorBody)
+                        .withHeader(CONTENT_TYPE, APPLICATION_JSON)
+                ));
+    }
+
+    /** Fails unless courtscheduler's GET /hearingslots was called with this minAvailableSlots. */
+    public static void verifyHearingSlotsSearchedWithMinAvailableSlots(final String minAvailableSlots) {
+        WireMock.verify(WireMock.getRequestedFor(urlPathEqualTo(COURT_SCHEDULER_ENDPOINT + HEARING_SLOTS))
+                .withQueryParam("minAvailableSlots", WireMock.equalTo(minAvailableSlots))
+                .withQueryParam("jurisdiction", WireMock.equalTo("MAGISTRATES")));
+    }
+
+    /** Fails unless courtscheduler's GET /hearingslots was called, and never with a minAvailableSlots parameter. */
+    public static void verifyHearingSlotsSearchedWithoutMinAvailableSlots() {
+        WireMock.verify(WireMock.getRequestedFor(urlPathEqualTo(COURT_SCHEDULER_ENDPOINT + HEARING_SLOTS))
+                .withQueryParam("minAvailableSlots", WireMock.absent()));
+        WireMock.verify(0, WireMock.getRequestedFor(urlPathEqualTo(COURT_SCHEDULER_ENDPOINT + HEARING_SLOTS))
+                .withQueryParam("minAvailableSlots", WireMock.matching(".*")));
+    }
+
+    private static MappingBuilder hearingSlotsSearchWithMinAvailableSlots(final String minAvailableSlots) {
+        return get(urlPathEqualTo(COURT_SCHEDULER_ENDPOINT + HEARING_SLOTS))
+                .withQueryParam("sessionStartDate", matching("2017-10-11"))
+                .withQueryParam("sessionEndDate", matching("2020-10-11"))
+                .withQueryParam("panel", matching("ADULT"))
+                .withQueryParam("oucodeL2Code", matching("Z01KR05"))
+                .withQueryParam("jurisdiction", matching("MAGISTRATES"))
+                .withQueryParam("minAvailableSlots", WireMock.equalTo(minAvailableSlots))
+                .withHeader("Accept", containing(COURTSCHEDULER_GET_HEARING_SLOTS_TYPE));
+    }
+
     public static void stubGetHearingIds(boolean isEmpty) {
         stubFor(get(urlPathMatching(format("%s", CourtSchedulerServiceStub.COURT_SCHEDULER_ENDPOINT + CourtSchedulerServiceStub.HEARING_SLOTS)))
                 .withQueryParam("sessionStartDate", matching("1900-01-01"))
