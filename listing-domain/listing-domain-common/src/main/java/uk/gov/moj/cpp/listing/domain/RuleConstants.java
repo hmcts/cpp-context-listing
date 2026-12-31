@@ -1,5 +1,7 @@
 package uk.gov.moj.cpp.listing.domain;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+
 public class RuleConstants {
 
     public static final String LISTING_OFFICERS = "Listing Officers";
@@ -26,8 +28,16 @@ public class RuleConstants {
     public static final String OPERATIONAL_DELIVERY_ADMIN = "Operational Delivery Admin";
     public static final String ADVOCATES = "Advocates";
     public static final String NON_CPS_PROSECUTOR_GROUP = "Non CPS Prosecutors";
-
+    private static final String OBJECT = "object";
+    private static final String ACTION = "action";
 
     private RuleConstants () {
+    }
+
+    public static String bulkResultingForEnforcementAccessPermission() {
+        return JsonNodeFactory.instance.objectNode()
+                .put(OBJECT, "Bulk resulting for Enforcement")
+                .put(ACTION, "Home page link")
+                .toString();
     }
 }

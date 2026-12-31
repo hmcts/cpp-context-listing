@@ -2,6 +2,7 @@ package uk.gov.moj.cpp.listing.query;
 
 import static java.util.Collections.singletonMap;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.ADVOCATES;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.CHAMBERS_ADMIN;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.CHAMBERS_CLERK;
@@ -25,6 +26,7 @@ import static uk.gov.moj.cpp.listing.domain.RuleConstants.PRISON_ADMIN;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.RECORDERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.SYSTEM_USERS;
 import static uk.gov.moj.cpp.listing.domain.RuleConstants.YOTS;
+import static uk.gov.moj.cpp.listing.domain.RuleConstants.bulkResultingForEnforcementAccessPermission;
 
 import uk.gov.moj.cpp.accesscontrol.common.providers.UserAndGroupProvider;
 import uk.gov.moj.cpp.accesscontrol.drools.Action;
@@ -41,6 +43,7 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
 
     private static final String ACTION_QUERY_RANGE_SEARCH = "listing.range.search.hearings";
     private static final String ACTION_QUERY_SEARCH = "listing.search.hearings";
+    private static final String ACTION_QUERY_SEARCH_HEARING_SLOTS = "listing.search.hearing.slots";
     private static final String ACTION_QUERY_UNSCHEDULED_SEARCH = "listing.unscheduled.search.hearings";
     private static final String ACTION_SEARCH_CROWN_LIST_PAYLOAD = "listing.search.crown.list.payload";
     private static final String ACTION_SEARCH_DAILY_LIST_PAYLOAD = "listing.search.daily.list.payload";
@@ -199,5 +202,33 @@ public class QueryAccessControlTest extends BaseDroolsAccessControlTest {
         given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, expectedGroups)).willReturn(true);
         final ExecutionResults results = executeRulesWith(action);
         assertSuccessfulOutcome(results);
+    }
+
+    @Test
+    public void shouldAllowAuthorisedUserToSearchHearingSlots() {
+        final Action action = createActionFor(ACTION_QUERY_SEARCH_HEARING_SLOTS);
+        given(userAndGroupProvider.isMemberOfAnyOfTheSuppliedGroups(action, COURT_CLERKS, COURT_ADMINISTRATORS, CROWN_COURT_ADMIN, LISTING_OFFICERS, LEGAL_ADVISERS, COURT_ASSOCIATE)).willReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertSuccessfulOutcome(results);
+    }
+
+    @Test
+    public void shouldAllowUserWithBulkResultingPermissionToSearchHearingSlots() {
+        final Action action = createActionFor(ACTION_QUERY_SEARCH_HEARING_SLOTS);
+        given(userAndGroupProvider.hasPermission(action, bulkResultingForEnforcementAccessPermission())).willReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertSuccessfulOutcome(results);
+    }
+
+    @Test
+    public void shouldNotAllowUserWithUnrelatedPermissionToSearchHearingSlots() {
+        final Action action = createActionFor(ACTION_QUERY_SEARCH_HEARING_SLOTS);
+        final String unrelatedPermission = "{\"object\":\"Some other object\",\"action\":\"Some other action\"}";
+        lenient().when(userAndGroupProvider.hasPermission(action, unrelatedPermission)).thenReturn(true);
+
+        final ExecutionResults results = executeRulesWith(action);
+        assertFailureOutcome(results);
     }
 }
